@@ -35,7 +35,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "attrs>=23.2,<26",
+  "attrs>=23.2,<27",
   "httpx>=0.28,<0.29",
   "pydantic>=2.12,<3",
 ]
