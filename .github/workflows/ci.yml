@@ -47,7 +47,7 @@ jobs:
           # (any malicious install script during dependency installation could
           # otherwise harvest it).
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install uv
@@ -192,7 +192,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
       - name: Install uv
@@ -220,7 +220,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install uv
@@ -242,7 +242,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
       - name: Install docs tooling
