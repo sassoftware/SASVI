@@ -1,0 +1,111 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Install once:
+#   .venv/bin/pre-commit install --hook-type pre-commit --hook-type pre-push
+#
+# Commit hooks are the quick checks. Push hooks are the slower ones.
+# `python -m tools.verify` stays the full gate; these are an early warning.
+#
+# The local hooks run the tools from the project's locked environment
+# (`uv run --no-sync`), so a hook and the gate use the same versions. The two
+# hook repositories are pinned to a commit SHA, with the tag in a comment.
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+# Generated code and the generated API reference are owned by their generators,
+# the lockfiles by their tools, and the starter kit files' wording by the kit.
+exclude: |
+  (?x)^(
+    src/sasvi/_generated/.*
+    | src/sasvi/api/.*
+    | website/docs/api/generated/.*
+    | LICENSE | ContributorAgreement\.txt | SECURITY\.md | SUPPORT\.md
+    | website/node_modules/.*
+    | website/package-lock\.json
+    | uv\.lock
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        # Sample output in the guides keeps the padding the CLI prints.
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+        # TypeScript's config is JSON with comments.
+        exclude: ^website/tsconfig\.json$
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --no-sync ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --no-sync ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: source-headers
+        name: source file headers
+        entry: uv run --no-sync python -m tools.check_source_headers
+        language: system
+        pass_filenames: false
+      - id: actions-pinned
+        name: GitHub Actions are pinned
+        entry: uv run --no-sync python -m tools.check_actions_pinned
+        language: system
+        pass_filenames: false
+        files: ^\.github/
+      - id: uv-lock
+        name: uv.lock matches pyproject.toml
+        entry: uv lock --check
+        language: system
+        pass_filenames: false
+        files: ^(pyproject\.toml|uv\.lock)$
+
+      - id: mypy
+        name: mypy
+        entry: uv run --no-sync mypy src/sasvi tests/type_checks
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]
+      - id: twins
+        name: sync and async twins match
+        entry: uv run --no-sync python -m tools.check_twins
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]
+      - id: api-snapshot
+        name: public API matches the baseline
+        entry: uv run --no-sync python -m tools.api_snapshot --check
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]
+      - id: offline-tests
+        name: offline tests
+        entry: >-
+          uv run --no-sync pytest tests -q -x
+          -m "not live and not perf and not perf_live and not perf_micro"
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -600,7 +600,7 @@ def test_live_child_update_keeps_a_concurrent_parent_edit(
 
     This also records which precondition the tenant actually enforces: if the
     concurrent edit is refused instead of merged, the server checked the body's
-    version, and that belongs in `security/LEARNINGS.md`.
+    version, and that is worth recording as a tenant behaviour.
     """
     child_fixture = fixture_map.children[manifest_child]
     child_name = child_fixture.child.name

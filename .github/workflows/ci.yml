@@ -20,10 +20,10 @@ name: ci
 on:
   pull_request:
   push:
-    # Feature branches are exercised via their PR; pushing to a shared branch
-    # (or the rare direct push) still runs the gate. This avoids the duplicate
+    # Topic branches are exercised via their PR; a push to main (a merge, or
+    # the rare direct push) still runs the gate. This avoids the duplicate
     # PR-plus-push run for in-repo branches.
-    branches: [main, dev]
+    branches: [main]
 
 # Cancel a superseded run when new commits land on the same ref.
 concurrency:

@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EVIDENCE_DIR = "release-evidence"
 PYPI_URL = "https://pypi.org/pypi/{name}/{version}/json"
 PACKAGE = "sasvi"
-#: The trees a live run's evidence must match. promote.sh copies both unchanged.
+#: The trees a live run's evidence must match.
 EVIDENCE_TREES = ("src", "tests")
 REQUIRED_TIER = "3"
 

@@ -52,7 +52,7 @@ def test_a_wheel_without_py_typed_is_rejected(tmp_path: Path) -> None:
     [
         "tests/test_capabilities.py",
         "tools/verify.py",
-        "scripts/promote.sh",
+        "scripts/build_docs.sh",
         "docs/index.md",
         "website/docs/index.md",
         # These passed the old six-prefix deny list.

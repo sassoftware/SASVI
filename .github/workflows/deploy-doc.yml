@@ -5,9 +5,9 @@ name: Deploy Doc Website to GitHub Pages
 # path for documentation fixes between releases, and it only runs on main.
 #
 # This used to run after ci passed on a push to
-# main. Every main change now arrives as a promote pull request that ci has
-# checked, and the job refuses any ref but main, so no fork or side branch can
-# publish with `contents: write`.
+# main. Every main change now arrives as a pull request that ci has checked,
+# and the job refuses any ref but main, so no fork or side branch can publish
+# with `contents: write`.
 #
 # Actions pinned to specific patch versions. `peaceiris/actions-gh-pages`
 # is third-party and runs with `contents: write`, so it is pinned to a full

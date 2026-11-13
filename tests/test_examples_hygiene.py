@@ -119,9 +119,8 @@ def test_no_tracked_file_names_an_internal_host() -> None:
     """No tracked file, on any branch that may be published, names an internal host.
 
     The guard above covered notebooks, examples and the published docs.
-    A security report under ``security/`` still named three real tenants; the
-    promotion script drops that directory from ``main``, but ``dev`` may be
-    published too.
+    A security report once named three real tenants in a tracked file. Every
+    tracked file may be published, so the check covers all of them.
     """
     import shutil
     import subprocess

@@ -27,11 +27,8 @@ _OLD_NAME = re.compile(
     re.MULTILINE,
 )
 
-# Records of the time before the rename, and files that quote the old name on purpose.
-_EXEMPT_PREFIXES = (
-    "internal/",
-    "security/reviews/20",
-)
+# Files that quote the old name on purpose.
+_EXEMPT_PREFIXES: tuple[str, ...] = ()
 _EXEMPT_FILES = {
     "CHANGELOG.md",  # the entry shows the before/after table
     "tests/test_package_name_hygiene.py",

@@ -7,7 +7,7 @@ generated bindings. All of them reuse the hardened client, and about ten carry
 an at-site reason; none of that was written down anywhere a reader could find
 it, and nothing stopped a new one appearing with neither.
 
-Two guards here. One keeps ``internal/raw-http-escapes.md`` honest about which
+Two guards here. One keeps ``website/docs/Contributing/Raw-Http-Escapes.md`` honest about which
 modules escape. The other is the property that actually matters: no handwritten
 module may build its own HTTP client, because that is how a request loses auth,
 TLS settings, the retry policy, the request deadline, the response budget and
@@ -30,7 +30,7 @@ import pytest
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _SOURCE = _ROOT / "src" / "sasvi"
-_INVENTORY = _ROOT / "internal" / "raw-http-escapes.md"
+_INVENTORY = _ROOT / "website" / "docs" / "Contributing" / "Raw-Http-Escapes.md"
 
 # Generated trees are not handwritten; `tools/generate_sdk` owns what they call.
 _GENERATED = frozenset({"_generated", "api"})
@@ -186,19 +186,11 @@ def test_the_scan_finds_the_escape_sites_it_is_meant_to_guard() -> None:
 
 
 def _inventory_text() -> str:
-    """Return the escape inventory, skipping when it is not in this checkout.
-
-    ``internal/`` is stripped by ``scripts/promote.sh`` and does not exist on
-    the lean production ``main`` branch, so these two guards raised
-    ``FileNotFoundError`` there. They are dev-branch guards; on ``main`` there
-    is nothing to enforce. The third test in this file reads only ``src/``, so
-    the property that actually matters is still checked on both branches.
+    """Return the escape inventory.
 
     Returns:
         The inventory's text.
     """
-    if not _INVENTORY.is_file():
-        pytest.skip("internal/raw-http-escapes.md not present (lean/production checkout)")
     return _INVENTORY.read_text(encoding="utf-8")
 
 
@@ -208,7 +200,7 @@ def test_every_escape_site_is_in_the_inventory() -> None:
     missing = sorted(module for module in _escape_modules() if module not in inventory)
     assert not missing, (
         "these modules send requests outside the generated bindings and are not "
-        f"in internal/raw-http-escapes.md: {missing}\n"
+        f"in website/docs/Contributing/Raw-Http-Escapes.md: {missing}\n"
         "Add a row naming why it escapes and what would let it stop."
     )
 

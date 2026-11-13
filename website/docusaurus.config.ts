@@ -49,13 +49,11 @@ const config: Config = {
           sidebarPath: "./sidebars.ts",
           // Remove this to remove the "edit this page" links.
           editUrl: `${repoUrl}/tree/main/website/`,
-          // Keep internal maintainer/dev-mechanics pages
-          // out of the public site. They live in the repo for contributors but
-          // reveal the dev->main promote internals and the internal-path list,
-          // so they must not be published.
+          // Working notes for contributors stay in the repository and out of
+          // the docs site: they read as records, not as documentation.
           exclude: [
-            "Contributing/Branching-Workflow.md",
             "Contributing/CLI-Planning.md",
+            "Contributing/Raw-Http-Escapes.md",
             "Contributing/Upstream-Spec-Issues.md",
           ],
         },

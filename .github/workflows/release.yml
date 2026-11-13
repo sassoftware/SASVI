@@ -6,7 +6,7 @@ name: release
 #          -> pypi (waits for a reviewer) -> tag-and-release, docs
 #
 # - The version is the one pyproject.toml declares. When the tag v<version>
-#   already exists, the merge was a plain promote and nothing else runs.
+#   already exists, the merge released nothing new and nothing else runs.
 # - Nothing is uploaded until tools.release_check and the full gate pass, and
 #   the bytes uploaded are the ones built and smoke-tested once in `build`.
 # - PyPI and TestPyPI use trusted publishing (OIDC): no token is stored

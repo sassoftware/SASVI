@@ -105,6 +105,7 @@ const sidebars: SidebarsConfig = {
       label: "Contributing",
       items: [
         "Contributing/Architecture",
+        "Contributing/Development-Workflow",
         "Contributing/Maintenance",
         "Contributing/Documentation-Style",
         "Contributing/Api-Version-Updates",

@@ -11,5 +11,5 @@ prune internal
 prune security
 prune artifacts
 prune openapi_definitions
-exclude .env .env.* backlog.md LEARNINGS.md
+exclude .env .env.* backlog.md LEARNINGS.md AGENTS.md CLAUDE.md CLAUDE.local.md
 include CHANGELOG.md

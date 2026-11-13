@@ -22,7 +22,12 @@ See the documentation [README](./website/README.md) for details.
 ```bash
 uv venv .venv
 uv pip install --python .venv/bin/python -e '.[dev]'
+.venv/bin/pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
+
+The hooks run the quick checks on each commit and the slower ones on each push.
+[`website/docs/Contributing/Development-Workflow.md`](./website/docs/Contributing/Development-Workflow.md)
+describes the branches and how a change reaches `main`.
 
 ## Before you change code
 

@@ -397,12 +397,8 @@ commit, and the live report has to cite a commit that is not dirty.
     To release without a live run, commit
     `{"waived": "<reason>"}` as that file instead. The release notes then say
     so, and the decision stays in the history.
-12. **Promote** with `scripts/promote.sh`. It builds the promote commit on top of
-    the public `main`, pushes it to `promote/v<version>`, and opens a pull
-    request. CI runs on it; the diff is the review of what goes public. The
-    script refuses when `main` has commits that are not in `dev` (a
-    contributor's pull request, for example), because the promote would revert
-    them. Bring them into `dev` first.
+12. **Open the release pull request** from the branch that holds the release
+    commit, against `main`. CI runs on it.
 13. **Merge the pull request** (squash). The `release` workflow sees a version
     with no tag yet and runs:
     `release_check` and the gate, one build smoke-tested and attested, an upload
@@ -414,13 +410,13 @@ commit, and the live report has to cite a commit that is not dirty.
     and deploys the docs. A `v*` tag therefore always names a version that is on
     PyPI, and the site never describes one that is not.
 
-A promote whose version is already tagged releases nothing: the workflow stops
+A merge whose version is already tagged releases nothing: the workflow stops
 after its first job.
 
 ### When a release fails
 
-- **Before the PyPI upload** (a check, the build, TestPyPI): fix the cause on
-  `dev` and promote again. Nothing permanent happened. A TestPyPI upload of the
+- **Before the PyPI upload** (a check, the build, TestPyPI): fix the cause in
+  a new pull request and merge it. Nothing permanent happened. A TestPyPI upload of the
   same version is reused only if it holds the same bytes; otherwise bump the
   version, because TestPyPI, like PyPI, never accepts a version twice.
 - **After the PyPI upload** (tag, GitHub release, docs): re-run the workflow
@@ -439,12 +435,10 @@ These need admin rights on the GitHub repository and on the PyPI project.
   and `testpypi` on TestPyPI. No API token exists anywhere.
 - **GitHub environments:** `testpypi` and `pypi`, both limited to the `main`
   branch. `pypi` has the release maintainers as required reviewers.
-- **Branch protection on `main`:** changes only through pull requests, required
-  checks `verify`, `package` and `docs` from `ci.yml`, linear history (squash
-  merges), and no direct pushes, including for admins.
-- **The public remote** in each maintainer's private clone:
-  `git remote add public git@github.com:sassoftware/SASVI.git`.
-  `promote.sh` pushes there (`--remote` or `PROMOTE_REMOTE` name another).
+- **Branch protection on `main`:** changes only through pull requests, every
+  `verify`, `package`, `cli-highest` and `docs` job from `ci.yml` as a
+  required check, linear history (squash merges), and no direct pushes,
+  including for admins.
 
 ### Reading the capability report
 
@@ -730,7 +724,7 @@ releases: an alias deprecated in 0.1.0 is removed in 0.3.0.
 
 ## Versioning and release
 
-Publishing is automated: merging a promote pull request that changes the version runs
+Publishing is automated: merging a pull request that changes the version runs
 the `release` workflow, which uploads to TestPyPI, waits for approval, and then uploads to
 PyPI, tags the release and deploys the docs.
 
@@ -738,7 +732,7 @@ PyPI, tags the release and deploys the docs.
 
 Follow the [release runbook](#release-runbook) in full. It covers the version
 bump, the changelog and API-baseline change, every gate, the live run and its
-evidence, the promote pull request, and the approval of the PyPI upload. For a release that goes to a
+evidence, the release pull request, and the approval of the PyPI upload. For a release that goes to a
 critical environment there is no extra list: the dependency and website checks
 (step 8) and the tier-3 live run (step 10) are part of the runbook, and
 `tools.live_run --smoke` is not a substitute for the latter.

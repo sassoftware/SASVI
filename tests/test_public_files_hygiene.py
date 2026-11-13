@@ -1,48 +1,42 @@
 # Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""No public file names a path that ``scripts/promote.sh`` strips from ``main``.
+"""No public file names a maintainer-only path, and none of them is tracked.
 
-``main`` is ``dev`` minus the paths in the script's ``EXCLUDE`` list, and the
-published docs, the README, the CHANGELOG and the example notebooks are read
-from ``main`` (or from the docs site built from it). A public file that names
-``internal/``, ``security/``, ``backlog.md`` or ``LEARNINGS.md`` points its
-reader at something that does not exist there and tells them where the
-maintainer-only material lives. Nothing checked this; the audit's negative
-control found live mentions in CHANGELOG.md and in a Contributing page.
-
-The forbidden names are read from the script so the two cannot drift. The
-dot-directories in that list (``.claude``, ``.vscode``) are tool configuration
-a Contributing page may legitimately describe, so they are not forbidden.
+The maintainers keep their notes in a private companion repository: the
+agent instructions (``AGENTS.md``, ``CLAUDE.md``), the security reviews
+(``security/``), plans and analyses (``internal/``), the backlog
+(``backlog.md``) and the engineering learnings (``LEARNINGS.md``). A
+maintainer's clone may link them in locally; they are never tracked here.
+None of it exists in this repository. A public file that names one of those
+paths points its reader at something they cannot open, and a tracked copy
+of one would publish it. The audit's negative control once found live
+mentions in CHANGELOG.md and in a Contributing page.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_PROMOTE = _REPO_ROOT / "scripts" / "promote.sh"
 
-#: Public files that may still name a stripped path, as paths relative to the
-#: repository root. Empty: every current mention is fixed in the same change
-#: that adds this gate.
+#: Paths that live only in the private companion repository.
+MAINTAINER_ONLY: tuple[str, ...] = (
+    "AGENTS.md",
+    "CLAUDE.md",
+    "LEARNINGS.md",
+    "backlog.md",
+    "internal",
+    "security",
+)
+
+#: Public files that may still name a maintainer-only path, as paths relative to
+#: the repository root. Empty: every mention was fixed in the change that added
+#: this gate.
 _SKIP: frozenset[str] = frozenset()
-
-
-def promoted_away() -> list[str]:
-    """Return the ``EXCLUDE`` entries of ``scripts/promote.sh`` in file order."""
-    text = _PROMOTE.read_text(encoding="utf-8")
-    match = re.search(r"^EXCLUDE=\(\n(.*?)^\)", text, re.MULTILINE | re.DOTALL)
-    assert match, "scripts/promote.sh no longer declares EXCLUDE=( ... ) one entry per line"
-    entries = [line.strip() for line in match.group(1).splitlines()]
-    return [entry for entry in entries if entry and not entry.startswith("#")]
-
-
-def forbidden_names() -> list[str]:
-    """Return the stripped paths a public file must not name (dot-directories excluded)."""
-    return [entry for entry in promoted_away() if not entry.startswith(".")]
 
 
 def _pattern(names: list[str]) -> re.Pattern[str]:
@@ -68,11 +62,13 @@ def mentions(text: str, names: list[str]) -> list[tuple[int, str]]:
 
 
 def _public_files() -> list[Path]:
-    stripped = set(promoted_away())
     root_files = [
         path
         for path in sorted(_REPO_ROOT.glob("*"))
-        if path.is_file() and path.suffix in {".md", ".txt"} and path.name not in stripped
+        if path.is_file()
+        and path.suffix in {".md", ".txt"}
+        and path.name not in MAINTAINER_ONLY
+        and path.name != "CLAUDE.local.md"
     ]
     docs = sorted(
         path
@@ -90,25 +86,19 @@ def _public_files() -> list[Path]:
 _PUBLIC_FILES = _public_files()
 
 
-def test_the_promote_script_still_strips_the_maintainer_only_paths() -> None:
-    names = promoted_away()
-    for required in (
-        "AGENTS.md",
-        "CLAUDE.md",
-        "LEARNINGS.md",
-        "backlog.md",
-        "internal",
-        "security",
-    ):
-        assert required in names, f"scripts/promote.sh EXCLUDE no longer lists {required}"
-    assert forbidden_names() == [
-        "AGENTS.md",
-        "CLAUDE.md",
-        "LEARNINGS.md",
-        "backlog.md",
-        "internal",
-        "security",
-    ]
+def test_no_maintainer_only_path_is_tracked() -> None:
+    if not (_REPO_ROOT / ".git").exists():
+        pytest.skip("not a git checkout (sdist run)")
+    tracked = subprocess.run(
+        ["git", "ls-files", "--", *MAINTAINER_ONLY, ".claude", ".vscode"],
+        cwd=_REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert not tracked, "these belong in the private companion repository, not here: " + ", ".join(
+        tracked
+    )
 
 
 def test_the_matcher_takes_path_forms_and_leaves_plain_words() -> None:
@@ -138,13 +128,13 @@ def test_the_public_set_covers_the_published_surfaces() -> None:
 
 
 @pytest.mark.parametrize("path", _PUBLIC_FILES, ids=lambda p: str(p.relative_to(_REPO_ROOT)))
-def test_no_public_file_names_a_path_stripped_from_main(path: Path) -> None:
+def test_no_public_file_names_a_maintainer_only_path(path: Path) -> None:
     relative = str(path.relative_to(_REPO_ROOT))
     if relative in _SKIP:
         pytest.skip("listed in _SKIP")
-    found = mentions(path.read_text(encoding="utf-8", errors="replace"), forbidden_names())
+    found = mentions(path.read_text(encoding="utf-8", errors="replace"), list(MAINTAINER_ONLY))
     assert not found, (
-        f"{relative} names a path that scripts/promote.sh strips from main, so the "
-        f"reference dangles for a public reader: "
+        f"{relative} names a path that lives only in the maintainers' private "
+        f"repository, so the reference dangles for a public reader: "
         + ", ".join(f"line {number}: {text!r}" for number, text in found)
     )

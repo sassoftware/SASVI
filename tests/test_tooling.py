@@ -32,53 +32,6 @@ def test_pyproject_version_matches_package_version() -> None:
     )
 
 
-def test_promote_excludes_internal_paths() -> None:
-    """promote.sh must strip every internal-only path.
-
-    A new internal-only top-level path that is not in EXCLUDE would silently
-    publish to the lean public ``main`` — an unrecoverable leak for
-    ``security/`` / ``internal/``.
-    """
-    promote = (ROOT / "scripts" / "promote.sh").read_text()
-    required = [
-        "AGENTS.md",
-        "CLAUDE.md",
-        "LEARNINGS.md",
-        "backlog.md",
-        "internal",
-        "security",
-        ".claude",
-        ".vscode",
-    ]
-    missing = [p for p in required if p not in promote]
-    assert not missing, f"promote.sh EXCLUDE is missing internal path(s): {missing}"
-
-
-def test_tests_reading_internal_paths_skip_on_the_lean_checkout() -> None:
-    """A dev-only fixture must not fail the suite on main.
-
-    ``promote.sh`` strips ``internal/`` and ``security/``, so a test that reads
-    a file under one of them raises ``FileNotFoundError`` on the lean production
-    branch. That is how ``tests/test_raw_http_inventory.py`` turned a promotion
-    into a red ``main``: the suite passed on ``dev``, and nothing ran it against
-    the tree ``main`` would actually get. Such a test must skip instead.
-    """
-    internal_roots = ("internal", "security")
-    offenders: list[str] = []
-    for path in sorted((ROOT / "tests").rglob("*.py")):
-        text = path.read_text(encoding="utf-8")
-        # A path *join* is a filesystem read; a mention in prose or an error
-        # message is not.
-        joins = [root for root in internal_roots if f'/ "{root}"' in text or f"/ '{root}'" in text]
-        if joins and "pytest.skip(" not in text:
-            offenders.append(f"{path.relative_to(ROOT)} reads {joins} with no skip guard")
-    assert not offenders, (
-        "these tests read a path promote.sh strips, so they fail on main:\n  "
-        + "\n  ".join(offenders)
-        + "\nGuard them with a pytest.skip() call when the file is absent."
-    )
-
-
 def test_coverage_check_parse_args_defaults() -> None:
     args = coverage_check.parse_args([])
 

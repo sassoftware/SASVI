@@ -418,22 +418,9 @@ def test_openapi_specs_are_not_committed() -> None:
     assert tracked == ["openapi_definitions/SOURCES.md"], tracked
 
 
-def test_agent_instructions_stay_single_sourced() -> None:
-    """AGENTS.md is the canonical agent-instruction file; CLAUDE.md must defer to it."""
-
-    claude = _REPO_ROOT / "CLAUDE.md"
-    if not (_REPO_ROOT / "AGENTS.md").is_file():
-        # The agent instructions are maintainer-only: promote.sh strips them
-        # from the public main.
-        pytest.skip("agent instructions not present (lean/production checkout)")
-    assert claude.is_file() and "AGENTS.md" in claude.read_text(encoding="utf-8"), (
-        "CLAUDE.md must defer to AGENTS.md so instructions stay single-sourced"
-    )
-
-
-# The branching page, the changelog
-# and a Contributing page named the maintainer-only paths that the promotion
-# script removes from `main`, so the published copies pointed at nothing.
+# The branching page, the changelog and a Contributing page once named
+# maintainer-only paths that live in the maintainers' private repository, so
+# the published copies pointed at nothing.
 _INTERNAL_PATH = re.compile(
     r"(?<![/\w.-])(?:internal|security)/"  # a directory, not a URL segment
     r"|backlog\.md|LEARNINGS\.md|\.claude/|\.vscode/"
@@ -462,24 +449,8 @@ def test_published_prose_names_no_internal_path(path: Path) -> None:
     hits = sorted({match.group() for match in _INTERNAL_PATH.finditer(text)})
     assert not hits, (
         f"{path.relative_to(_REPO_ROOT)} is published and names maintainer-only paths "
-        f"that do not exist on main: {hits}"
+        f"that do not exist in this repository: {hits}"
     )
-
-
-def test_internal_agent_instructions_point_at_the_security_knowledge_base() -> None:
-    """The maintainer-only rules keep the security knowledge base discoverable."""
-
-    internal_agents = _REPO_ROOT.joinpath("internal", "AGENTS.md")
-    if not internal_agents.is_file():
-        # internal/, security/ and .claude/ live on the `dev` integration branch,
-        # not on the lean production `main` branch
-        # (see website/docs/Contributing/Branching-Workflow.md).
-        pytest.skip("internal agent instructions not present (lean/production checkout)")
-    assert "security/LEARNINGS.md" in internal_agents.read_text(encoding="utf-8")
-    pointer = _REPO_ROOT.joinpath(".claude", "CLAUDE.md")
-    assert pointer.is_file() and "internal/AGENTS.md" in pointer.read_text(encoding="utf-8")
-    assert _REPO_ROOT.joinpath("security", "LEARNINGS.md").is_file()
-    assert _REPO_ROOT.joinpath("security", "reviews", "TEMPLATE.md").is_file()
 
 
 def test_scratch_artifacts_not_tracked() -> None:

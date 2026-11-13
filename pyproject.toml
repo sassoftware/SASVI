@@ -60,6 +60,7 @@ dev = [
   "coverage==7.17.3",
   "mypy==2.4.1",
   "openapi-python-client==0.30.0",
+  "pre-commit==4.7.0",
   "pydoc-markdown>=4.8,<5",
   # Docspec-python 2.2.1 pins black<24, which carries three advisories.
   "docspec-python>=2.2.2,<3",
