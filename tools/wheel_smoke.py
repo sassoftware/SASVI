@@ -350,7 +350,10 @@ def smoke(keep: bool = False, dist: Path | None = None) -> None:
         SmokeFailure: On the first packaging defect found.
     """
     expected_version = project_version()
-    workspace = Path(tempfile.mkdtemp(prefix="sasvi-wheel-smoke-"))
+    # Resolved like the imported path below. On a GitHub Windows runner TEMP is
+    # the short 8.3 form (C:\Users\RUNNER~1\...), which resolve() expands, so the
+    # unresolved workspace never matched and the check failed on every Windows job.
+    workspace = Path(tempfile.mkdtemp(prefix="sasvi-wheel-smoke-")).resolve()
     try:
         # The release uploads the files it built. Smoking a second build
         # would vouch for bytes that are never published.
