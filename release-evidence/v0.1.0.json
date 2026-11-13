@@ -10,7 +10,7 @@
   },
   "trees": {
     "src": "50a6c9d9fe5a1203fdbde37423ca82f3358a7d62",
-    "tests": "cc4fd66ef82daa9593dca1f5590b2551285022e5"
+    "tests": "8881ce61c479a9892a989f2832768e52baac875d"
   },
   "service_api_versions": {
     "svi-alert": 2,

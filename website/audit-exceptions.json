@@ -2,22 +2,16 @@
   "comment": "Advisories in the website lock that are accepted until review_by. Checked by tools/check_npm_audit.py in the ci.yml docs job. Every entry names why the advisory does not reach the published site.",
   "exceptions": [
     {
-      "advisory": "GHSA-vfj7-8cjw-p6xm",
-      "package": "braces",
-      "review_by": "2027-01-31",
-      "reason": "No patched release exists (3.0.3 is the latest and is affected). Reached only at build and dev-server time through micromatch and chokidar, which expand glob patterns from the repository's own configuration, never from site visitors."
-    },
-    {
-      "advisory": "GHSA-rj75-hqrm-r3gf",
-      "package": "postcss-selector-parser",
-      "review_by": "2027-01-31",
-      "reason": "Quadratic parsing time on crafted selectors. Version 6 is required by the cssnano 6 plugins Docusaurus 3.10.2 pins; it parses only this site's own CSS at build time. Overriding to 7 would change a major version under the CSS minifier without a release that supports it."
-    },
-    {
       "advisory": "GHSA-w5hq-g745-h8pq",
       "package": "uuid",
       "review_by": "2027-01-31",
       "reason": "Bounds check missing in uuid 8 v3/v5/v6 when a buffer is passed. Reached only through sockjs in webpack-dev-server (npm start, local only), which calls v4 and is not part of the built site."
+    },
+    {
+      "advisory": "GHSA-gcqx-w48m-w2h4",
+      "package": "deepmerge",
+      "review_by": "2027-01-31",
+      "reason": "Prototype poisoning in mergeObject(); 4.3.1 is the newest release and is affected. Reached only through @svgr/plugin-svgo at docs build time, which merges SVGO options from our own config and processes our own SVG files. No untrusted input reaches it and it is not part of the built site."
     }
   ]
 }

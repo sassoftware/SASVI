@@ -395,7 +395,9 @@ def smoke(keep: bool = False, dist: Path | None = None) -> None:
         )
         if cli.returncode != 0:
             raise SmokeFailure(f"`sasvi --json version` exited {cli.returncode}:\n{cli.stderr}")
-        reported = json.loads(cli.stdout)
+        # Every --json result is an envelope, {"schema": ..., "data": {...}}; the
+        # version is in data. Reading the top level found None on every OS.
+        reported = json.loads(cli.stdout).get("data") or {}
         if reported.get("version") != expected_version:
             raise SmokeFailure(f"CLI reports {reported.get('version')!r}, not {expected_version!r}")
 

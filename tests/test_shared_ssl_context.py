@@ -20,9 +20,9 @@ import warnings
 from typing import Any
 
 import certifi
+import httpcore2
 import httpx2
 import pytest
-import truststore
 
 import sasvi
 from sasvi._runtime import resolve_ssl_context
@@ -81,15 +81,20 @@ class _ContextCounter:
         monkeypatch.setattr(ssl, "create_default_context", counting_default)
         monkeypatch.setattr(ssl.SSLContext, "__new__", counting_new)
 
-        # httpx2 builds its default context with truststore, not with
-        # ssl.create_default_context, so that construction counts as one too.
-        original_truststore_init = truststore.SSLContext.__init__
+        # httpx2 builds its default context in httpcore2.default_ssl_context:
+        # truststore on macOS and Windows, a plain context with OpenSSL's
+        # system CA paths on Linux. One call there is one default context.
+        original_httpcore_default = httpcore2.default_ssl_context
 
-        def counting_truststore(context: Any, *args: Any, **kwargs: Any) -> None:
+        def counting_httpcore_default(*args: Any, **kwargs: Any) -> ssl.SSLContext:
             self.default_context_calls += 1
-            original_truststore_init(context, *args, **kwargs)
+            monkeypatch.setattr(ssl, "create_default_context", original_default)
+            try:
+                return original_httpcore_default(*args, **kwargs)
+            finally:
+                monkeypatch.setattr(ssl, "create_default_context", counting_default)
 
-        monkeypatch.setattr(truststore.SSLContext, "__init__", counting_truststore)
+        monkeypatch.setattr(httpcore2, "default_ssl_context", counting_httpcore_default)
 
 
 def test_resolve_ssl_context_keeps_the_verifying_default() -> None:

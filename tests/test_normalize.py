@@ -230,6 +230,7 @@ def test_transport_spec_normalizes_to_public_binary_operations() -> None:
     assert normalized["servers"][0]["url"] == "/svi-transport"
 
 
+@pytest.mark.specs
 def test_sand_graph_operations_declare_the_partial_206() -> None:
     """SAND answers 206 with a full graph when it cancels the metrics step."""
     normalized, _ = normalize_spec_document(
