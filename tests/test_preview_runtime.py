@@ -15,10 +15,10 @@
 The capture is a ``ContextVar`` interceptor that every SDK retrying
 client consults before it sends. A preview in one thread or task no longer
 swallows the requests of another, overlapping sessions no longer leave a bare
-``httpx.Client`` behind, ``client.custom`` and the SAS Logon clients send
+``httpx2.Client`` behind, ``client.custom`` and the SAS Logon clients send
 nothing, and a preview fetches no token.
 
-These tests use a real :class:`SVIClient` over ``httpx.MockTransport``. No
+These tests use a real :class:`SVIClient` over ``httpx2.MockTransport``. No
 network call is made.
 """
 
@@ -29,7 +29,7 @@ import threading
 import warnings
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -126,8 +126,8 @@ def test_preview_renders_curl(svi_client: SVIClient) -> None:
 def test_preview_renders_httpx(svi_client: SVIClient) -> None:
     preview = svi_client.preview(svi_client.search.text("foo").summary)
     snippet = preview.to_httpx()
-    assert "import httpx" in snippet
-    assert "response = httpx.post(" in snippet
+    assert "import httpx2" in snippet
+    assert "response = httpx2.post(" in snippet
     # Snippet must compile as valid Python.
     compile(snippet, "<smoke>", "exec")
 
@@ -243,7 +243,7 @@ def test_alerts_ingest_preview_renders_curl(svi_client: SVIClient) -> None:
     assert curl.startswith("curl -X POST ")
     assert "/alertingEvents" in curl
     httpx_snippet = preview.to_httpx()
-    assert "import httpx" in httpx_snippet
+    assert "import httpx2" in httpx_snippet
     compile(httpx_snippet, "<smoke>", "exec")
 
 
@@ -259,16 +259,16 @@ class _Wire:
         self.sent: list[tuple[str, str]] = []
         self._lock = threading.Lock()
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         with self._lock:
             self.sent.append((request.method, request.url.path))
         if request.method == "DELETE":
-            return httpx.Response(204)
-        return httpx.Response(200, json={"items": [], "count": 0})
+            return httpx2.Response(204)
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
 
 def _wired_client(wire: _Wire, auth: Any = None) -> SVIClient:
-    transport = httpx.MockTransport(wire)
+    transport = httpx2.MockTransport(wire)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -379,7 +379,7 @@ def test_nested_session_shadows_the_outer_one() -> None:
 
 
 def test_sessions_left_out_of_order_leave_nothing_installed() -> None:
-    """The old restore block left a bare httpx.Client behind here."""
+    """The old restore block left a bare httpx2.Client behind here."""
     wire = _Wire()
     client = _wired_client(wire)
     generated = client.api.datahub._client
@@ -466,25 +466,25 @@ def test_shared_clients_are_untouched_by_a_preview() -> None:
 def test_preview_fetches_no_token(mode: str) -> None:
     token_calls: list[str] = []
 
-    def token_handler(request: httpx.Request) -> httpx.Response:
+    def token_handler(request: httpx2.Request) -> httpx2.Response:
         token_calls.append(request.url.path)
-        return httpx.Response(200, json={"access_token": "cc", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": "cc", "expires_in": 3600})
 
     class _SasLogon:
         def __init__(self) -> None:
-            self._sync = httpx.Client(
+            self._sync = httpx2.Client(
                 base_url="https://viya.example.test/SASLogon",
-                transport=httpx.MockTransport(token_handler),
+                transport=httpx2.MockTransport(token_handler),
             )
-            self._async = httpx.AsyncClient(
+            self._async = httpx2.AsyncClient(
                 base_url="https://viya.example.test/SASLogon",
-                transport=httpx.MockTransport(token_handler),
+                transport=httpx2.MockTransport(token_handler),
             )
 
-        def get_httpx_client(self) -> httpx.Client:
+        def get_httpx_client(self) -> httpx2.Client:
             return self._sync
 
-        def get_async_httpx_client(self) -> httpx.AsyncClient:
+        def get_async_httpx_client(self) -> httpx2.AsyncClient:
             return self._async
 
     provider = ClientCredentialsTokenProvider(
@@ -542,7 +542,7 @@ def test_every_registered_service_sends_nothing_under_preview(service_name: str,
             response = generated.get_httpx_client().request("DELETE", "/things/1")
     else:
 
-        async def scenario() -> tuple[PreviewCapture, httpx.Response]:
+        async def scenario() -> tuple[PreviewCapture, httpx2.Response]:
             with client.preview_next() as inner:
                 answered = await generated.get_async_httpx_client().request("DELETE", "/things/1")
             return inner, answered
@@ -612,13 +612,13 @@ class _DocumentWire(_Wire):
         super().__init__()
         self.previewing = False
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         assert not self.previewing, f"{request.method} {request.url.path} left the process"
         with self._lock:
             self.sent.append((request.method, request.url.path))
         if "storedObjects" in request.url.path:
-            return httpx.Response(200, json=_ENTITY_TYPE)
-        return httpx.Response(200, json=_DOCUMENT)
+            return httpx2.Response(200, json=_ENTITY_TYPE)
+        return httpx2.Response(200, json=_DOCUMENT)
 
 
 def test_preview_of_a_fetch_then_update_flow_raises_rather_than_returning_the_read() -> None:

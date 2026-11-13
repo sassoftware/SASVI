@@ -23,7 +23,7 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast
 
-import httpx
+import httpx2
 
 from ._document_runtime_sheets import _sheet_cell_api_type_value
 from ._errors_build import http_status_error as _http_status_error
@@ -196,7 +196,7 @@ def _warn_retry_without_precondition(operation: str, document_type: str, documen
 
 
 def _document_from_response(
-    response: httpx.Response, *, operation: str, document_type: str, document_id: str
+    response: httpx2.Response, *, operation: str, document_type: str, document_id: str
 ) -> EnrichedDocument:
     """Turn a raw write response into a document or the typed failure."""
     return _document_from_reply(
@@ -371,7 +371,7 @@ def _warn_dropped_precondition(if_match: str | None, document_type: str, documen
         # Only a test fake lacks an HTTP client, but the weaker contract
         # is still stated rather than silent.
         logger.warning(
-            "If-Match %r dropped for PUT %s/%s: datahub_api exposes no httpx client; "
+            "If-Match %r dropped for PUT %s/%s: datahub_api exposes no httpx2 client; "
             "proceeding without optimistic concurrency.",
             if_match,
             document_type,

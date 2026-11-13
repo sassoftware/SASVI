@@ -13,7 +13,7 @@ client = sasvi.SVIClient.from_env()
 results = (
     client.search
     .types("alerts", "Customer")
-    .text("<name-or-email>")               # safe-by-default; escapes Lucene
+    .text("<name-or-email>")  # safe-by-default; escapes Lucene
     .filter(F.range("score", gte=50) | F.term("status", "ACTIVE"))
     .fields("display_label", "score", entity_name="alerts")
     .fields("name", "email", entity_name="Customer")
@@ -50,7 +50,7 @@ for hit in client.search.types("alerts", "Customer").text("foo").iter(page_size=
 
 ```python
 for hit in results:
-    obj = hit.hydrate()   # Document or Alert, depending on hit.entity_type_name
+    obj = hit.hydrate()  # Document or Alert, depending on hit.entity_type_name
     if obj is None:
         continue
     process(obj)
@@ -63,10 +63,7 @@ fanout version.
 
 ```python
 results = await (
-    client.search
-    .types("alerts", "Customer")
-    .text("<name-or-email>")
-    .summary_async(limit=20)
+    client.search.types("alerts", "Customer").text("<name-or-email>").summary_async(limit=20)
 )
 ```
 

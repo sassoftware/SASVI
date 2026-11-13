@@ -16,7 +16,7 @@ import asyncio
 import logging
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.documents import ChildDocument
@@ -38,14 +38,14 @@ CHILD_IMAGE = "66666666-6666-6666-6666-666666666666"
 class _StaleTenant(_Tenant):
     """Answers every guarded DELETE with 412, as a tenant does for a stale ETag."""
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "DELETE" and "If-Match" in request.headers:
             self.requests.append(request)
-            return httpx.Response(412, json={"httpStatusCode": 412, "message": "stale"})
+            return httpx2.Response(412, json={"httpStatusCode": 412, "message": "stale"})
         return super().handler(request)
 
 
-def _deletes(tenant: _Tenant) -> list[httpx.Request]:
+def _deletes(tenant: _Tenant) -> list[httpx2.Request]:
     return [request for request in tenant.requests if request.method == "DELETE"]
 
 
@@ -102,7 +102,7 @@ def test_a_document_file_delete_sends_the_etag_it_read(mode: str) -> None:
 def test_a_412_on_a_child_image_delete_raises_and_is_not_resent(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    runtime, client = _child_delete_runtime(lambda api: httpx.Response(412))
+    runtime, client = _child_delete_runtime(lambda api: httpx2.Response(412))
     child = ChildDocument(runtime)
 
     with caplog.at_level(logging.WARNING), pytest.raises(DocumentConflictError) as raised:
@@ -117,17 +117,17 @@ def test_a_412_on_a_child_image_delete_raises_and_is_not_resent(
 def test_a_child_image_delete_without_an_etag_is_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    def remove(api: Any) -> httpx.Response:
+    def remove(api: Any) -> httpx2.Response:
         api.child_attachments[("note type", "child/1")] = []
-        return httpx.Response(204)
+        return httpx2.Response(204)
 
     runtime, client = _child_delete_runtime(remove)
     original = client.request
 
-    def no_etag(method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def no_etag(method: str, url: str, **kwargs: Any) -> httpx2.Response:
         if method == "head":
             client.calls.append((method, url, {}))
-            return httpx.Response(200)
+            return httpx2.Response(200)
         return original(method, url, **kwargs)
 
     client.request = no_etag  # type: ignore[method-assign]
@@ -145,10 +145,10 @@ def test_a_child_image_delete_without_an_etag_is_logged(
 class _FailingTenant(_Tenant):
     """Answers every DELETE with 500, on both routes."""
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "DELETE":
             self.requests.append(request)
-            return httpx.Response(500, json={"httpStatusCode": 500, "message": "boom"})
+            return httpx2.Response(500, json={"httpStatusCode": 500, "message": "boom"})
         return super().handler(request)
 
 
@@ -180,8 +180,8 @@ def test_a_server_error_is_not_a_delete_with_unexpected_statuses_off(mode: str) 
         auth=StaticTokenProvider("token"),
         max_retries=0,
         raise_on_unexpected_status=False,
-        sync_httpx_args={"transport": httpx.MockTransport(tenant.handler)},
-        async_httpx_args={"transport": httpx.MockTransport(tenant.handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(tenant.handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(tenant.handler)},
     )
     document = client.documents.get(entity_type_name="person", document_id="p1")
 

@@ -8,7 +8,7 @@ block its event loop on the sync method or drop to the raw facade and parse the
 listed only ``ChildDocumentCollection.create`` as sync-only, so nothing told the
 caller either.
 
-Both paths are driven over ``httpx.MockTransport`` and must send the same
+Both paths are driven over ``httpx2.MockTransport`` and must send the same
 requests and bind the same handle.
 """
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -43,18 +43,18 @@ class _Tenant:
     def __init__(
         self,
         *,
-        created: httpx.Response | None = None,
+        created: httpx2.Response | None = None,
         entity_type_code: str = "MANAGED",
     ) -> None:
         self.requests: list[tuple[str, str, Any]] = []
-        self._created = created or httpx.Response(201, json=_CREATED)
+        self._created = created or httpx2.Response(201, json=_CREATED)
         self._entity_type_code = entity_type_code
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content) if request.content else None
         self.requests.append((request.method, request.url.path, body))
         if request.url.path == "/svi-datahub/admin/storedObjects":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "name": "person",
@@ -64,11 +64,11 @@ class _Tenant:
             )
         if request.url.path == "/svi-datahub/documents" and request.method == "POST":
             return self._created
-        return httpx.Response(404, json={"message": f"unrouted {request.method} {request.url}"})
+        return httpx2.Response(404, json={"message": f"unrouted {request.method} {request.url}"})
 
 
 def _client(tenant: _Tenant) -> SVIClient:
-    transport = {"transport": httpx.MockTransport(tenant)}
+    transport = {"transport": httpx2.MockTransport(tenant)}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -164,7 +164,7 @@ def test_the_two_paths_send_the_same_requests() -> None:
 
 @pytest.mark.parametrize("mode", _MODES)
 def test_create_unwraps_a_document_and_link_answer(mode: str) -> None:
-    wrapped = httpx.Response(201, json={"document": _CREATED, "documentLink": {"id": "L1"}})
+    wrapped = httpx2.Response(201, json={"document": _CREATED, "documentLink": {"id": "L1"}})
     with _client(_Tenant(created=wrapped)) as client:
         document = _create(client, mode, entity_type_name="person", field_values={"name": "Ada"})
     assert document.document_id == "P1"
@@ -180,7 +180,7 @@ def test_create_refuses_a_source_entity_type_before_it_posts(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", _MODES)
 def test_a_failing_status_raises_one_typed_error(mode: str) -> None:
-    refused = httpx.Response(400, json={"message": "name is required", "httpStatusCode": 400})
+    refused = httpx2.Response(400, json={"message": "name is required", "httpStatusCode": 400})
     with _client(_Tenant(created=refused)) as client, pytest.raises(SVIError) as caught:
         _create(client, mode, entity_type_name="person", field_values={})
     assert "name is required" in str(caught.value)
@@ -188,14 +188,14 @@ def test_a_failing_status_raises_one_typed_error(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", _MODES)
 def test_an_unreadable_201_says_the_outcome_is_unknown(mode: str) -> None:
-    unreadable = httpx.Response(201, content=b"<html>proxy</html>")
+    unreadable = httpx2.Response(201, content=b"<html>proxy</html>")
     with _client(_Tenant(created=unreadable)) as client, pytest.raises(SVIError):
         _create(client, mode, entity_type_name="person", field_values={"name": "Ada"})
 
 
 @pytest.mark.parametrize("mode", _MODES)
 def test_a_created_document_without_an_id_is_refused(mode: str) -> None:
-    no_id = httpx.Response(201, json={"objectTypeName": "person", "fieldValues": {}})
+    no_id = httpx2.Response(201, json={"objectTypeName": "person", "fieldValues": {}})
     with (
         _client(_Tenant(created=no_id)) as client,
         pytest.raises(MalformedResponseError, match="id") as raised,

@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import _token_store
@@ -297,16 +297,16 @@ def test_a_profile_login_is_cached_per_profile(
         ),
         _redirect_token_store.with_name("token-x.json"),
     )
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def _handler(request: httpx.Request) -> httpx.Response:
+    def _handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"id": "u"})
+        return httpx2.Response(200, json={"id": "u"})
 
     real = cli_client.build_client
 
     def _build(**kwargs: Any) -> Any:
-        kwargs.setdefault("sync_httpx_args", {"transport": httpx.MockTransport(_handler)})
+        kwargs.setdefault("sync_httpx_args", {"transport": httpx2.MockTransport(_handler)})
         return real(**kwargs)
 
     monkeypatch.setattr(cli_client, "build_client", _build)

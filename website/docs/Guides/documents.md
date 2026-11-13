@@ -183,12 +183,10 @@ value with `json.dumps` first, and a user or group reference with
 `sasvi.values.serialize_user_group_value`.
 
 ```python
-document.update_fields(
-    **{
-        "investigation_name": "Review Required",
-        "investigation_summary": "Opened from the SDK guide example.",
-    }
-)
+document.update_fields(**{
+    "investigation_name": "Review Required",
+    "investigation_summary": "Opened from the SDK guide example.",
+})
 ```
 
 ### Integer and decimal-like numeric fields
@@ -199,12 +197,10 @@ Use Python numbers. The SDK coerces integer-like fields to `int` and decimal/flo
 infinity because JSON cannot carry them.
 
 ```python
-document.update_fields(
-    **{
-        "transaction_count": 4,
-        "currency_amount": 1250.75,
-    }
-)
+document.update_fields(**{
+    "transaction_count": 4,
+    "currency_amount": 1250.75,
+})
 ```
 
 ### Boolean fields
@@ -228,12 +224,10 @@ when the UTC date is the one you mean.
 ```python
 import datetime as dt
 
-document.update_fields(
-    **{
-        "start_dt": dt.date(2026, 5, 13),
-        "end_dt": "2026-05-31",
-    }
-)
+document.update_fields(**{
+    "start_dt": dt.date(2026, 5, 13),
+    "end_dt": "2026-05-31",
+})
 ```
 
 ### Timestamp fields
@@ -246,12 +240,10 @@ matters. A `date` is sent as midnight on that day, also without a zone.
 ```python
 import datetime as dt
 
-document.update_fields(
-    **{
-        "review_started_at": dt.datetime(2026, 5, 13, 14, 30, tzinfo=dt.timezone.utc),
-        "review_completed_at": "2026-05-13T15:00:00Z",
-    }
-)
+document.update_fields(**{
+    "review_started_at": dt.datetime(2026, 5, 13, 14, 30, tzinfo=dt.timezone.utc),
+    "review_completed_at": "2026-05-13T15:00:00Z",
+})
 ```
 
 ### Reference data fields
@@ -292,12 +284,10 @@ when the field reports `USER_GROUP`. On a `STRING`-reported field, encode them f
 ```python
 from sasvi import GroupRef, UserRef
 
-document.update_fields(
-    **{
-        "manager_review_owner": UserRef("sas"),
-        "manager_review_group": GroupRef("reviewers"),
-    }
-)
+document.update_fields(**{
+    "manager_review_owner": UserRef("sas"),
+    "manager_review_group": GroupRef("reviewers"),
+})
 ```
 
 For multi-select chooser fields, pass a list:
@@ -305,25 +295,21 @@ For multi-select chooser fields, pass a list:
 ```python
 from sasvi import GroupRef, UserRef
 
-document.update_fields(
-    **{
-        "manager_review_watchers": [
-            UserRef("analyst"),
-            GroupRef("reviewers"),
-        ]
-    }
-)
+document.update_fields(**{
+    "manager_review_watchers": [
+        UserRef("analyst"),
+        GroupRef("reviewers"),
+    ]
+})
 ```
 
 The SDK also accepts the lower-level chooser shapes if you need them:
 
 ```python
-document.update_fields(
-    **{
-        "manager_review_owner": {"id": "sas", "type": "user"},
-        "manager_review_group": ("reviewers", "group"),
-    }
-)
+document.update_fields(**{
+    "manager_review_owner": {"id": "sas", "type": "user"},
+    "manager_review_group": ("reviewers", "group"),
+})
 ```
 
 ### Multi-select fields
@@ -454,13 +440,12 @@ Use the async variants when your application is already running an event loop:
 ```python
 from pathlib import Path
 
+
 async def fetch_first_attachment(document):
     attachments = await document.attachments.list_async()
     if not attachments:
         return None
-    downloaded = await document.attachments.download_async(
-        attachment_id=str(attachments[0].id)
-    )
+    downloaded = await document.attachments.download_async(attachment_id=str(attachments[0].id))
     target = Path("async-download.bin")
     target.write_bytes(downloaded)
     return target
@@ -478,9 +463,7 @@ from pathlib import Path
 if document is not None:
     attachment = document.attachments.upload(file=Path("evidence.zip"))
 
-    saved = document.attachments.download_to(
-        "evidence-copy.zip", attachment_id=str(attachment.id)
-    )
+    saved = document.attachments.download_to("evidence-copy.zip", attachment_id=str(attachment.id))
 
     for chunk in document.attachments.iter_bytes(attachment_id=str(attachment.id)):
         ...  # hash it, forward it, or write it somewhere else
@@ -865,7 +848,9 @@ from sasvi.documents import RelationshipLinkUpdate
 if document is not None:
     link = document.relationships.get(relationship_link_id="<link-id>")
     if link is not None:
-        print(link.field_values_dict(), link.other_end(document.document_type, document.document_id))
+        print(
+            link.field_values_dict(), link.other_end(document.document_type, document.document_id)
+        )
     edited = document.relationships.update(
         relationship_link_id="<link-id>",
         changes=RelationshipLinkUpdate(

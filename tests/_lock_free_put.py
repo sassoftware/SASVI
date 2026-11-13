@@ -33,7 +33,7 @@ def _put_internal_document_with_if_match(
     The generated ``update_internal_document`` operation does not expose an
     ``if_match`` kwarg even though the server honors the precondition (and
     returns 412 / 428 on mismatch). This helper issues the PUT through the
-    generated client's underlying ``httpx.Client`` so callers can attach the
+    generated client's underlying ``httpx2.Client`` so callers can attach the
     header and surface 412 as a typed conflict error instead of silently
     clobbering concurrent edits.
 

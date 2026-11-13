@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -260,7 +260,7 @@ def test_generated_code_does_not_import_the_handwritten_package() -> None:
 
 
 def _client(handler: Any) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -277,9 +277,9 @@ def _call(mode: str, client: SVIClient, sync: Any, async_: Any) -> Any:
     return shared_loop.run(async_(client))
 
 
-def _entity_types(request: httpx.Request) -> httpx.Response:
+def _entity_types(request: httpx2.Request) -> httpx2.Response:
     if request.url.path.endswith("/admin/storedObjects/all"):
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[
                 {"id": 1, "name": "person", "label": "Person", "type": "MANAGED"},
@@ -293,7 +293,7 @@ def _entity_types(request: httpx.Request) -> httpx.Response:
                 },
             ],
         )
-    return httpx.Response(404, json={})
+    return httpx2.Response(404, json={})
 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
@@ -322,18 +322,18 @@ def test_a_new_node_shape_does_not_fail_the_entity_type_listing(
     assert "'HEXAGON_2027'" in warnings[0].getMessage()
 
 
-def _alert(request: httpx.Request) -> httpx.Response:
+def _alert(request: httpx2.Request) -> httpx2.Response:
     path = request.url.path
     if path.endswith("/scenarioFiredEvents"):
         event = {"scenarioFiredEventId": "s1", "replicationPolicy": "MIRRORED_2027"}
-        return httpx.Response(200, json={"items": [event], "count": 1, "start": 0, "limit": 50})
+        return httpx2.Response(200, json={"items": [event], "count": 1, "start": 0, "limit": 50})
     if path.endswith("/alerts/a1"):
         # The alert service and the Data Hub document read share this shape.
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"alertId": "a1", "alertStatusId": "OPEN", "links": None, "enrichmentJson": None},
         )
-    return httpx.Response(404, json={})
+    return httpx2.Response(404, json={})
 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
@@ -354,12 +354,12 @@ def test_an_alert_read_survives_nulls_and_a_new_replication_policy(mode: str) ->
     assert events[0].raw.replication_policy == "MIRRORED_2027"
 
 
-def _tasks(request: httpx.Request) -> httpx.Response:
+def _tasks(request: httpx2.Request) -> httpx2.Response:
     items = [
         {"id": "1", "name": "ok"},
         {"id": "2", "name": "new", "boundaryEventType": "TIMER_CYCLE_2027"},
     ]
-    return httpx.Response(
+    return httpx2.Response(
         200,
         json={"items": items, "count": 2, "start": 0, "limit": 10, "links": []},
         headers={"content-type": "application/vnd.sas.collection+json"},
@@ -386,10 +386,10 @@ def test_a_new_boundary_event_type_does_not_fail_the_task_listing(mode: str) -> 
     assert [task.id for task in tasks] == ["1", "2"]
 
 
-def _missing_required(request: httpx.Request) -> httpx.Response:
+def _missing_required(request: httpx2.Request) -> httpx2.Response:
     # FieldValue.fieldName is required by the spec, and the second item lacks it.
     items = [{"fieldName": "a", "count": 1}, {"count": 2}]
-    return httpx.Response(200, json={"items": items, "count": 2, "start": 0, "limit": 10})
+    return httpx2.Response(200, json={"items": items, "count": 2, "start": 0, "limit": 10})
 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
@@ -424,9 +424,9 @@ def test_a_sas_logon_parse_failure_does_not_quote_the_body() -> None:
         def from_dict(cls, data: dict[str, Any]) -> Any:
             raise ValueError(f"bad value {data['access_token']}")
 
-    response = httpx.Response(200, json={"access_token": "fictional-token-value"})
+    response = httpx2.Response(200, json={"access_token": "fictional-token-value"})
 
-    def parse(*, client: Any, response: httpx.Response) -> Any:
+    def parse(*, client: Any, response: httpx2.Response) -> Any:
         return _Secret.from_dict(response.json())
 
     with pytest.raises(saslogon_errors.MalformedResponse) as redacted:

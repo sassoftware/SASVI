@@ -23,7 +23,7 @@ import json
 from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeVar, cast
 
-import httpx
+import httpx2
 
 from .._errors_build import http_status_error as _http_status_error
 from .._errors_build import malformed_success_error as _malformed_success_error
@@ -498,7 +498,7 @@ def _link_bulk_client(datahub_api: DatahubAPI) -> Any:
     return generated
 
 
-def _link_chunk_result(response: httpx.Response) -> list[BulkLinkOperationResult]:
+def _link_chunk_result(response: httpx2.Response) -> list[BulkLinkOperationResult]:
     """Read one bulk link chunk's answer, or raise the failure it reports."""
     if response.status_code not in {200, 201}:
         # The shared status converter keeps the typed subclass, the HTTP
@@ -841,7 +841,7 @@ def _async_job_client(datahub_api: DatahubAPI) -> Any:
     return generated
 
 
-def _submitted_job(response: httpx.Response) -> JobHandle:
+def _submitted_job(response: httpx2.Response) -> JobHandle:
     """Read the job a ``POST /admin/asyncJobs`` answer describes, or raise its failure."""
     if response.status_code not in {200, 201}:
         raise _http_status_error(

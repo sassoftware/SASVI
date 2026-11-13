@@ -108,7 +108,9 @@ person.relationships.remove(relationship_link_id=link.id)
 
 ```python
 await person.relationships.create_async(account, relationship="owns")
-await person.relationships.update_async(relationship_link_id=link.id, field_values={"since": "2025"})
+await person.relationships.update_async(
+    relationship_link_id=link.id, field_values={"since": "2025"}
+)
 await person.relationships.versions_async(relationship_link_id=link.id)
 await person.relationships.remove_async(relationship_link_id=link.id)
 ```

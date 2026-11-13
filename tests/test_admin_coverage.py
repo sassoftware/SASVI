@@ -6,7 +6,7 @@ import asyncio
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -36,8 +36,8 @@ def _client() -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
 

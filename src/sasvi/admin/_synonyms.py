@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-import httpx
+import httpx2
 
 from .._errors_build import http_status_error as _http_status_error
 from .._errors_build import malformed_success_error as _malformed_success_error
@@ -408,7 +408,7 @@ class SynonymsService:
             )
         return generated
 
-    def _write(self, *, timeout: float, body: SynonymCollection | None = None) -> httpx.Response:
+    def _write(self, *, timeout: float, body: SynonymCollection | None = None) -> httpx2.Response:
         """POST ``body`` as the whole synonym list, or DELETE the list when it is ``None``."""
         # Both writes make SAND rebuild its analyzers and outlive the
         # client-wide default, so each runs under its own timeout.
@@ -429,7 +429,7 @@ class SynonymsService:
 
     async def _write_async(
         self, *, timeout: float, body: SynonymCollection | None = None
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Async variant of :meth:`_write`."""
         client = self._generated_client()
         with _call_timeout(_positive_seconds("timeout", timeout)):
@@ -635,7 +635,7 @@ def _synonym_page(page: Any) -> Page[Synonym]:
     )
 
 
-def _replaced(response: httpx.Response) -> builtins.list[Synonym]:
+def _replaced(response: httpx2.Response) -> builtins.list[Synonym]:
     """Read the synonyms a replace-all POST answered with.
 
     Raises:
@@ -660,7 +660,7 @@ def _replaced(response: httpx.Response) -> builtins.list[Synonym]:
         ) from exc
 
 
-def _written(response: httpx.Response) -> httpx.Response:
+def _written(response: httpx2.Response) -> httpx2.Response:
     """Return a synonym write's response, refusing a failed status.
 
     Raises:
@@ -700,7 +700,7 @@ def _sync_plan(
     return plan, list(desired_terms.values())
 
 
-def _synonym_json(response: httpx.Response) -> dict[str, Any]:
+def _synonym_json(response: httpx2.Response) -> dict[str, Any]:
     """Return the JSON object a synonym write answered with.
 
     Args:

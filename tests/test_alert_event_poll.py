@@ -13,7 +13,7 @@ import asyncio
 import time
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -22,11 +22,11 @@ from sasvi.errors import ValidationError
 
 
 def _event(requests: list[str]) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
-        return httpx.Response(200, json={"alertingEventId": "E1", "id": "E1"})
+        return httpx2.Response(200, json={"alertingEventId": "E1", "id": "E1"})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",

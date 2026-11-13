@@ -69,15 +69,9 @@ class TypeConfiguration:
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.type_configuration_facet import TypeConfigurationFacet  # noqa: PLC0415
-        from ..models.type_configuration_facet_numerical import (
-            TypeConfigurationFacetNumerical,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_terms import (
-            TypeConfigurationFacetTerms,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_type_facet import (
-            TypeConfigurationFacetTypeFacet,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_facet_numerical import TypeConfigurationFacetNumerical  # noqa: PLC0415
+        from ..models.type_configuration_facet_terms import TypeConfigurationFacetTerms  # noqa: PLC0415
+        from ..models.type_configuration_facet_type_facet import TypeConfigurationFacetTypeFacet  # noqa: PLC0415
 
         summary: dict[str, Any] | Unset = UNSET
         if not isinstance(self.summary, Unset):
@@ -154,25 +148,15 @@ class TypeConfiguration:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.type_configuration_event import TypeConfigurationEvent  # noqa: PLC0415
         from ..models.type_configuration_facet import TypeConfigurationFacet  # noqa: PLC0415
-        from ..models.type_configuration_facet_date import (
-            TypeConfigurationFacetDate,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_numerical import (
-            TypeConfigurationFacetNumerical,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_terms import (
-            TypeConfigurationFacetTerms,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_type_facet import (
-            TypeConfigurationFacetTypeFacet,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_facet_date import TypeConfigurationFacetDate  # noqa: PLC0415
+        from ..models.type_configuration_facet_numerical import TypeConfigurationFacetNumerical  # noqa: PLC0415
+        from ..models.type_configuration_facet_terms import TypeConfigurationFacetTerms  # noqa: PLC0415
+        from ..models.type_configuration_facet_type_facet import TypeConfigurationFacetTypeFacet  # noqa: PLC0415
         from ..models.type_configuration_graph import TypeConfigurationGraph  # noqa: PLC0415
         from ..models.type_configuration_label import TypeConfigurationLabel  # noqa: PLC0415
         from ..models.type_configuration_summary import TypeConfigurationSummary  # noqa: PLC0415
         from ..models.type_configuration_table import TypeConfigurationTable  # noqa: PLC0415
-        from ..models.type_configuration_text_analytics import (
-            TypeConfigurationTextAnalytics,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_text_analytics import TypeConfigurationTextAnalytics  # noqa: PLC0415
 
         d = dict(src_dict)
         _summary = d.pop("summary", UNSET)

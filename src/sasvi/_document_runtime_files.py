@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, TypeAlias, cast
 from uuid import UUID, uuid4
 
-import httpx
+import httpx2
 
 from ._document_runtime_metadata import DocumentRuntimeError
 from ._errors_build import http_status_error as _http_status_error
@@ -193,7 +193,7 @@ class _UploadBody:
 
 
 class _AsyncUploadBody(_UploadBody):
-    """The streamed upload body an ``httpx.AsyncClient`` sends.
+    """The streamed upload body an ``httpx2.AsyncClient`` sends.
 
     HTTPX treats any iterable ``content`` as a sync stream, which an async
     client refuses to send, so this subclass is async-iterable only. Like
@@ -347,7 +347,7 @@ def _attachment_id_value(value: AttachmentId) -> str:
     return str(value)
 
 
-def _response_error_message(response: httpx.Response, fallback: str) -> str:
+def _response_error_message(response: httpx2.Response, fallback: str) -> str:
     try:
         error = SasError.from_dict(response.json())
     except Exception:
@@ -579,7 +579,7 @@ def _upload_file_resource_managed(
         else _FILES_UNSET
     )
 
-    def _post(folder_uri: str) -> httpx.Response:
+    def _post(folder_uri: str) -> httpx2.Response:
         # The upload went around the generated createNewFile by hand: it
         # overwrote the file's Content-Type with */* and could neither take a
         # binary body nor a Content-Length. The generator now fixes all three
@@ -700,7 +700,7 @@ async def _upload_file_resource_managed_async(
         else _FILES_UNSET
     )
 
-    async def _post(folder_uri: str) -> httpx.Response:
+    async def _post(folder_uri: str) -> httpx2.Response:
         return (
             await generated_reply_async(
                 lambda: _create_file_op.asyncio_detailed(

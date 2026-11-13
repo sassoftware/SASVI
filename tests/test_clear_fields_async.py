@@ -14,7 +14,7 @@ import asyncio
 import json
 import threading
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -26,7 +26,7 @@ _LOCKED_WRITE = ["POST lock", "HEAD parent", "GET parent", "PUT parent", "DELETE
 
 
 def _client(server: FakeDataHub) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         # The shared fake describes the child's fields only. A parent field
         # write needs the parent's too.
         if (
@@ -37,17 +37,19 @@ def _client(server: FakeDataHub) -> SVIClient:
                 {"name": "parent_id", "dataType": "STRING"},
                 {"name": "label", "dataType": "STRING"},
             ]
-            return httpx.Response(200, json={"name": "parent", "type": "MANAGED", "fields": fields})
+            return httpx2.Response(
+                200, json={"name": "parent", "type": "MANAGED", "fields": fields}
+            )
         if request.method == "PATCH" and request.url.path == PARENT_PATH:
             operations = json.loads(request.content)
             server.wire.append(f"PATCH parent {json.dumps(operations, sort_keys=True)}")
             for operation in operations:
                 name = operation["path"].rsplit("/", 1)[-1]
                 server.state["fieldValues"][name] = operation.get("value")
-            return httpx.Response(200, json=server.state)
+            return httpx2.Response(200, json=server.state)
         return server.handler(request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -131,7 +133,7 @@ def test_child_clear_fields_async_sends_on_the_event_loop_without_a_worker_threa
     threads: list[int] = []
     inner = server.handler
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
             threads.append(threading.get_ident())
         return inner(request)

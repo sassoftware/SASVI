@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -28,14 +28,14 @@ _DEFINITION = {
 
 
 def _client(body: dict[str, object] | None) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json=_DEFINITION)
+            return httpx2.Response(200, json=_DEFINITION)
         if request.method == "PUT":
-            return httpx.Response(404) if body is None else httpx.Response(404, json=body)
-        return httpx.Response(405)
+            return httpx2.Response(404) if body is None else httpx2.Response(404, json=body)
+        return httpx2.Response(405)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,

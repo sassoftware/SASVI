@@ -57,7 +57,7 @@ def _drain_leaked_tasks(loop: asyncio.AbstractEventLoop) -> None:
     # would execute during the next ``run()``, so a fire-and-forget request on a
     # fake surfaced as a failure in an unrelated test. Cancel it before it gets
     # a step, then blame the leaking test. The loop's own housekeeping is not a
-    # leak: an async generator dropped mid-iteration (httpx's ``aiter_bytes()``
+    # leak: an async generator dropped mid-iteration (httpx2's ``aiter_bytes()``
     # when the SDK raises on a chunk) is finalised by a queued ``aclose()`` task,
     # which is run to completion and not reported.
     leaked: list[asyncio.Task[Any]] = []

@@ -137,7 +137,7 @@ Two escapes:
 
 A block can also be run, not only parsed. Put `<!-- executed: <group> -->` on the line
 before the fence and `tests/test_docs_executed_snippets.py` executes every fence in
-that group in order, in one namespace, against an `httpx.MockTransport`; the recipe
+that group in order, in one namespace, against an `httpx2.MockTransport`; the recipe
 [Mock the SDK in pytest](../Guides/recipes/mock-sasvi-for-pytest.md) uses the
 `mock-transport` group. Opt an example in when its output is part of the claim the
 page makes.

@@ -250,9 +250,7 @@ fields = {"manager_review_summary": "<p>This is a manager summary</p>"}
 try:
     task.complete(action=task.actions[0], document_field_values=fields)
 except WorkflowDocumentUpdateError as exc:
-    document = svi.documents.get(
-        entity_type_name=exc.document_type, document_id=exc.document_id
-    )
+    document = svi.documents.get(entity_type_name=exc.document_type, document_id=exc.document_id)
     document.update(fields)
 ```
 
@@ -302,7 +300,7 @@ svi.workflows.resume(instance_id="process-123")
 instance = svi.workflows.get(instance_id="process-123")
 if instance is not None:
     print(instance.suspend().is_suspended)  # True
-    print(instance.resume().is_suspended)   # False
+    print(instance.resume().is_suspended)  # False
     instance.cancel()
 ```
 

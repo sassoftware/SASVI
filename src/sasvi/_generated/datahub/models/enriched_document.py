@@ -168,9 +168,7 @@ class EnrichedDocument:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.client_field_properties_object_map import (
-            ClientFieldPropertiesObjectMap,  # noqa: PLC0415
-        )
+        from ..models.client_field_properties_object_map import ClientFieldPropertiesObjectMap  # noqa: PLC0415
         from ..models.comment import Comment  # noqa: PLC0415
         from ..models.document_field_values import DocumentFieldValues  # noqa: PLC0415
         from ..models.field_restrictions import FieldRestrictions  # noqa: PLC0415

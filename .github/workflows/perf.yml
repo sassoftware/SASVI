@@ -17,10 +17,10 @@ jobs:
   micro-perf:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
       - run: python -m pip install --upgrade pip "uv==0.9.22"
@@ -30,7 +30,7 @@ jobs:
           uv lock --check
           uv sync --frozen --extra dev --extra perf
       - run: .venv/bin/python -m tools.perf_check --enforce-budgets
-      - uses: actions/upload-artifact@v4.6.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: micro-perf-artifacts
@@ -44,10 +44,10 @@ jobs:
     runs-on: ubuntu-22.04
     environment: perf-live
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
       - run: python -m pip install --upgrade pip "uv==0.9.22"
@@ -66,7 +66,7 @@ jobs:
           SASVI_VERIFY_SSL: ${{ secrets.SASVI_VERIFY_SSL }}
           SASVI_TIMEOUT: ${{ secrets.SASVI_TIMEOUT }}
         run: .venv/bin/python -m tools.live_perf --enforce-budgets
-      - uses: actions/upload-artifact@v4.6.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: live-perf-artifacts

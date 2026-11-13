@@ -9,7 +9,7 @@ each other silently. The generator now declares the header, ``get`` keeps the
 ``ETag`` on the record, and ``update`` sends it.
 
 Each case runs against every one of the ten services, sync and async, over
-``httpx.MockTransport``. ``search_types.update`` has its own cases because SAND
+``httpx2.MockTransport``. ``search_types.update`` has its own cases because SAND
 requires the header there.
 """
 
@@ -19,7 +19,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -51,12 +51,12 @@ SERVICES = [
 _IDS = [entry[0] for entry in SERVICES]
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -75,25 +75,25 @@ class _Tenant:
         self.path = path
         self.etag = etag
         self.put_status = put_status
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         assert request.url.path == self.path, request.url.path
         if request.method == "PUT" and self.put_status != 200:
-            return httpx.Response(
+            return httpx2.Response(
                 self.put_status,
                 json={"httpStatusCode": self.put_status, "message": "stale", "errorCode": 1},
             )
         headers = {"ETag": self.etag} if self.etag is not None else {}
-        return httpx.Response(200, json={"id": "x1"}, headers=headers)
+        return httpx2.Response(200, json={"id": "x1"}, headers=headers)
 
     @property
-    def puts(self) -> list[httpx.Request]:
+    def puts(self) -> list[httpx2.Request]:
         return [request for request in self.requests if request.method == "PUT"]
 
     @property
-    def gets(self) -> list[httpx.Request]:
+    def gets(self) -> list[httpx2.Request]:
         return [request for request in self.requests if request.method == "GET"]
 
 
@@ -198,8 +198,8 @@ def test_a_server_without_etags_gets_an_unguarded_update_and_a_warning(
 def test_a_missing_record_is_still_none_on_get(
     service: str, id_kw: str, path: str, mode: str
 ) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(404, json={"httpStatusCode": 404, "message": "gone", "errorCode": 1})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404, json={"httpStatusCode": 404, "message": "gone", "errorCode": 1})
 
     assert _run(_client(handler), service, mode, "get", **{id_kw: "x1"}) is None
 
@@ -299,8 +299,8 @@ def test_search_type_update_without_an_etag_to_read_says_what_to_pass(mode: str)
 
 @pytest.mark.parametrize("mode", MODES)
 def test_search_type_update_of_a_missing_type_is_not_found(mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(404, json={"httpStatusCode": 404, "message": "gone", "errorCode": 1})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404, json={"httpStatusCode": 404, "message": "gone", "errorCode": 1})
 
     with pytest.raises(AdminNotFoundError):
         _run(

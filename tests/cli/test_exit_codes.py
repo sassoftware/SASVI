@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.cli.context import CLIContext, OutputMode
@@ -125,9 +125,9 @@ def test_classification_table(exc: BaseException, expected: int) -> None:
 
 
 def test_raw_httpx_status_error_is_classified_by_status() -> None:
-    request = httpx.Request("GET", "https://viya.example.test/x")
-    exc = httpx.HTTPStatusError(
-        "boom", request=request, response=httpx.Response(403, request=request)
+    request = httpx2.Request("GET", "https://viya.example.test/x")
+    exc = httpx2.HTTPStatusError(
+        "boom", request=request, response=httpx2.Response(403, request=request)
     )
 
     classified = _classify(exc)

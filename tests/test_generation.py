@@ -343,7 +343,7 @@ def test_workflows_generation_restores_xml_error_fallbacks_and_runtime_safe_list
         start_by_name_py,
     ):
         # An empty error body parses to an Error2 with the status, never None.
-        assert "def _parse_error_response(response: httpx.Response) -> Error2:" in source
+        assert "def _parse_error_response(response: httpx2.Response) -> Error2:" in source
         assert "        return None\n" not in source.split("def _get_kwargs")[0]
         assert "_parse_error_response(response)" in source
 

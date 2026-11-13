@@ -311,25 +311,17 @@ class DispositionRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.alert_rep import AlertRep  # noqa: PLC0415
-        from ..models.disposition_request_document_fields import (
-            DispositionRequestDocumentFields,  # noqa: PLC0415
-        )
+        from ..models.disposition_request_document_fields import DispositionRequestDocumentFields  # noqa: PLC0415
         from ..models.disposition_request_document_labels_ids import (
             DispositionRequestDocumentLabelsIds,  # noqa: PLC0415
         )
         from ..models.disposition_request_relationships_labels_name import (
             DispositionRequestRelationshipsLabelsName,  # noqa: PLC0415
         )
-        from ..models.disposition_request_rest_fields import (
-            DispositionRequestRestFields,  # noqa: PLC0415
-        )
-        from ..models.extended_scenario_fired_event_rep import (
-            ExtendedScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.disposition_request_rest_fields import DispositionRequestRestFields  # noqa: PLC0415
+        from ..models.extended_scenario_fired_event_rep import ExtendedScenarioFiredEventRep  # noqa: PLC0415
         from ..models.queue_rep import QueueRep  # noqa: PLC0415
-        from ..models.scenario_fired_event_disposition_rep import (
-            ScenarioFiredEventDispositionRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_disposition_rep import ScenarioFiredEventDispositionRep  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

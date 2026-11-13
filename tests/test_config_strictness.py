@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import math
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -126,7 +126,7 @@ def test_custom_endpoint_target_errors_are_sdk_errors() -> None:
     client = sasvi.SVIClient(
         base_url=BASE,
         auth=sasvi.StaticTokenProvider("t"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda _r: httpx.Response(200))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda _r: httpx2.Response(200))},
     )
     try:
         with pytest.raises(InvalidBaseURLError):
@@ -256,7 +256,7 @@ def test_a_per_phase_timeout_leaves_the_env_provider_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _client_credentials_env(monkeypatch)
-    config = SVIConfig(base_url=BASE, timeout=httpx.Timeout(4.0))
+    config = SVIConfig(base_url=BASE, timeout=httpx2.Timeout(4.0))
     client = sasvi.SVIClient.from_env(config=config)
     try:
         assert isinstance(client.auth, sasvi.ClientCredentialsTokenProvider)

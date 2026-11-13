@@ -681,7 +681,8 @@ def _validate_image_source(source: str | None) -> str | None:
 def _quote_href_metachars(href: str) -> str:
     """Percent-encode characters that would corrupt markdown link structure."""
     return (
-        href.replace("\\", "%5C")
+        href
+        .replace("\\", "%5C")
         .replace(")", "%29")
         .replace("(", "%28")
         .replace("\n", "%0A")

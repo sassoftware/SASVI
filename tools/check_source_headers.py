@@ -39,8 +39,8 @@ _COMMENT_STYLES: dict[str, tuple[str, str]] = {
 }
 
 # Configuration, not source code: the starter kit ships these without a header.
+# babel.config.js is not listed: the OSPO compliance check counts it as source.
 CONFIG_FILES = frozenset({
-    "website/babel.config.js",
     "website/docusaurus.config.ts",
     "website/sidebars.ts",
 })

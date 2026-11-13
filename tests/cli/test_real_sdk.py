@@ -1,6 +1,6 @@
 # Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""CLI commands driven through the real SDK over ``httpx.MockTransport``.
+"""CLI commands driven through the real SDK over ``httpx2.MockTransport``.
 
 The per-group test modules replace ``build_client`` with duck-typed stubs, so
 they cover option parsing and rendering but no SDK code. These tests use the
@@ -16,7 +16,7 @@ import json
 import zipfile
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from tests.cli.conftest import CLI_TRANSPORT_TOKEN, CliTransport
@@ -128,7 +128,7 @@ def _route_config(transport: CliTransport) -> None:
     transport.route(
         "POST",
         "/svi-transport/v1/solution/exportAll",
-        handler=lambda _request: httpx.Response(
+        handler=lambda _request: httpx2.Response(
             200,
             content=_transport_zip_bytes(),
             headers={"content-type": "application/zip"},
@@ -285,13 +285,13 @@ def _route_entity_types(transport: CliTransport, *, sand_status: int) -> None:
     transport.route(
         "GET",
         "/svi-datahub/admin/storedObjects",
-        handler=lambda request: httpx.Response(
+        handler=lambda request: httpx2.Response(
             200, json=next(t for t in types if t["name"] == request.url.params.get("name"))
         ),
     )
 
-    def _sand(_request: httpx.Request) -> httpx.Response:
-        return httpx.Response(sand_status, json={"httpStatusCode": sand_status, "message": "no"})
+    def _sand(_request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(sand_status, json={"httpStatusCode": sand_status, "message": "no"})
 
     transport.route("GET", "/svi-sand/admin/config/types/type0", handler=_sand)
     transport.route("GET", "/svi-sand/admin/config/types/type1", handler=_sand)

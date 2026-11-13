@@ -5,7 +5,7 @@
 NaN, infinity and booleans passed the configuration checks: a NaN deadline
 compares false against the clock and switched the deadline off, and infinity
 reached the socket as a raw ``OverflowError``. A per-call
-``timeout=httpx.Timeout(None)`` reached the transport with no timeout at all.
+``timeout=httpx2.Timeout(None)`` reached the transport with no timeout at all.
 ``SVIClient.from_env(timeout=5)`` also failed on a malformed ``SASVI_TIMEOUT``
 it was replacing.
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -30,8 +30,8 @@ _BASE = "https://viya.example"
         {"timeout": math.nan},
         {"timeout": math.inf},
         {"timeout": True},
-        {"timeout": httpx.Timeout(5.0, read=-3)},
-        {"timeout": httpx.Timeout(5.0, connect=math.inf)},
+        {"timeout": httpx2.Timeout(5.0, read=-3)},
+        {"timeout": httpx2.Timeout(5.0, connect=math.inf)},
         {"request_deadline_seconds": math.nan},
         {"request_deadline_seconds": math.inf},
         {"retry_backoff_seconds": math.nan},
@@ -50,7 +50,7 @@ def test_zero_backoff_and_slow_threshold_are_still_allowed() -> None:
 @pytest.mark.parametrize(
     "call",
     [
-        {"timeout": httpx.Timeout(None)},
+        {"timeout": httpx2.Timeout(None)},
         {"timeout": math.nan},
         {"extensions": {"timeout": {"connect": None, "read": None, "write": None, "pool": None}}},
     ],
@@ -58,13 +58,13 @@ def test_zero_backoff_and_slow_threshold_are_still_allowed() -> None:
 def test_a_per_call_timeout_without_a_bound_is_refused_before_sending(
     call: dict[str, object],
 ) -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     with (
         SVIClient(
             base_url=_BASE,

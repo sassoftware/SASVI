@@ -18,7 +18,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -104,7 +104,7 @@ class FakeDataHub:
             "sheets": _sheets(),
         }
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if method == "GET" and path == "/svi-datahub/admin/storedObjects":
             name = request.url.params.get("name")
@@ -115,25 +115,25 @@ class FakeDataHub:
                     {"name": "child_id", "dataType": "STRING"},
                     {"name": "name", "dataType": "STRING"},
                 ]
-            return httpx.Response(200, json=body)
+            return httpx2.Response(200, json=body)
         if method == "GET" and path == f"{PARENT_PATH}/child":
             children = self.state["fieldValues"]["child"]
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"items": copy.deepcopy(children), "count": len(children), "start": 0}
             )
         if method == "GET" and path == PARENT_PATH:
-            return httpx.Response(200, json=copy.deepcopy(self.state))
+            return httpx2.Response(200, json=copy.deepcopy(self.state))
         if method == "POST" and path == LOCK_PATH:
-            return httpx.Response(201)
+            return httpx2.Response(201)
         if method == "HEAD" and path == PARENT_PATH:
-            return httpx.Response(200, headers={"ETag": str(self.state["fieldValues"]["version"])})
+            return httpx2.Response(200, headers={"ETag": str(self.state["fieldValues"]["version"])})
         if method == "PUT" and path == PARENT_PATH:
             body = json.loads(request.content)
             self.puts.append(body)
             for sheet in body.get("sheets", []):
                 for cell in sheet.get("cells", []):
                     if cell.get("type") not in _STORED_CELL_TYPES:
-                        return httpx.Response(
+                        return httpx2.Response(
                             400,
                             json={
                                 "httpStatusCode": 400,
@@ -148,10 +148,10 @@ class FakeDataHub:
                     child["id"] = f"server-{self._next_child_id}"
                     child.setdefault("fieldValues", {})["child_id"] = child["id"]
             self.state = body
-            return httpx.Response(200, json=copy.deepcopy(self.state))
+            return httpx2.Response(200, json=copy.deepcopy(self.state))
         if method == "DELETE" and path == LOCK_PATH:
-            return httpx.Response(204)
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+            return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client(server: FakeDataHub) -> SVIClient:
@@ -159,8 +159,8 @@ def _client(server: FakeDataHub) -> SVIClient:
         base_url=BASE_URL,
         max_retries=0,
         retry_backoff_seconds=0.0,
-        sync_httpx_args={"transport": httpx.MockTransport(server.handler)},
-        async_httpx_args={"transport": httpx.MockTransport(server.handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(server.handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(server.handler)},
     )
     return SVIClient(config=config, auth=StaticTokenProvider("fictional-token"))
 
@@ -178,9 +178,9 @@ def _child(client: SVIClient) -> ChildDocument:
 
 
 _WRITES: dict[str, Callable[[SVIClient], Any]] = {
-    "create": lambda client: _parent(client)
-    .children.of("child")
-    .create(field_values={"name": "created"}),
+    "create": lambda client: (
+        _parent(client).children.of("child").create(field_values={"name": "created"})
+    ),
     "update": lambda client: _child(client).update_fields(name="renamed"),
     "update_async": lambda client: asyncio.run(_child(client).update_fields_async(name="renamed")),
     "delete": lambda client: _child(client).delete(),

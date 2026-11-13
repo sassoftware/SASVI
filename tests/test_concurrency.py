@@ -4,7 +4,7 @@
 
 The FAQ says ``SVIClient`` is safe to share across threads, and both MCP servers
 share one client, yet two tests in the suite used threads or ``gather``. These
-tests pin what sharing means. Every one runs offline over ``httpx.MockTransport``.
+tests pin what sharing means. Every one runs offline over ``httpx2.MockTransport``.
 A handler sleeps a few milliseconds where a race needs a window to show up.
 
 A 401 that arrives after another caller already refreshed the token used
@@ -24,7 +24,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -46,18 +46,18 @@ class _TokenEndpoint:
         self.requests = 0
         self._lock = threading.Lock()
 
-    def _issue(self, request: httpx.Request) -> httpx.Response:
+    def _issue(self, request: httpx2.Request) -> httpx2.Response:
         assert request.url.path == TOKEN_PATH
         with self._lock:
             self.requests += 1
             number = self.requests
-        return httpx.Response(200, json={"access_token": f"token-{number}", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": f"token-{number}", "expires_in": 3600})
 
-    def sync_handler(self, request: httpx.Request) -> httpx.Response:
+    def sync_handler(self, request: httpx2.Request) -> httpx2.Response:
         time.sleep(RACE_WINDOW_SECONDS)
         return self._issue(request)
 
-    async def async_handler(self, request: httpx.Request) -> httpx.Response:
+    async def async_handler(self, request: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(RACE_WINDOW_SECONDS)
         return self._issue(request)
 
@@ -66,8 +66,8 @@ class _TokenEndpoint:
             client_id="fictional-client",
             client_secret="fictional-secret",
             base_url=BASE_URL,
-            sync_httpx_args={"transport": httpx.MockTransport(self.sync_handler)},
-            async_httpx_args={"transport": httpx.MockTransport(self.async_handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(self.sync_handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(self.async_handler)},
         )
 
 
@@ -84,8 +84,8 @@ def _in_threads(count: int, work: Callable[[int], Any]) -> list[Any]:
 
 
 def _client(
-    sync_handler: Callable[[httpx.Request], httpx.Response],
-    async_handler: Callable[[httpx.Request], Any] | None = None,
+    sync_handler: Callable[[httpx2.Request], httpx2.Response],
+    async_handler: Callable[[httpx2.Request], Any] | None = None,
     auth: Any = None,
 ) -> SVIClient:
     return SVIClient(
@@ -93,8 +93,8 @@ def _client(
             base_url=BASE_URL,
             max_retries=0,
             retry_backoff_seconds=0.0,
-            sync_httpx_args={"transport": httpx.MockTransport(sync_handler)},
-            async_httpx_args={"transport": httpx.MockTransport(async_handler or sync_handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(sync_handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(async_handler or sync_handler)},
         ),
         auth=auth or StaticTokenProvider("fictional-token"),
     )
@@ -142,18 +142,18 @@ class _RejectsFirstToken:
         self.rejected = 0
         self._lock = threading.Lock()
 
-    def _answer(self, request: httpx.Request) -> httpx.Response:
+    def _answer(self, request: httpx2.Request) -> httpx2.Response:
         if request.headers["Authorization"] == "Bearer token-1":
             with self._lock:
                 self.rejected += 1
-            return httpx.Response(401, json={"message": "token revoked"})
-        return httpx.Response(200, json={"items": [], "count": 0})
+            return httpx2.Response(401, json={"message": "token revoked"})
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
-    def sync_handler(self, request: httpx.Request) -> httpx.Response:
+    def sync_handler(self, request: httpx2.Request) -> httpx2.Response:
         time.sleep(RACE_WINDOW_SECONDS)
         return self._answer(request)
 
-    async def async_handler(self, request: httpx.Request) -> httpx.Response:
+    async def async_handler(self, request: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(RACE_WINDOW_SECONDS)
         return self._answer(request)
 
@@ -223,12 +223,12 @@ def test_a_late_401_does_not_cost_a_third_token_request() -> None:
     assert provider.get_token() == "token-1"
     slow_may_answer = threading.Event()
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/slow") and request.headers["Authorization"].endswith("-1"):
             slow_may_answer.wait(10)
         if request.headers["Authorization"] == "Bearer token-1":
-            return httpx.Response(401, json={"message": "token revoked"})
-        return httpx.Response(200, json={"items": [], "count": 0})
+            return httpx2.Response(401, json={"message": "token revoked"})
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
     with _client(handler, auth=provider) as client:
         http = client.api.datahub._client.get_httpx_client()
@@ -374,10 +374,10 @@ class _Wire:
         self.sent: list[tuple[str, str]] = []
         self._lock = threading.Lock()
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         with self._lock:
             self.sent.append((request.method, request.url.path))
-        return httpx.Response(200, json=_document_payload(request.url.path.rsplit("/", 1)[-1]))
+        return httpx2.Response(200, json=_document_payload(request.url.path.rsplit("/", 1)[-1]))
 
 
 def test_a_preview_in_one_thread_leaves_eight_reading_threads_alone() -> None:
@@ -476,19 +476,19 @@ def _document_payload(document_id: str) -> dict[str, Any]:
     }
 
 
-def _slow_document_handler(request: httpx.Request) -> httpx.Response:
+def _slow_document_handler(request: httpx2.Request) -> httpx2.Response:
     document_id = request.url.path.rsplit("/", 1)[-1]
     # A later request answers sooner, so responses come back out of order.
     time.sleep(RACE_WINDOW_SECONDS * (1 + (PARALLEL_READS - int(document_id.split("-")[1])) % 4))
-    return httpx.Response(200, json=_document_payload(document_id))
+    return httpx2.Response(200, json=_document_payload(document_id))
 
 
-async def _slow_document_handler_async(request: httpx.Request) -> httpx.Response:
+async def _slow_document_handler_async(request: httpx2.Request) -> httpx2.Response:
     document_id = request.url.path.rsplit("/", 1)[-1]
     await asyncio.sleep(
         RACE_WINDOW_SECONDS * (1 + (PARALLEL_READS - int(document_id.split("-")[1])) % 4)
     )
-    return httpx.Response(200, json=_document_payload(document_id))
+    return httpx2.Response(200, json=_document_payload(document_id))
 
 
 def test_thirty_two_threads_each_get_their_own_document() -> None:

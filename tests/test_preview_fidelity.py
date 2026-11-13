@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A preview shows the request the SDK would send, and its snippet runs.
 
-Three gaps: the httpx snippet wrote JSON ``true``/``null`` into Python, so it
+Three gaps: the httpx2 snippet wrote JSON ``true``/``null`` into Python, so it
 compiled and then raised ``NameError``; only a dict body was captured, so a JSON
 Patch array or a raw ``content=`` body vanished; and the query string of the URL
 was dropped while a list parameter became one value.
@@ -14,7 +14,7 @@ import asyncio
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -24,7 +24,7 @@ from sasvi.auth import StaticTokenProvider
 
 @pytest.fixture
 def client() -> SVIClient:
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={}))
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={}))
     return SVIClient(
         base_url="https://viya.example",
         auth=StaticTokenProvider("t"),
@@ -42,8 +42,8 @@ def _run_snippet(snippet: str) -> dict[str, Any]:
 
     fake_httpx = type("FakeHttpx", (), {"post": staticmethod(post)})
     exec(  # noqa: S102 - running the rendered snippet is the point of the test
-        snippet.replace("import httpx\n", "").replace("import os\n", ""),
-        {"httpx": fake_httpx, "os": type("O", (), {"environ": {"SASVI_ACCESS_TOKEN": "t"}})},
+        snippet.replace("import httpx2\n", "").replace("import os\n", ""),
+        {"httpx2": fake_httpx, "os": type("O", (), {"environ": {"SASVI_ACCESS_TOKEN": "t"}})},
     )
     return recorded
 
@@ -91,16 +91,16 @@ def test_a_json_content_body_is_read_as_json(client: SVIClient) -> None:
     ],
 )
 def test_the_preview_query_is_the_query_httpx_sends(url: str, params: Any) -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     with SVIClient(
         base_url="https://viya.example",
         auth=StaticTokenProvider("t"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     ) as client:
         preview = client.preview(client.custom.get, url, params=params)
         client.custom.get(url, params=params)
@@ -122,15 +122,15 @@ class _Recorder:
     """Keeps the last request that reached the transport."""
 
     def __init__(self) -> None:
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
 
 def _recording_client(recorder: _Recorder) -> SVIClient:
-    transport = httpx.MockTransport(recorder)
+    transport = httpx2.MockTransport(recorder)
     return SVIClient(
         base_url="https://viya.example",
         auth=StaticTokenProvider("t"),

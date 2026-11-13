@@ -552,7 +552,7 @@ When you modify handwritten behavior:
 - send every request through the hardened client
   (`get_httpx_client()` / `get_async_httpx_client()`).
   `tests/test_raw_http_inventory.py` parses every handwritten module and fails on
-  one that builds or subclasses an `httpx` client, calls `httpx.get()` and its
+  one that builds or subclasses an `httpx2` client, calls `httpx2.get()` and its
   siblings, or imports `requests`, `urllib.request`, `urllib3`, `aiohttp` or
   `http.client`. An exemption goes in that test's `_ALLOWED` with its reason
 
@@ -705,6 +705,7 @@ no removal release and nothing holds a release to it.
 
 ```python
 from .._deprecation import deprecated
+
 
 @deprecated(since="1.1.0", removed_in="1.3.0", replacement="HistoryManager.actions()")
 def summary(self, *, start: int = 0, limit: int = 10) -> list[ActionSummaryRecord]:

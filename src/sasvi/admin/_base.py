@@ -17,7 +17,7 @@ import json
 import logging
 import types
 import typing
-from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Generator, Mapping, Sequence
 from dataclasses import fields as dataclass_fields
 from dataclasses import replace as dataclass_replace
 from datetime import datetime, timezone
@@ -281,7 +281,7 @@ def _required_path_id(name: str, value: Any) -> None:
     # blank CLI argument, was formatted into the path as nothing. `GET
     # /queues/` is the collection route, so `get(queue_id="")` bound the whole
     # collection as one record, and `delete(queue_id="")` sent a DELETE to the
-    # collection. Only the empty case changes the route: httpx percent-encodes
+    # collection. Only the empty case changes the route: httpx2 percent-encodes
     # every other value.
     if value is None or (isinstance(value, str) and value == ""):
         raise AdminOperationError(
@@ -319,7 +319,7 @@ def _wire_kwargs(operation: Callable[..., Any], kwargs: Mapping[str, Any]) -> di
 def _async_file_body(body: Any) -> Any:
     """Return a generated ``File`` body whose payload an async request can send.
 
-    The generated request builders pass ``File.payload`` to httpx as the
+    The generated request builders pass ``File.payload`` to httpx2 as the
     request content. ``AsyncClient`` refuses a synchronous stream there
     ("Attempted to send an sync request with an AsyncClient instance"), so the
     async twin of an upload reads the stream into bytes first. Any other body
@@ -897,7 +897,7 @@ def _forced_update(label: str) -> None:
 
 
 @contextlib.contextmanager
-def _update_conflicts(label: str) -> Iterator[None]:
+def _update_conflicts(label: str) -> Generator[None, None, None]:
     """Report a 409 or 412 from a guarded update as ``AdminConflictError``.
 
     Args:

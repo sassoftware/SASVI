@@ -26,12 +26,12 @@ It reads a `.env` file, a profile or the `sasvi auth login` cache only when you 
 `env_file=`, `profile=` or `use_login_cache=True`.
 See [Authentication](./authentication.md).
 
-### Can I pass a raw `httpx` client?
+### Can I pass a raw `httpx2` client?
 
 Pass `sync_httpx_args=` and `async_httpx_args=` mappings. They are forwarded
-verbatim to the underlying `httpx.Client(...)` and `httpx.AsyncClient(...)`
+verbatim to the underlying `httpx2.Client(...)` and `httpx2.AsyncClient(...)`
 constructors. Use this to swap the default transport for a `MockTransport` in tests.
-To size the connection pool, pass `limits=httpx.Limits(...)` to `SVIClient`: it caps
+To size the connection pool, pass `limits=httpx2.Limits(...)` to `SVIClient`: it caps
 the whole client, because every service shares one pool. See [Testing](./testing.md)
 and [Performance](./performance.md).
 
@@ -110,8 +110,8 @@ rather than `AuthorizationCodeTokenProvider` (whose refresh token has a finite l
 ### How do I see what the token actually looks like?
 
 ```python
-print(repr(client.auth))   # safe; secrets are redacted in __repr__
-client.auth.to_dict()       # redacted JSON-shaped snapshot for diagnostics
+print(repr(client.auth))  # safe; secrets are redacted in __repr__
+client.auth.to_dict()  # redacted JSON-shaped snapshot for diagnostics
 ```
 
 Never log the result of `client.auth.get_token()`; that is the raw bearer token.
@@ -177,6 +177,7 @@ import asyncio
 
 sem = asyncio.Semaphore(20)
 
+
 async def one(alert_id):
     async with sem:
         alert = await client.alerts.get_async(alert_id=alert_id)
@@ -184,6 +185,7 @@ async def one(alert_id):
             disposition_id=disposition_id,
             resolution_code="PRODUCTIVE",
         )
+
 
 results = await asyncio.gather(*(one(aid) for aid in alert_ids))
 ```
@@ -231,9 +233,11 @@ import asyncio
 
 sem = asyncio.Semaphore(20)
 
+
 async def fetch(alert_id):
     async with sem:
         return await client.alerts.get_async(alert_id=alert_id)
+
 
 alerts = await asyncio.gather(*(fetch(a) for a in alert_ids))
 ```
@@ -273,7 +277,8 @@ The retry policy is per-client. To opt one call out, swap clients:
 
 ```python
 no_retry = sasvi.SVIClient(
-    base_url=base_url, auth=auth,
+    base_url=base_url,
+    auth=auth,
     max_retries=0,
 )
 result = no_retry.alerts.get(alert_id=alert_id)

@@ -166,9 +166,7 @@ class HistoricalMetricsSummaryRep:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.generic_reference_rep import GenericReferenceRep  # noqa: PLC0415
-        from ..models.generic_version_reference_rep import (
-            GenericVersionReferenceRep,  # noqa: PLC0415
-        )
+        from ..models.generic_version_reference_rep import GenericVersionReferenceRep  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
 
         d = dict(src_dict)

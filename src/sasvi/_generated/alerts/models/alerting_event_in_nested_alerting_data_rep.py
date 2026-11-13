@@ -96,9 +96,7 @@ class AlertingEventInNestedAlertingDataRep:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.extended_scenario_fired_event_rep import (
-            ExtendedScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.extended_scenario_fired_event_rep import ExtendedScenarioFiredEventRep  # noqa: PLC0415
         from ..models.scenario_fired_event_rep import ScenarioFiredEventRep  # noqa: PLC0415
 
         actionable_entity_type = self.actionable_entity_type
@@ -251,13 +249,9 @@ class AlertingEventInNestedAlertingDataRep:
             AlertingEventInNestedAlertingDataRepEnrichment,  # noqa: PLC0415
         )
         from ..models.contributing_object_rep import ContributingObjectRep  # noqa: PLC0415
-        from ..models.extended_scenario_fired_event_rep import (
-            ExtendedScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.extended_scenario_fired_event_rep import ExtendedScenarioFiredEventRep  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
-        from ..models.scenario_fired_event_flat_rep import (
-            ScenarioFiredEventFlatRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_flat_rep import ScenarioFiredEventFlatRep  # noqa: PLC0415
         from ..models.scenario_fired_event_rep import ScenarioFiredEventRep  # noqa: PLC0415
         from ..models.workspace_nested_rep import WorkspaceNestedRep  # noqa: PLC0415
 

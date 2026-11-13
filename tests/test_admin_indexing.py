@@ -10,7 +10,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import IndexingJob, IndexingRequest, SVIClient, SVIConfig
@@ -115,7 +115,7 @@ def _generated_sand_client(handler: Any, *, raise_on_unexpected_status: bool = T
     from sasvi._generated.sand.client import Client
     from sasvi._runtime import build_generated_client
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://example.test",
         sync_httpx_args={"transport": transport},
@@ -137,12 +137,12 @@ class FakeSandAPI:
         self.index_count = index_count
         # The index writes run through the generated bindings on the real
         # client, so they are recorded as wire requests, not facade calls.
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self._client = _generated_sand_client(
             self._handle_operation, raise_on_unexpected_status=raise_on_unexpected_status
         )
 
-    def _handle_operation(self, request: httpx.Request) -> httpx.Response:
+    def _handle_operation(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         assert request.method == "POST"
         if request.url.path == "/svi-sand/admin/indices":
@@ -152,11 +152,11 @@ class FakeSandAPI:
         assert request.url.path == "/svi-sand/admin/operations"
         payload = json.loads(request.content)
         if payload.get("parameters", {}).get("type") == "missing":
-            return httpx.Response(
+            return httpx2.Response(
                 404, json={"message": "No object type was found", "httpStatusCode": 404}
             )
         if payload.get("parameters", {}).get("type") == "broken":
-            return httpx.Response(500, text="<html>boom</html>")
+            return httpx2.Response(500, text="<html>boom</html>")
         # Live-verified shape: the server echoes the operation only (never the
         # parameters) and, without a type, keys ``results`` by type.
         response: dict[str, Any] = {"operation": payload["operation"]}
@@ -168,22 +168,22 @@ class FakeSandAPI:
                     "person": {"refreshRequired": False, "reindexRequired": True},
                     "case": {"refreshRequired": False, "reindexRequired": False},
                 }
-        return httpx.Response(200, json=response)
+        return httpx2.Response(200, json=response)
 
-    def _handle_create_indices(self, request: httpx.Request) -> httpx.Response:
-        # ensure_indices goes through httpx too (per-call timeout, 2026-09-13).
+    def _handle_create_indices(self, request: httpx2.Request) -> httpx2.Response:
+        # ensure_indices goes through httpx2 too (per-call timeout, 2026-09-13).
         limit = int(request.url.params["limit"])
         count = min(self.index_count, limit)
         items = [{"version": 1, "type": f"type{i}", "name": f"type{i}_v2"} for i in range(count)]
-        return httpx.Response(200, json={"items": items, "count": count})
+        return httpx2.Response(200, json={"items": items, "count": count})
 
-    def _handle_create_index(self, request: httpx.Request) -> httpx.Response:
+    def _handle_create_index(self, request: httpx2.Request) -> httpx2.Response:
         type_name = request.url.path.rsplit("/", 1)[1]
         if type_name == "missing":
-            return httpx.Response(404, json={"message": "No such type", "httpStatusCode": 404})
+            return httpx2.Response(404, json={"message": "No such type", "httpStatusCode": 404})
         if type_name == "broken":
-            return httpx.Response(500, text="<html>boom</html>")
-        return httpx.Response(201, json={"version": 1, "type": type_name, "name": "person_v3"})
+            return httpx2.Response(500, text="<html>boom</html>")
+        return httpx2.Response(201, json={"version": 1, "type": type_name, "name": "person_v3"})
 
     def _index(self, name: str, kwargs: dict[str, Any]) -> Index | SandError2:
         self.calls.append((name, kwargs))
@@ -468,14 +468,14 @@ def test_indexing_job_reads_task_status_from_mapping() -> None:
 
 def test_start_sends_json_lists_and_booleans_over_the_wire() -> None:
     """Regression guard: filters stays a JSON array, indexAssociatedObjects a JSON bool."""
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
         body = json.loads(request.content)
-        return httpx.Response(201, json={**body, "id": "job-7", "status": "pending"})
+        return httpx2.Response(201, json={**body, "id": "job-7", "status": "pending"})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -727,7 +727,7 @@ def test_a_server_error_raises_with_unexpected_statuses_off(mode: str) -> None:
     """
     service, _datahub, sand = _service()
     sand._client = _generated_sand_client(
-        lambda request: httpx.Response(500, text="<html>boom</html>"),
+        lambda request: httpx2.Response(500, text="<html>boom</html>"),
         raise_on_unexpected_status=False,
     )
 

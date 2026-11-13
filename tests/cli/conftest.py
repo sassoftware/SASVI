@@ -10,7 +10,7 @@ Every test runs with:
 
 The ``cli_transport`` fixture drives a command through the real SDK: it makes
 ``sasvi.cli.client.build_client`` build a real ``SVIClient`` whose HTTPX clients
-sit on ``httpx.MockTransport``, and records every request.
+sit on ``httpx2.MockTransport``, and records every request.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import httpx
+import httpx2
 import pytest
 
 if TYPE_CHECKING:
@@ -208,7 +208,7 @@ def configured_env(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
 CLI_TRANSPORT_BASE_URL = "https://viya.example.test"
 CLI_TRANSPORT_TOKEN = "cli-transport-token-0123456789abcdef"
 
-_Handler = Callable[[httpx.Request], httpx.Response]
+_Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 class CliTransport:
@@ -221,7 +221,7 @@ class CliTransport:
     """
 
     def __init__(self) -> None:
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self.handler: _Handler | None = None
         self._routes: list[tuple[str, str, _Handler]] = []
 
@@ -237,16 +237,16 @@ class CliTransport:
     ) -> None:
         """Answer ``method`` requests whose path ends with ``path_suffix``."""
 
-        def _respond(_request: httpx.Request) -> httpx.Response:
+        def _respond(_request: httpx2.Request) -> httpx2.Response:
             if json is None:
-                return httpx.Response(status, headers=headers)
-            return httpx.Response(status, json=json, headers=headers)
+                return httpx2.Response(status, headers=headers)
+            return httpx2.Response(status, json=json, headers=headers)
 
         self._routes.append((method.upper(), path_suffix, handler or _respond))
 
     def fail_all(self, status: int, message: str = "mock failure") -> None:
         """Answer every request with a SAS-style error body and ``status``."""
-        self.handler = lambda _request: httpx.Response(status, json=error_body(status, message))
+        self.handler = lambda _request: httpx2.Response(status, json=error_body(status, message))
 
     @property
     def calls(self) -> list[tuple[str, str]]:
@@ -257,14 +257,14 @@ class CliTransport:
         """Return the decoded JSON body of every request that carried one."""
         return [_json.loads(request.content) for request in self.requests if request.content]
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         if self.handler is not None:
             return self.handler(request)
         for method, suffix, respond in self._routes:
             if request.method == method and request.url.path.endswith(suffix):
                 return respond(request)
-        return httpx.Response(404, json=error_body(404, f"no mock route for {request.url.path}"))
+        return httpx2.Response(404, json=error_body(404, f"no mock route for {request.url.path}"))
 
 
 def error_body(status: int, message: str = "mock failure") -> dict[str, Any]:
@@ -274,7 +274,7 @@ def error_body(status: int, message: str = "mock failure") -> dict[str, Any]:
 
 @pytest.fixture
 def cli_transport(monkeypatch: pytest.MonkeyPatch) -> CliTransport:
-    """Run CLI commands through a real ``SVIClient`` over ``httpx.MockTransport``.
+    """Run CLI commands through a real ``SVIClient`` over ``httpx2.MockTransport``.
 
     ``build_client`` keeps its own bootstrap (``.env``, token cache,
     ``from_env``); only the HTTPX transport is swapped, and the environment
@@ -288,8 +288,8 @@ def cli_transport(monkeypatch: pytest.MonkeyPatch) -> CliTransport:
     real_build_client = cli_client.build_client
 
     def _build_client(**kwargs: Any) -> Any:
-        kwargs.setdefault("sync_httpx_args", {"transport": httpx.MockTransport(recorder)})
-        kwargs.setdefault("async_httpx_args", {"transport": httpx.MockTransport(recorder)})
+        kwargs.setdefault("sync_httpx_args", {"transport": httpx2.MockTransport(recorder)})
+        kwargs.setdefault("async_httpx_args", {"transport": httpx2.MockTransport(recorder)})
         return real_build_client(**kwargs)
 
     monkeypatch.setattr(cli_client, "build_client", _build_client)

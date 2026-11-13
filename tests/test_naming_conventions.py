@@ -26,7 +26,7 @@ SRC_ROOT = Path("src/sasvi")
 
 # Generated and raw-transport layers are out of scope: the generated bindings
 # are machine-authored, and custom.py / _preview_runtime.py expose raw HTTP
-# verbs (``delete`` returning an ``httpx.Response``/``Any``) rather than
+# verbs (``delete`` returning an ``httpx2.Response``/``Any``) rather than
 # resource-delete operations.
 _EXCLUDED_PARTS = {"_generated", "api"}
 _EXCLUDED_FILES = {

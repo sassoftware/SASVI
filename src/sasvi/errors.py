@@ -10,7 +10,7 @@ domain-specific class like :class:`WorkflowNotFoundError`) to branch precisely.
 Transport failures are part of that contract. A request that never produced a
 usable response raises :class:`ServiceUnreachableError`,
 :class:`NetworkError`, :class:`TLSError`, :class:`DeadlineExceededError` or
-:class:`MalformedResponseError`, each keeping the originating ``httpx``
+:class:`MalformedResponseError`, each keeping the originating ``httpx2``
 exception as ``__cause__``. Before resending a write after a
 :class:`NetworkError`, check ``outcome_unknown``: the server may already have
 applied it.
@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import json
 import ssl
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -217,7 +217,7 @@ class _TransportFailure(SVIError):
 class NetworkError(_TransportFailure, TransientError):
     """Raised when a request failed before a complete response arrived.
 
-    The originating ``httpx`` exception is kept as ``__cause__``. Inspect
+    The originating ``httpx2`` exception is kept as ``__cause__``. Inspect
     :attr:`outcome_unknown` before resending a non-idempotent request: a failure
     after the request left the client may still have been applied server-side.
 
@@ -228,7 +228,7 @@ class NetworkError(_TransportFailure, TransientError):
             and the structured :class:`SVIError` fields.
     """
 
-    # A transport failure reached the caller as a bare httpx exception.
+    # A transport failure reached the caller as a bare httpx2 exception.
 
     outcome_unknown: bool
     # A multi-step operation (a configuration bundle import) re-raises
@@ -313,7 +313,7 @@ class ClientClosedError(SVIError):
     :class:`sasvi.SVIClient` and fetch the object again.
     """
 
-    # A request through a closed client raised a bare RuntimeError from httpx.
+    # A request through a closed client raised a bare RuntimeError from httpx2.
 
 
 class EventLoopChangedError(SVIError):
@@ -1253,7 +1253,7 @@ _ERROR_FAMILY: ContextVar[str | None] = ContextVar("sasvi_error_family", default
 
 
 @contextmanager
-def _error_family(name: str) -> Iterator[None]:
+def _error_family(name: str) -> Generator[None, None, None]:
     """Scope generated-error translation to one domain family.
 
     Args:

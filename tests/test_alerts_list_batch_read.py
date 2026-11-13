@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """``alerts.list`` reads a page's documents in one request, not one per alert.
 
-Each test counts the requests on an ``httpx.MockTransport`` and checks that
+Each test counts the requests on an ``httpx2.MockTransport`` and checks that
 callers still get the same alerts, in the Alerts API's order, with the same
 dropped-row warning and the same error type as the per-alert reads gave.
 """
@@ -14,7 +14,7 @@ import logging
 from collections import Counter
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -50,7 +50,7 @@ class _Tenant:
             "fieldValues": {"title": f"title-{alert_id}", "version": 1},
         }
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         self.requests[f"{method} {path}"] += 1
         if path == "/svi-alert/alerts" and method == "GET":
@@ -58,10 +58,10 @@ class _Tenant:
             limit = int(request.url.params.get("limit", "10"))
             page = self.alert_ids[start : start + limit]
             items = [{"alertId": alert_id, "id": alert_id, "score": 7} for alert_id in page]
-            return httpx.Response(200, json={"items": items, "start": start, "limit": limit})
+            return httpx2.Response(200, json={"items": items, "start": start, "limit": limit})
         if path == "/svi-datahub/documents/alerts" and method == "POST":
             if self.batch_status != 200:
-                return httpx.Response(self.batch_status, json={"message": "rejected"})
+                return httpx2.Response(self.batch_status, json={"message": "rejected"})
             body = json.loads(request.content)
             self.batch_bodies.append(body)
             # The server answers in its own order; the SDK must restore the page order.
@@ -70,13 +70,13 @@ class _Tenant:
                 for alert_id in reversed(body["documentIds"])
                 if alert_id not in self.missing
             ]
-            return httpx.Response(200, json={"items": found, "count": len(found)})
+            return httpx2.Response(200, json={"items": found, "count": len(found)})
         if path.startswith("/svi-datahub/documents/alerts/") and method == "GET":
-            return httpx.Response(200, json=self.document(path.rsplit("/", 1)[-1]))
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+            return httpx2.Response(200, json=self.document(path.rsplit("/", 1)[-1]))
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
     def client(self) -> SVIClient:
-        transport = {"transport": httpx.MockTransport(self.handler)}
+        transport = {"transport": httpx2.MockTransport(self.handler)}
         config = SVIConfig(
             base_url=BASE_URL,
             max_retries=0,

@@ -10,7 +10,7 @@ uses.
 | Layer            | What it gives you                                 | When to use                                                |
 | ---------------- | ------------------------------------------------- | ---------------------------------------------------------- |
 | Stubbed services | Each service replaced with `MagicMock`            | Pure logic tests; verifying *what* your code calls         |
-| Mock transport   | Real `SVIClient` + `httpx.MockTransport`          | End-to-end tests of typed inputs/outputs through the SDK   |
+| Mock transport   | Real `SVIClient` + `httpx2.MockTransport`          | End-to-end tests of typed inputs/outputs through the SDK   |
 | Live tenant      | Real client against a test deployment             | Live integration; rarely in unit tests                     |
 
 Start with stubbed services for most tests; promote to mock transport when you need
@@ -50,7 +50,9 @@ def stub_client():
 
 def test_my_function(stub_client):
     stub_client.alerts.get.return_value = type(
-        "Alert", (), {"alert_id": "abc", "current_score": 42},
+        "Alert",
+        (),
+        {"alert_id": "abc", "current_score": 42},
     )()
     result = my_function(stub_client, alert_id="abc")
     stub_client.alerts.get.assert_called_once_with(alert_id="abc")
@@ -64,13 +66,13 @@ needing real SDK behavior.
 ## Mock-transport pattern
 
 For tests that need real SDK behavior, such as typed responses, retry and error
-handling, swap the underlying httpx transport instead of the services. Answer each
+handling, swap the underlying httpx2 transport instead of the services. Answer each
 exact route with the payload its service sends, in camelCase: `alerts.get` reads the
 alert, then the alert's document from Data Hub.
 
 <!-- executed: testing-guide -->
 ```python
-import httpx
+import httpx2
 import pytest
 import sasvi
 
@@ -80,21 +82,21 @@ ALERT_DOCUMENT = {"objectTypeName": "alerts", "id": "abc", "fieldValues": {"aler
 
 @pytest.fixture
 def mocked_client():
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if path == "/svi-alert/alerts/abc":
-            return httpx.Response(200, json=ALERT)
+            return httpx2.Response(200, json=ALERT)
         if path == "/svi-datahub/documents/alerts/abc":
-            return httpx.Response(200, json=ALERT_DOCUMENT)
+            return httpx2.Response(200, json=ALERT_DOCUMENT)
         if path in ("/svi-alert/alerts/missing", "/svi-datahub/documents/alerts/missing"):
-            return httpx.Response(404, json={"message": "not found"})
-        return httpx.Response(500, json={"message": f"unmocked {request.method} {path}"})
+            return httpx2.Response(404, json={"message": "not found"})
+        return httpx2.Response(500, json={"message": f"unmocked {request.method} {path}"})
 
     client = sasvi.SVIClient(
         base_url="https://viya.example.test",
         auth=sasvi.StaticTokenProvider("test-token"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
         max_retries=0,
     )
     yield client
@@ -121,13 +123,13 @@ status (503) loops for 4 attempts before failing.
 
 ## Async testing
 
-The SDK's async siblings work through `httpx.MockTransport` too. AnyIO's pytest
-plugin is installed with httpx, so `@pytest.mark.anyio` runs an async test with no
+The SDK's async siblings work through `httpx2.MockTransport` too. AnyIO's pytest
+plugin is installed with httpx2, so `@pytest.mark.anyio` runs an async test with no
 extra package. With `ALERT` and `ALERT_DOCUMENT` from above:
 
 <!-- executed: testing-guide -->
 ```python
-import httpx
+import httpx2
 import pytest
 import sasvi
 
@@ -144,16 +146,16 @@ async def test_async_flow():
         "/svi-datahub/documents/alerts/abc": ALERT_DOCUMENT,
     }
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path in routes:
-            return httpx.Response(200, json=routes[request.url.path])
-        return httpx.Response(500, json={"message": f"unmocked {request.url.path}"})
+            return httpx2.Response(200, json=routes[request.url.path])
+        return httpx2.Response(500, json={"message": f"unmocked {request.url.path}"})
 
     async with sasvi.SVIClient(
         base_url="https://viya.example.test",
         auth=sasvi.StaticTokenProvider("test-token"),
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         max_retries=0,
     ) as client:
         alert = await client.alerts.get_async(alert_id="abc")
@@ -189,7 +191,7 @@ def test_disposition_prompt(stub_client):
 
     assert exc_info.value.missing == ("note", "reason_code")
     assert exc_info.value.disposition_id == "def"
-    assert exc_info.value.status_code is None    # SDK populates from upstream
+    assert exc_info.value.status_code is None  # SDK populates from upstream
 ```
 
 Catch by type, then assert on the structured attributes (`missing`, `disposition_id`,
@@ -203,28 +205,28 @@ request, for the alert's document. With `ALERT` and `ALERT_DOCUMENT` from above:
 
 <!-- executed: testing-guide -->
 ```python
-import httpx
+import httpx2
 import sasvi
 
 
 def test_retries_503_then_succeeds():
     attempts = {"alert": 0, "document": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/svi-alert/alerts/abc":
             attempts["alert"] += 1
             if attempts["alert"] < 3:
-                return httpx.Response(503, json={"message": "transient"})
-            return httpx.Response(200, json=ALERT)
+                return httpx2.Response(503, json={"message": "transient"})
+            return httpx2.Response(200, json=ALERT)
         if request.url.path == "/svi-datahub/documents/alerts/abc":
             attempts["document"] += 1
-            return httpx.Response(200, json=ALERT_DOCUMENT)
-        return httpx.Response(500, json={"message": f"unmocked {request.url.path}"})
+            return httpx2.Response(200, json=ALERT_DOCUMENT)
+        return httpx2.Response(500, json={"message": f"unmocked {request.url.path}"})
 
     with sasvi.SVIClient(
         base_url="https://viya.example.test",
         auth=sasvi.StaticTokenProvider("test-token"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         max_retries=3,
         retry_backoff_seconds=0,
     ) as client:
@@ -238,15 +240,15 @@ Set `retry_backoff_seconds=0` in tests so the retry loop doesn't sleep.
 ## Testing the deadline cap
 
 ```python
-import httpx
+import httpx2
 import pytest
 import sasvi
 from sasvi import errors
 
 
 def test_deadline_is_enforced():
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(503)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(503)
 
     client = sasvi.SVIClient(
         auth=sasvi.StaticTokenProvider("test-token"),
@@ -255,7 +257,7 @@ def test_deadline_is_enforced():
             max_retries=10,
             retry_backoff_seconds=1.0,
             request_deadline_seconds=2.0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         ),
     )
     # DeadlineExceededError is a TransientError, so either catch works.
@@ -285,9 +287,11 @@ def scrub_token_response(response):
     """Replace a SAS Logon token response with a placeholder body."""
     body = response["body"]["string"]
     if b"access_token" in body:
-        response["body"]["string"] = json.dumps(
-            {"access_token": "REDACTED", "token_type": "bearer", "expires_in": 3600}
-        ).encode()
+        response["body"]["string"] = json.dumps({
+            "access_token": "REDACTED",
+            "token_type": "bearer",
+            "expires_in": 3600,
+        }).encode()
     return response
 
 
@@ -332,13 +336,14 @@ The SDK's own test suite uses two patterns worth borrowing. Both live in
 ```python
 @pytest.fixture
 def real_like_client():
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={})
+
     client = sasvi.SVIClient(
         base_url="https://viya.example.test",
         auth=sasvi.StaticTokenProvider("test"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
         max_retries=0,
     )
     yield client
@@ -370,7 +375,7 @@ Use this when the test is about *your* code, not the SDK's behavior.
 | Forgot to disable retries                     | Test hangs on a 503 response           | `max_retries=0`                                    |
 | Forgot to set `retry_backoff_seconds=0`       | Test is slow                           | Override in the test client                        |
 | Used a real bearer token                      | Test calls a real tenant               | Use `StaticTokenProvider("test")`                  |
-| Mocked only sync transport for an async test  | `httpx.AsyncClient` makes real calls   | Pass the same `MockTransport` to `async_httpx_args` |
+| Mocked only sync transport for an async test  | `httpx2.AsyncClient` makes real calls   | Pass the same `MockTransport` to `async_httpx_args` |
 | `SVIClient(...)` constructor too slow         | Builds HTTP clients and resolves auth  | Use `object.__new__(SVIClient)` for stubbed tests  |
 | Asserting on `__repr__` strings               | Repr changes break tests               | Assert on attributes, not `repr()`                 |
 

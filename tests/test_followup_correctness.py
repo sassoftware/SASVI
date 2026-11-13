@@ -14,7 +14,7 @@ import json
 from decimal import Decimal
 from uuid import UUID
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime import DocumentRuntimeError
@@ -65,7 +65,7 @@ def test_submit_async_job_json_encodes_non_scalars() -> None:
     class _FakeHttpx:
         def request(self, method, url, **kwargs):  # noqa: ANN001, ARG002
             captured["params"] = dict(kwargs["json"]["parameters"])
-            return httpx.Response(201, json=kwargs["json"])
+            return httpx2.Response(201, json=kwargs["json"])
 
     class _FakeGeneratedClient:
         def get_httpx_client(self):  # noqa: ANN201
@@ -323,7 +323,7 @@ def test_a_child_create_sends_false_for_the_string_false() -> None:
             super().__init__(mode="if_match")
             self.put_bodies: list[dict[str, object]] = []
 
-        def handler(self, request: httpx.Request) -> httpx.Response:
+        def handler(self, request: httpx2.Request) -> httpx2.Response:
             if request.url.path == "/svi-datahub/admin/storedObjects":
                 name = request.url.params.get("name")
                 body: dict[str, object] = {"name": name, "type": "MANAGED"}
@@ -334,7 +334,7 @@ def test_a_child_create_sends_false_for_the_string_false() -> None:
                         {"name": "name", "dataType": "STRING"},
                         {"name": "active", "dataType": "BOOLEAN"},
                     ]
-                return httpx.Response(200, json=body)
+                return httpx2.Response(200, json=body)
             if request.method == "PUT":
                 self.put_bodies.append(json.loads(request.content))
             return super().handler(request)
@@ -343,7 +343,7 @@ def test_a_child_create_sends_false_for_the_string_false() -> None:
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(server.handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(server.handler)},
     )
     with SVIClient(config=config, auth=StaticTokenProvider("t")) as client:
         parent = client.documents.get(entity_type_name="parent", document_id="p1")

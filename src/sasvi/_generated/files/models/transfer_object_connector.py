@@ -107,9 +107,7 @@ class TransferObjectConnector:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.link import Link  # noqa: PLC0415
-        from ..models.transfer_object_connector_hints import (
-            TransferObjectConnectorHints,  # noqa: PLC0415
-        )
+        from ..models.transfer_object_connector_hints import TransferObjectConnectorHints  # noqa: PLC0415
 
         d = dict(src_dict)
         id = d.pop("id", UNSET)

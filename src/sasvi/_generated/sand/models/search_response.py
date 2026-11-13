@@ -92,9 +92,7 @@ class SearchResponse:
         from ..models.query_type_compound import QueryTypeCompound  # noqa: PLC0415
         from ..models.query_type_object import QueryTypeObject  # noqa: PLC0415
         from ..models.query_type_or import QueryTypeOr  # noqa: PLC0415
-        from ..models.visualization_response_type_facets import (
-            VisualizationResponseTypeFacets,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_facets import VisualizationResponseTypeFacets  # noqa: PLC0415
         from ..models.visualization_response_type_facets_group_facet_date import (
             VisualizationResponseTypeFacetsGroupFacetDate,  # noqa: PLC0415
         )
@@ -107,24 +105,14 @@ class SearchResponse:
         from ..models.visualization_response_type_facets_group_facet_type_results import (
             VisualizationResponseTypeFacetsGroupFacetTypeResults,  # noqa: PLC0415
         )
-        from ..models.visualization_response_type_hits import (
-            VisualizationResponseTypeHits,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_map import (
-            VisualizationResponseTypeMap,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_hits import VisualizationResponseTypeHits  # noqa: PLC0415
+        from ..models.visualization_response_type_map import VisualizationResponseTypeMap  # noqa: PLC0415
         from ..models.visualization_response_type_map_feature import (
             VisualizationResponseTypeMapFeature,  # noqa: PLC0415
         )
-        from ..models.visualization_response_type_summary import (
-            VisualizationResponseTypeSummary,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_table import (
-            VisualizationResponseTypeTable,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_timebar import (
-            VisualizationResponseTypeTimebar,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_summary import VisualizationResponseTypeSummary  # noqa: PLC0415
+        from ..models.visualization_response_type_table import VisualizationResponseTypeTable  # noqa: PLC0415
+        from ..models.visualization_response_type_timebar import VisualizationResponseTypeTimebar  # noqa: PLC0415
 
         version = self.version
 
@@ -217,9 +205,7 @@ class SearchResponse:
         from ..models.query_type_object import QueryTypeObject  # noqa: PLC0415
         from ..models.query_type_or import QueryTypeOr  # noqa: PLC0415
         from ..models.query_type_text import QueryTypeText  # noqa: PLC0415
-        from ..models.visualization_response_type_facets import (
-            VisualizationResponseTypeFacets,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_facets import VisualizationResponseTypeFacets  # noqa: PLC0415
         from ..models.visualization_response_type_facets_group_facet_date import (
             VisualizationResponseTypeFacetsGroupFacetDate,  # noqa: PLC0415
         )
@@ -232,27 +218,15 @@ class SearchResponse:
         from ..models.visualization_response_type_facets_group_facet_type_results import (
             VisualizationResponseTypeFacetsGroupFacetTypeResults,  # noqa: PLC0415
         )
-        from ..models.visualization_response_type_hits import (
-            VisualizationResponseTypeHits,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_map import (
-            VisualizationResponseTypeMap,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_hits import VisualizationResponseTypeHits  # noqa: PLC0415
+        from ..models.visualization_response_type_map import VisualizationResponseTypeMap  # noqa: PLC0415
         from ..models.visualization_response_type_map_feature import (
             VisualizationResponseTypeMapFeature,  # noqa: PLC0415
         )
-        from ..models.visualization_response_type_summary import (
-            VisualizationResponseTypeSummary,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_table import (
-            VisualizationResponseTypeTable,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_timebar import (
-            VisualizationResponseTypeTimebar,  # noqa: PLC0415
-        )
-        from ..models.visualization_response_type_timeline import (
-            VisualizationResponseTypeTimeline,  # noqa: PLC0415
-        )
+        from ..models.visualization_response_type_summary import VisualizationResponseTypeSummary  # noqa: PLC0415
+        from ..models.visualization_response_type_table import VisualizationResponseTypeTable  # noqa: PLC0415
+        from ..models.visualization_response_type_timebar import VisualizationResponseTypeTimebar  # noqa: PLC0415
+        from ..models.visualization_response_type_timeline import VisualizationResponseTypeTimeline  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

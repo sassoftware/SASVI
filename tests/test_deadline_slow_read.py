@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi._runtime as runtime
@@ -41,7 +41,7 @@ BASE_URL = "https://viya.example.test"
 _KINDS = ["sync", "async"]
 
 
-class _SlowBody(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _SlowBody(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """A body that arrives one chunk every ``pause`` seconds."""
 
     def __init__(self, chunks: int, pause: float) -> None:
@@ -60,15 +60,15 @@ class _SlowBody(httpx.SyncByteStream, httpx.AsyncByteStream):
 
 
 def _slow_handler(chunks: int, pause: float, status: int = 200) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(status, stream=_SlowBody(chunks, pause))
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status, stream=_SlowBody(chunks, pause))
 
     return handler
 
 
 def _settings(handler: Any, **overrides: Any) -> dict[str, Any]:
     settings: dict[str, Any] = {
-        "transport": httpx.MockTransport(handler),
+        "transport": httpx2.MockTransport(handler),
         "max_retries": 0,
         "retry_statuses": frozenset({503}),
         "retry_methods": frozenset({"GET", "PUT"}),
@@ -135,8 +135,8 @@ def test_the_deadline_bounds_the_read_with_no_size_cap(kind: str) -> None:
 
 @pytest.mark.parametrize("kind", _KINDS)
 def test_the_size_cap_still_holds_under_a_deadline(kind: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, stream=_SlowBody(chunks=64, pause=0.0))
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, stream=_SlowBody(chunks=64, pause=0.0))
 
     settings = _settings(handler, request_deadline_seconds=30.0, max_response_bytes=16)
 
@@ -149,7 +149,7 @@ def test_a_body_inside_the_deadline_is_returned_whole(kind: str) -> None:
 
     result = _send(kind, settings)
 
-    assert isinstance(result, httpx.Response)
+    assert isinstance(result, httpx2.Response)
     assert result.content == b"xxxx"
 
 
@@ -157,7 +157,7 @@ def test_a_body_inside_the_deadline_is_returned_whole(kind: str) -> None:
 def test_a_caller_stream_is_left_alone_under_a_deadline(kind: str) -> None:
     """``stream=True`` hands the body to the caller, so the SDK must not read it."""
     settings = _settings(_slow_handler(chunks=3, pause=0.0), request_deadline_seconds=30.0)
-    request = httpx.Request("GET", f"{BASE_URL}/slow")
+    request = httpx2.Request("GET", f"{BASE_URL}/slow")
 
     if kind == "sync":
         with RetryingClient(**settings) as client:
@@ -279,16 +279,16 @@ class _TimingOutProvider:
 
 
 def _provider_client(error: BaseException, calls: list[str], **config: Any) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     return SVIClient(
         config=SVIConfig(
             base_url=BASE_URL,
             retry_backoff_seconds=0.0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
             **config,
         ),
         auth=_TimingOutProvider(error),
@@ -366,7 +366,7 @@ def test_a_stray_timeout_in_the_transport_is_final_and_typed(
         lambda *_args, outcome, **_kwargs: outcomes.append(outcome),
     )
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         raise TimeoutError("local hook timed out")
 
@@ -389,9 +389,9 @@ def test_an_elapsed_async_deadline_is_still_a_deadline(monkeypatch: pytest.Monke
         lambda *_args, outcome, **_kwargs: outcomes.append(outcome),
     )
 
-    async def handler(request: httpx.Request) -> httpx.Response:
+    async def handler(request: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(5)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     failure = _send("async", _settings(handler, request_deadline_seconds=0.05))
 
@@ -403,9 +403,9 @@ def test_an_elapsed_async_deadline_is_still_a_deadline(monkeypatch: pytest.Monke
 # The budget running out between an uncertain attempt and its retry keeps
 # the uncertainty, and a deadline that fires mid-body is not chained from itself.
 def _lost_response_handler(calls: list[int]) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(1)
-        raise httpx.ReadTimeout("response lost after the server got the PUT", request=request)
+        raise httpx2.ReadTimeout("response lost after the server got the PUT", request=request)
 
     return handler
 

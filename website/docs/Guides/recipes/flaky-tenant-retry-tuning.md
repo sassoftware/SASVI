@@ -13,12 +13,12 @@ client = sasvi.SVIClient(
     auth=auth,
     config=sasvi.SVIConfig(
         base_url="https://viya.example.com",
-        max_retries=6,                          # more attempts than the default 3
-        retry_backoff_seconds=0.5,              # base; doubles each attempt
+        max_retries=6,  # more attempts than the default 3
+        retry_backoff_seconds=0.5,  # base; doubles each attempt
         retry_statuses=frozenset({408, 429, 502, 503, 504}),
-        request_deadline_seconds=20.0,          # whole-call budget
+        request_deadline_seconds=20.0,  # whole-call budget
         log_http=True,
-        log_slow_request_seconds=2.0,           # log a WARNING above 2 s
+        log_slow_request_seconds=2.0,  # log a WARNING above 2 s
     ),
 )
 ```

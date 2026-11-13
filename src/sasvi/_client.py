@@ -22,7 +22,7 @@ from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlparse
 
-import httpx
+import httpx2
 
 from ._document_runtime_files import invalidate_upload_folder_cache
 from ._logging import configure_logging, safe_url
@@ -335,7 +335,7 @@ def _build_env_auth(
     base_url = config.base_url
     sync_httpx_args = config.sync_httpx_args
     async_httpx_args = config.async_httpx_args
-    # The providers take a scalar timeout; a per-phase httpx.Timeout on the
+    # The providers take a scalar timeout; a per-phase httpx2.Timeout on the
     # client leaves the provider at its own default.
     timeout = (
         float(config.timeout)
@@ -418,7 +418,7 @@ def _resolve_auth_for_env(
     explicit_auth: TokenProvider | None,
     sync_httpx_args: Mapping[str, Any],
     async_httpx_args: Mapping[str, Any],
-    timeout: float | httpx.Timeout | None = None,
+    timeout: float | httpx2.Timeout | None = None,
     verify_ssl: bool | str | ssl.SSLContext | None = None,
     env: Mapping[str, str] | None = None,
 ) -> TokenProvider:
@@ -482,7 +482,7 @@ class SVIClient:
             extend it.
         max_response_bytes: Largest response body the SDK reads, 1 GiB by default;
             ``None`` removes the cap. A larger body raises ``ResponseTooLargeError``.
-        limits: ``httpx.Limits`` for the whole client. Every service shares one
+        limits: ``httpx2.Limits`` for the whole client. Every service shares one
             sync and one async connection pool, and each pool is held to this.
             See ``SVIConfig.limits`` for when it applies per HTTPX client instead.
         user_agent: ``User-Agent`` header value; the default names the SDK, Python
@@ -542,7 +542,7 @@ class SVIClient:
         retry_methods: frozenset[str] | None = None,
         request_deadline_seconds: float | None = None,
         max_response_bytes: int | None = None,
-        limits: httpx.Limits | None = None,
+        limits: httpx2.Limits | None = None,
         user_agent: str | None = None,
         sync_httpx_args: Mapping[str, Any] | None = None,
         async_httpx_args: Mapping[str, Any] | None = None,
@@ -811,7 +811,7 @@ class SVIClient:
             NetworkError: When the request never completed.
             TLSError: When TLS negotiation or certificate validation failed.
         """
-        # A transport failure reached the caller as a bare httpx exception.
+        # A transport failure reached the caller as a bare httpx2 exception.
         self.admin.entity_types.list(exclude_unauthorized=False)
         self._connection_verified = True
         logger.info("SVIClient connection verified for %s", safe_url(self.runtime_config.base_url))
@@ -832,7 +832,7 @@ class SVIClient:
 
     @property
     def environment_host(self) -> str | None:
-        """Return the hostname portion of the configured Viya base URL.
+        """The hostname portion of the configured Viya base URL.
 
         This is primarily useful when auth flows need to explain which Viya host
         the client will talk to without repeating the full service path.
@@ -881,7 +881,7 @@ class SVIClient:
                 variables for the same setting. A token provider built from the
                 credential variables runs its SAS Logon calls with the ``timeout`` and
                 ``verify_ssl`` the client ends up with (the override, else the variable,
-                else the config); a per-phase ``httpx.Timeout`` leaves the provider's
+                else the config); a per-phase ``httpx2.Timeout`` leaves the provider's
                 own timeout in place.
 
         Returns:

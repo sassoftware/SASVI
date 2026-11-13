@@ -183,9 +183,7 @@ class RelationshipLink:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.relationship_link_field_values import (
-            RelationshipLinkFieldValues,  # noqa: PLC0415
-        )
+        from ..models.relationship_link_field_values import RelationshipLinkFieldValues  # noqa: PLC0415
         from ..models.restricted_fields import RestrictedFields  # noqa: PLC0415
 
         d = dict(src_dict)

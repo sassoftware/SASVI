@@ -14,7 +14,7 @@ import json
 import logging
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 from typer.testing import CliRunner
 
@@ -40,7 +40,7 @@ def test_a_malformed_json_request_body_is_not_logged() -> None:
 
 
 def test_a_json_shaped_text_response_is_redacted() -> None:
-    response = httpx.Response(
+    response = httpx2.Response(
         500,
         headers={"Content-Type": "text/plain"},
         content=f'error echo: {{"client_secret": "{CANARY}", "user": "u"}}'.encode(),
@@ -52,14 +52,14 @@ def test_a_json_shaped_text_response_is_redacted() -> None:
 
 
 def test_body_logging_end_to_end_never_logs_the_canary(caplog: pytest.LogCaptureFixture) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             400,
             headers={"Content-Type": "application/json"},
             content=b'{"password": "' + CANARY.encode(),
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example",
         max_retries=0,
@@ -109,7 +109,7 @@ def test_config_snapshot_redacts_cookies_auth_and_proxy_credentials() -> None:
             "auth": ("user", CANARY),
             "proxy": f"http://user:{CANARY}@proxy.example:3128",
         },
-        async_httpx_args={"proxy": httpx.Proxy(f"http://user:{CANARY}@proxy.example:3128")},
+        async_httpx_args={"proxy": httpx2.Proxy(f"http://user:{CANARY}@proxy.example:3128")},
     )
     assert CANARY not in repr(config)
     assert CANARY not in json.dumps(config.to_dict(), default=str)

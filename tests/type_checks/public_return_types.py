@@ -20,7 +20,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Iterator
 from typing import assert_type
 
-import httpx
+import httpx2
 
 from sasvi import SVIClient
 from sasvi._generated.alerts.models.alert_rep import AlertRep
@@ -170,8 +170,8 @@ async def check_admin_async(client: SVIClient) -> None:
 
 async def check_custom(client: SVIClient) -> None:
     """The escape hatch returns the HTTPX response, sync and async."""
-    assert_type(client.custom.get("/svi-datahub/ping"), httpx.Response)
-    assert_type(await client.custom.get_async("/svi-datahub/ping"), httpx.Response)
+    assert_type(client.custom.get("/svi-datahub/ping"), httpx2.Response)
+    assert_type(await client.custom.get_async("/svi-datahub/ping"), httpx2.Response)
 
 
 # ---------------------------------------------------------------------------

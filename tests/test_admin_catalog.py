@@ -16,7 +16,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -30,13 +30,13 @@ from tests import shared_loop
 # MockTransport and the sync `publish` has no live test either (same reason).
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
@@ -60,19 +60,19 @@ def _run(client: SVIClient, service: str, mode: str, method: str, **kwargs: Any)
     ids=["list", "int", "string", "object-without-status", "object-with-status"],
 )
 def test_search_type_get_returns_none_on_any_404_body(body: Any, mode: str) -> None:
-    client = _client(lambda request: httpx.Response(404, json=body))
+    client = _client(lambda request: httpx2.Response(404, json=body))
     assert _run(client, "search_types", mode, "get", name="x") is None
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_search_type_get_returns_none_on_a_404_without_a_json_body(mode: str) -> None:
-    client = _client(lambda request: httpx.Response(404, text="<html>gone</html>"))
+    client = _client(lambda request: httpx2.Response(404, text="<html>gone</html>"))
     assert _run(client, "search_types", mode, "get", name="x") is None
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_search_type_list_is_empty_on_a_404(mode: str) -> None:
-    client = _client(lambda request: httpx.Response(404, json=[1]))
+    client = _client(lambda request: httpx2.Response(404, json=[1]))
     assert _run(client, "search_types", mode, "list") == []
 
 
@@ -80,11 +80,11 @@ def test_search_type_list_is_empty_on_a_404(mode: str) -> None:
 
 
 def _publish_handler(
-    result: dict[str, Any], seen: list[httpx.Request]
-) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+    result: dict[str, Any], seen: list[httpx2.Request]
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=result)
+        return httpx2.Response(200, json=result)
 
     return handler
 
@@ -117,7 +117,7 @@ _PARTIAL = {
 
 @pytest.mark.parametrize("mode", MODES)
 def test_publish_needs_no_body_and_sends_an_empty_object(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     client = _client(_publish_handler(_CLEAN, seen))
 
     result = _run(client, "solutions", mode, "publish", solution_name="case")
@@ -153,7 +153,7 @@ def test_publish_raises_naming_every_failed_item(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_ensure_indices_on_a_body_that_does_not_fit_the_collection_is_typed(mode: str) -> None:
-    client = _client(lambda request: httpx.Response(200, json={"items": "x"}))
+    client = _client(lambda request: httpx2.Response(200, json={"items": "x"}))
 
     with pytest.raises(MalformedResponseError) as caught:
         _run(client, "indexing", mode, "ensure_indices")
@@ -166,7 +166,7 @@ def test_ensure_indices_on_a_body_that_does_not_fit_the_collection_is_typed(mode
 def test_refresh_configuration_on_a_body_that_does_not_fit_the_response_is_typed(
     mode: str,
 ) -> None:
-    client = _client(lambda request: httpx.Response(200, json={"operation": 7, "results": "x"}))
+    client = _client(lambda request: httpx2.Response(200, json={"operation": 7, "results": "x"}))
 
     with pytest.raises(MalformedResponseError) as caught:
         _run(client, "indexing", mode, "refresh_configuration")
@@ -184,24 +184,26 @@ def test_refresh_configuration_on_a_body_that_does_not_fit_the_response_is_typed
 _ICON = {"id": "icon-1", "name": "person", "objectTypeName": "person"}
 
 
-def _icon_handler(seen: list[httpx.Request]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _icon_handler(seen: list[httpx2.Request]) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         path = request.url.path
         if path.endswith("/icons"):
-            return httpx.Response(200, json={"items": [_ICON], "count": 1})
+            return httpx2.Response(200, json={"items": [_ICON], "count": 1})
         if path.endswith("/content"):
-            return httpx.Response(200, content=b"icon-bytes", headers={"Content-Type": "image/png"})
+            return httpx2.Response(
+                200, content=b"icon-bytes", headers={"Content-Type": "image/png"}
+            )
         if path.endswith("/decoration"):
-            return httpx.Response(200, json={"objectTypeName": "person", "color": "#fff"})
-        return httpx.Response(200, json=_ICON)
+            return httpx2.Response(200, json={"objectTypeName": "person", "color": "#fff"})
+        return httpx2.Response(200, json=_ICON)
 
     return handler
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_icon_reads_run_on_both_sides(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     client = _client(_icon_handler(seen))
 
     listed = _run(client, "icons", mode, "list", object_type_name="person")

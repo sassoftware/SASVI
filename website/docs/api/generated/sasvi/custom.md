@@ -23,7 +23,7 @@ Low-level requester for custom extension endpoints.
 
 ```python
 def request(method: str,
-            path: str | httpx.URL,
+            path: str | httpx2.URL,
             *,
             base_url: str | None = None,
             headers: Mapping[str, str] | None = None,
@@ -34,10 +34,10 @@ def request(method: str,
             content: Any = None,
             cookies: Any = None,
             follow_redirects: bool | None = None,
-            timeout: float | httpx.Timeout | None = None,
+            timeout: float | httpx2.Timeout | None = None,
             extensions: Mapping[str, Any] | None = None,
             allow_external_auth: bool = False,
-            **kwargs: Any) -> httpx.Response
+            **kwargs: Any) -> httpx2.Response
 ```
 
 Send an authenticated custom endpoint request.
@@ -64,19 +64,19 @@ Send an authenticated custom endpoint request.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
   credentials. Defaults to ``False``, so every request stays locked to
   the base-URL origin.
 - `**kwargs` - Other keyword arguments passed unchanged to
-  ``httpx.Client.request``.
+  ``httpx2.Client.request``.
   
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -101,7 +101,7 @@ Send an authenticated custom endpoint request.
 
 ```python
 async def request_async(method: str,
-                        path: str | httpx.URL,
+                        path: str | httpx2.URL,
                         *,
                         base_url: str | None = None,
                         headers: Mapping[str, str] | None = None,
@@ -112,10 +112,10 @@ async def request_async(method: str,
                         content: Any = None,
                         cookies: Any = None,
                         follow_redirects: bool | None = None,
-                        timeout: float | httpx.Timeout | None = None,
+                        timeout: float | httpx2.Timeout | None = None,
                         extensions: Mapping[str, Any] | None = None,
                         allow_external_auth: bool = False,
-                        **kwargs: Any) -> httpx.Response
+                        **kwargs: Any) -> httpx2.Response
 ```
 
 Send an authenticated custom endpoint request asynchronously.
@@ -142,19 +142,19 @@ Send an authenticated custom endpoint request asynchronously.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
   credentials. Defaults to ``False``, so every request stays locked to
   the base-URL origin.
 - `**kwargs` - Other keyword arguments passed unchanged to
-  ``httpx.AsyncClient.request``.
+  ``httpx2.AsyncClient.request``.
   
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -178,16 +178,16 @@ Send an authenticated custom endpoint request asynchronously.
 #### get
 
 ```python
-def get(path: str | httpx.URL,
+def get(path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
         params: Mapping[str, Any] | None = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
-        allow_external_auth: bool = False) -> httpx.Response
+        allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated ``GET`` request and return the raw response.
@@ -209,7 +209,7 @@ Send an authenticated ``GET`` request and return the raw response.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -219,7 +219,7 @@ Send an authenticated ``GET`` request and return the raw response.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -243,7 +243,7 @@ Send an authenticated ``GET`` request and return the raw response.
 #### post
 
 ```python
-def post(path: str | httpx.URL,
+def post(path: str | httpx2.URL,
          *,
          base_url: str | None = None,
          headers: Mapping[str, str] | None = None,
@@ -254,9 +254,9 @@ def post(path: str | httpx.URL,
          content: Any = None,
          cookies: Any = None,
          follow_redirects: bool | None = None,
-         timeout: float | httpx.Timeout | None = None,
+         timeout: float | httpx2.Timeout | None = None,
          extensions: Mapping[str, Any] | None = None,
-         allow_external_auth: bool = False) -> httpx.Response
+         allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated ``POST`` request and return the raw response.
@@ -285,7 +285,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -295,7 +295,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -319,7 +319,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 #### put
 
 ```python
-def put(path: str | httpx.URL,
+def put(path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -330,9 +330,9 @@ def put(path: str | httpx.URL,
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
-        allow_external_auth: bool = False) -> httpx.Response
+        allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated ``PUT`` request and return the raw response.
@@ -361,7 +361,7 @@ data, multipart files, or raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -371,7 +371,7 @@ data, multipart files, or raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -395,7 +395,7 @@ data, multipart files, or raw content.
 #### patch
 
 ```python
-def patch(path: str | httpx.URL,
+def patch(path: str | httpx2.URL,
           *,
           base_url: str | None = None,
           headers: Mapping[str, str] | None = None,
@@ -406,9 +406,9 @@ def patch(path: str | httpx.URL,
           content: Any = None,
           cookies: Any = None,
           follow_redirects: bool | None = None,
-          timeout: float | httpx.Timeout | None = None,
+          timeout: float | httpx2.Timeout | None = None,
           extensions: Mapping[str, Any] | None = None,
-          allow_external_auth: bool = False) -> httpx.Response
+          allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated ``PATCH`` request and return the raw response.
@@ -437,7 +437,7 @@ multipart files, or raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -447,7 +447,7 @@ multipart files, or raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -471,7 +471,7 @@ multipart files, or raw content.
 #### delete
 
 ```python
-def delete(path: str | httpx.URL,
+def delete(path: str | httpx2.URL,
            *,
            base_url: str | None = None,
            headers: Mapping[str, str] | None = None,
@@ -481,9 +481,9 @@ def delete(path: str | httpx.URL,
            content: Any = None,
            cookies: Any = None,
            follow_redirects: bool | None = None,
-           timeout: float | httpx.Timeout | None = None,
+           timeout: float | httpx2.Timeout | None = None,
            extensions: Mapping[str, Any] | None = None,
-           allow_external_auth: bool = False) -> httpx.Response
+           allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated ``DELETE`` request and return the raw response.
@@ -511,7 +511,7 @@ accept a request body with ``DELETE``.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -521,7 +521,7 @@ accept a request body with ``DELETE``.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -545,16 +545,16 @@ accept a request body with ``DELETE``.
 #### get\_async
 
 ```python
-async def get_async(path: str | httpx.URL,
+async def get_async(path: str | httpx2.URL,
                     *,
                     base_url: str | None = None,
                     headers: Mapping[str, str] | None = None,
                     params: Mapping[str, Any] | None = None,
                     cookies: Any = None,
                     follow_redirects: bool | None = None,
-                    timeout: float | httpx.Timeout | None = None,
+                    timeout: float | httpx2.Timeout | None = None,
                     extensions: Mapping[str, Any] | None = None,
-                    allow_external_auth: bool = False) -> httpx.Response
+                    allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated async ``GET`` request and return the raw response.
@@ -576,7 +576,7 @@ Send an authenticated async ``GET`` request and return the raw response.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -586,7 +586,7 @@ Send an authenticated async ``GET`` request and return the raw response.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -610,7 +610,7 @@ Send an authenticated async ``GET`` request and return the raw response.
 #### post\_async
 
 ```python
-async def post_async(path: str | httpx.URL,
+async def post_async(path: str | httpx2.URL,
                      *,
                      base_url: str | None = None,
                      headers: Mapping[str, str] | None = None,
@@ -621,9 +621,9 @@ async def post_async(path: str | httpx.URL,
                      content: Any = None,
                      cookies: Any = None,
                      follow_redirects: bool | None = None,
-                     timeout: float | httpx.Timeout | None = None,
+                     timeout: float | httpx2.Timeout | None = None,
                      extensions: Mapping[str, Any] | None = None,
-                     allow_external_auth: bool = False) -> httpx.Response
+                     allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated async ``POST`` request and return the raw response.
@@ -652,7 +652,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -662,7 +662,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -686,7 +686,7 @@ for multipart uploads, or ``content`` for explicit raw content.
 #### put\_async
 
 ```python
-async def put_async(path: str | httpx.URL,
+async def put_async(path: str | httpx2.URL,
                     *,
                     base_url: str | None = None,
                     headers: Mapping[str, str] | None = None,
@@ -697,9 +697,9 @@ async def put_async(path: str | httpx.URL,
                     content: Any = None,
                     cookies: Any = None,
                     follow_redirects: bool | None = None,
-                    timeout: float | httpx.Timeout | None = None,
+                    timeout: float | httpx2.Timeout | None = None,
                     extensions: Mapping[str, Any] | None = None,
-                    allow_external_auth: bool = False) -> httpx.Response
+                    allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated async ``PUT`` request and return the raw response.
@@ -728,7 +728,7 @@ data, multipart files, or raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -738,7 +738,7 @@ data, multipart files, or raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -762,7 +762,7 @@ data, multipart files, or raw content.
 #### patch\_async
 
 ```python
-async def patch_async(path: str | httpx.URL,
+async def patch_async(path: str | httpx2.URL,
                       *,
                       base_url: str | None = None,
                       headers: Mapping[str, str] | None = None,
@@ -773,9 +773,9 @@ async def patch_async(path: str | httpx.URL,
                       content: Any = None,
                       cookies: Any = None,
                       follow_redirects: bool | None = None,
-                      timeout: float | httpx.Timeout | None = None,
+                      timeout: float | httpx2.Timeout | None = None,
                       extensions: Mapping[str, Any] | None = None,
-                      allow_external_auth: bool = False) -> httpx.Response
+                      allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated async ``PATCH`` request and return the raw response.
@@ -804,7 +804,7 @@ multipart files, or raw content.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -814,7 +814,7 @@ multipart files, or raw content.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:
@@ -838,7 +838,7 @@ multipart files, or raw content.
 #### delete\_async
 
 ```python
-async def delete_async(path: str | httpx.URL,
+async def delete_async(path: str | httpx2.URL,
                        *,
                        base_url: str | None = None,
                        headers: Mapping[str, str] | None = None,
@@ -848,9 +848,9 @@ async def delete_async(path: str | httpx.URL,
                        content: Any = None,
                        cookies: Any = None,
                        follow_redirects: bool | None = None,
-                       timeout: float | httpx.Timeout | None = None,
+                       timeout: float | httpx2.Timeout | None = None,
                        extensions: Mapping[str, Any] | None = None,
-                       allow_external_auth: bool = False) -> httpx.Response
+                       allow_external_auth: bool = False) -> httpx2.Response
 ```
 
 Send an authenticated async ``DELETE`` request and return the raw response.
@@ -878,7 +878,7 @@ accept a request body with ``DELETE``.
 - `follow_redirects` - Whether to follow redirects for this request.
   ``None`` keeps ``SVIConfig.follow_redirects``.
 - `timeout` - Timeout for this request, in seconds or as an
-  ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+  ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
 - `extensions` - HTTPX request extensions, passed through unchanged.
 - `allow_external_auth` - When ``True``, permit a request to an origin
   other than the configured base URL, including one carrying SDK
@@ -888,7 +888,7 @@ accept a request body with ``DELETE``.
 
 **Returns**:
 
-  Raw ``httpx.Response``. Callers own status handling and payload parsing.
+  Raw ``httpx2.Response``. Callers own status handling and payload parsing.
   
 
 **Raises**:

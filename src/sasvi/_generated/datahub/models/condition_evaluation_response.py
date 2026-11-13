@@ -62,9 +62,7 @@ class ConditionEvaluationResponse:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.condition_evaluation_request import (
-            ConditionEvaluationRequest,  # noqa: PLC0415
-        )
+        from ..models.condition_evaluation_request import ConditionEvaluationRequest  # noqa: PLC0415
 
         d = dict(src_dict)
         requested = ConditionEvaluationRequest.from_dict(d.pop("requested"))

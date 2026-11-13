@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import httpx
+import httpx2
 
 from sasvi import SVIClient
 from sasvi.errors import SVIError
@@ -48,7 +48,7 @@ def known_solutions(client: SVIClient) -> dict[str, str]:
     absorb(admin_entities.list_summaries(client))
     try:
         absorb(admin_rel.list_summaries(client))
-    except (SVIError, httpx.HTTPError) as exc:
+    except (SVIError, httpx2.HTTPError) as exc:
         # The entity sweep covers the common case; a relationship-only solution
         # falls back to a humanized label. Say so instead of passing.
         logger.warning("Could not list relationship solutions (%s); labels may be generic", exc)

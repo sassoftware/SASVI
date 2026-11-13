@@ -52,7 +52,7 @@ def _imported_third_party_roots() -> dict[str, str]:
 
 
 def test_the_scan_sees_the_core_imports() -> None:
-    assert {"httpx", "pydantic", "attrs"} <= set(_imported_third_party_roots())
+    assert {"httpx2", "pydantic", "attrs"} <= set(_imported_third_party_roots())
 
 
 def test_every_declared_runtime_dependency_is_imported() -> None:

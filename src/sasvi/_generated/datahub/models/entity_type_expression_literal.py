@@ -63,9 +63,7 @@ class EntityTypeExpressionLiteral:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.entity_type_expression_literal_value import (
-            EntityTypeExpressionLiteralValue,  # noqa: PLC0415
-        )
+        from ..models.entity_type_expression_literal_value import EntityTypeExpressionLiteralValue  # noqa: PLC0415
 
         d = dict(src_dict)
         _type_ = d.pop("type", UNSET)

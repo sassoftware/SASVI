@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -68,8 +68,8 @@ def _server(
     requests: list[dict[str, str]],
     *,
     with_count: bool = True,
-) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         query = dict(request.url.params)
         requests.append(query)
         start = int(query.get("start", 0))
@@ -80,17 +80,17 @@ def _server(
         payload: dict[str, Any] = {"items": items, "start": start, "limit": limit}
         if with_count:
             payload["count"] = ROWS
-        return httpx.Response(200, json=payload)
+        return httpx2.Response(200, json=payload)
 
     return handler
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -190,9 +190,9 @@ def test_a_bare_list_of_search_types_has_no_total(
     """Some tenants answer ``/admin/config/types`` with a bare list of names."""
     (listing,) = [item for item in LISTINGS if item.service == "search_types"]
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         start = int(request.url.params.get("start", 0))
-        return httpx.Response(200, json=["account", "party"] if start == 0 else [])
+        return httpx2.Response(200, json=["account", "party"] if start == 0 else [])
 
     with _client(handler) as client, caplog.at_level(logging.WARNING):
         listed = _run(client, listing, mode, "list")

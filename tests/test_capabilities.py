@@ -12,7 +12,7 @@ from http import HTTPStatus
 from types import SimpleNamespace
 from typing import Any, ClassVar, Literal, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import ChildImageCreateInput, GroupRef, UserRef
@@ -3871,7 +3871,7 @@ def test_generated_alert_create_accepts_201_and_keeps_vendor_content_type() -> N
         == "application/vnd.sas.investigation.triage.alerting.data.flat+json"
     )
 
-    response = httpx.Response(
+    response = httpx2.Response(
         201,
         json={"items": [{"alertingEventId": "event-1", "actionableEntityId": "person-1"}]},
     )
@@ -4526,20 +4526,20 @@ def test_raw_dict_normalizes_generated_unset_to_none() -> None:
 
 
 def test_create_document_lock_tolerates_empty_201_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/locks/documents"
         assert request.url.params["type"] == "investigation"
         assert request.url.params["id"] == "investigation-1"
-        return httpx.Response(201, content=b"")
+        return httpx2.Response(201, content=b"")
 
     client = GeneratedDatahubClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4553,7 +4553,7 @@ def test_create_document_lock_tolerates_empty_201_body() -> None:
 
 
 def test_patch_document_accepts_patch_operation_list_on_python_314() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PATCH"
         assert request.url.path == "/documents/investigation/investigation-1"
         assert request.headers["If-Match"] == "3"
@@ -4565,7 +4565,7 @@ def test_patch_document_accepts_patch_operation_list_on_python_314() -> None:
                 "value": "<p>Summary</p>",
             }
         ]
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "investigation-1",
@@ -4577,9 +4577,9 @@ def test_patch_document_accepts_patch_operation_list_on_python_314() -> None:
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4601,18 +4601,18 @@ def test_patch_document_accepts_patch_operation_list_on_python_314() -> None:
 
 
 def test_claim_workflow_task_reports_an_empty_400_body_as_an_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/claimed"
-        return httpx.Response(400, content=b"")
+        return httpx2.Response(400, content=b"")
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4628,18 +4628,18 @@ def test_claim_workflow_task_reports_an_empty_400_body_as_an_error() -> None:
 
 
 def test_claim_workflow_task_tolerates_non_json_400_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/claimed"
-        return httpx.Response(400, text="Task cannot be claimed")
+        return httpx2.Response(400, text="Task cannot be claimed")
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4653,18 +4653,18 @@ def test_claim_workflow_task_tolerates_non_json_400_body() -> None:
 
 
 def test_complete_workflow_task_reports_an_empty_400_body_as_an_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/completed"
-        return httpx.Response(400, content=b"")
+        return httpx2.Response(400, content=b"")
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4680,18 +4680,18 @@ def test_complete_workflow_task_reports_an_empty_400_body_as_an_error() -> None:
 
 
 def test_complete_workflow_task_tolerates_non_json_400_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/completed"
-        return httpx.Response(400, text="Task cannot be completed")
+        return httpx2.Response(400, text="Task cannot be completed")
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4705,11 +4705,11 @@ def test_complete_workflow_task_tolerates_non_json_400_body() -> None:
 
 
 def test_create_scenario_fired_event_dispositions_tolerates_json_403_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/scenarioFiredEventDispositions"
         assert request.headers["Content-Type"] == "application/vnd.sas.collection+json"
-        return httpx.Response(
+        return httpx2.Response(
             403,
             json={
                 "errorCode": 0,
@@ -4726,9 +4726,9 @@ def test_create_scenario_fired_event_dispositions_tolerates_json_403_body() -> N
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4748,14 +4748,14 @@ def test_create_scenario_fired_event_dispositions_tolerates_json_403_body() -> N
 
 
 def test_create_perform_action_tolerates_json_403_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/alerts/alert-1/alertActions/CHECKOUT"
         assert (
             request.headers["Content-Type"]
             == "application/vnd.sas.investigation.triage.action.request+json"
         )
-        return httpx.Response(
+        return httpx2.Response(
             403,
             json={
                 "errorCode": 0,
@@ -4772,9 +4772,9 @@ def test_create_perform_action_tolerates_json_403_body() -> None:
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4791,7 +4791,7 @@ def test_create_perform_action_tolerates_json_403_body() -> None:
 def test_create_perform_dispositions_detailed_normalizes_primitive_sfe_value() -> None:
     captured: dict[str, Any] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/alertDecisions/disp-1"
         assert (
@@ -4799,7 +4799,7 @@ def test_create_perform_dispositions_detailed_normalizes_primitive_sfe_value() -
             == "application/vnd.sas.investigation.triage.disposition.request+json"
         )
         captured["json"] = json.loads(request.content.decode())
-        return httpx.Response(
+        return httpx2.Response(
             400,
             json={
                 "message": "backend validation failed",
@@ -4813,9 +4813,9 @@ def test_create_perform_dispositions_detailed_normalizes_primitive_sfe_value() -
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4845,9 +4845,9 @@ def test_create_perform_dispositions_detailed_normalizes_primitive_sfe_value() -
 def test_create_perform_dispositions_detailed_normalizes_mapping_sfe_dispositions() -> None:
     captured: dict[str, Any] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         captured["json"] = json.loads(request.content.decode())
-        return httpx.Response(
+        return httpx2.Response(
             400,
             json={
                 "message": "backend validation failed",
@@ -4861,9 +4861,9 @@ def test_create_perform_dispositions_detailed_normalizes_mapping_sfe_disposition
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4896,10 +4896,10 @@ def test_create_perform_dispositions_detailed_normalizes_mapping_sfe_disposition
 def test_workflows_api_claim_workflow_tasks_selected_parses_xml_unexpected_status() -> None:
     from sasvi.api.workflows import WorkflowsAPI
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/processes/tasks/claimed"
-        return httpx.Response(
+        return httpx2.Response(
             500,
             text=(
                 '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -4921,9 +4921,9 @@ def test_workflows_api_claim_workflow_tasks_selected_parses_xml_unexpected_statu
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4941,10 +4941,10 @@ def test_workflows_api_claim_workflow_tasks_selected_parses_xml_unexpected_statu
 def test_workflows_api_release_workflow_task_parses_xml_unexpected_status() -> None:
     from sasvi.api.workflows import WorkflowsAPI
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/claimReleased"
-        return httpx.Response(
+        return httpx2.Response(
             500,
             text=(
                 '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -4966,9 +4966,9 @@ def test_workflows_api_release_workflow_task_parses_xml_unexpected_status() -> N
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -4983,10 +4983,10 @@ def test_workflows_api_release_workflow_task_parses_xml_unexpected_status() -> N
 def test_workflows_api_delete_workflow_process_parses_xml_unexpected_status() -> None:
     from sasvi.api.workflows import WorkflowsAPI
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "DELETE"
         assert request.url.path == "/processes/processes/process-1"
-        return httpx.Response(
+        return httpx2.Response(
             500,
             text=(
                 '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -5008,9 +5008,9 @@ def test_workflows_api_delete_workflow_process_parses_xml_unexpected_status() ->
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -5624,20 +5624,20 @@ def test_workflow_task_claim_fetches_full_snapshot_before_update() -> None:
 
 
 def test_claim_workflow_task_uses_json_content_type_and_minimal_body() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "PUT"
         assert request.url.path == "/processes/tasks/tasks/task-1/claimed"
         assert request.headers["Content-Type"] == "application/json"
         assert json.loads(request.read()) == {"assignee": "sas"}
-        return httpx.Response(204, content=b"")
+        return httpx2.Response(204, content=b"")
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -5651,20 +5651,20 @@ def test_claim_workflow_task_uses_json_content_type_and_minimal_body() -> None:
 
 
 def test_start_workflow_process_by_name_accepts_context_list_on_python_314() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/processes/workflowName/investigation_workflow"
         assert request.headers["Content-Type"] == "application/json"
         assert json.loads(request.read()) == [{"entityInstanceId": "person-1"}]
-        return httpx.Response(200, json={"items": [{"id": "process-1"}]})
+        return httpx2.Response(200, json={"items": [{"id": "process-1"}]})
 
     client = GeneratedWorkflowsClient(
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -5678,10 +5678,10 @@ def test_start_workflow_process_by_name_accepts_context_list_on_python_314() -> 
 
 
 def test_start_workflow_process_by_name_parses_xml_duplicate_instance_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/processes/workflowName/investigation_workflow"
-        return httpx.Response(
+        return httpx2.Response(
             400,
             text=(
                 '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -5703,9 +5703,9 @@ def test_start_workflow_process_by_name_parses_xml_duplicate_instance_error() ->
         base_url="https://viya.example.test",
         raise_on_unexpected_status=True,
     ).set_httpx_client(
-        httpx.Client(
+        httpx2.Client(
             base_url="https://viya.example.test",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
     )
 
@@ -5844,10 +5844,10 @@ def test_document_current_tasks_requires_workflows_support() -> None:
 
 
 def test_relationship_types_service_parses_collection_payloads() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path == "/admin/relationships"
         assert request.url.params["type"] == "LINK"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[
                 {"name": "owns", "label": "Owns", "type": "LINK"},
@@ -5870,13 +5870,13 @@ def test_relationship_types_service_parses_collection_payloads() -> None:
             ],
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     generated_client = type(
         "ClientShim",
         (),
         {
             "raise_on_unexpected_status": True,
-            "get_httpx_client": lambda self: httpx.Client(
+            "get_httpx_client": lambda self: httpx2.Client(
                 base_url="https://viya.example.test",
                 transport=transport,
             ),
@@ -5909,9 +5909,9 @@ def test_relationship_types_service_parses_collection_payloads() -> None:
 
 
 def test_relationship_types_service_can_filter_for_one_entity_type() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path == "/admin/relationships"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[
                 {
@@ -5938,13 +5938,13 @@ def test_relationship_types_service_can_filter_for_one_entity_type() -> None:
             ],
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     generated_client = type(
         "ClientShim",
         (),
         {
             "raise_on_unexpected_status": True,
-            "get_httpx_client": lambda self: httpx.Client(
+            "get_httpx_client": lambda self: httpx2.Client(
                 base_url="https://viya.example.test",
                 transport=transport,
             ),
@@ -5963,9 +5963,9 @@ def test_relationship_types_service_can_filter_for_one_entity_type() -> None:
 
 
 def test_relationship_types_service_can_filter_for_entity_pair() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path == "/admin/relationships"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[
                 {
@@ -5992,13 +5992,13 @@ def test_relationship_types_service_can_filter_for_entity_pair() -> None:
             ],
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     generated_client = type(
         "ClientShim",
         (),
         {
             "raise_on_unexpected_status": True,
-            "get_httpx_client": lambda self: httpx.Client(
+            "get_httpx_client": lambda self: httpx2.Client(
                 base_url="https://viya.example.test",
                 transport=transport,
             ),
@@ -6104,7 +6104,8 @@ def test_search_service_table_combines_filters() -> None:
     )
 
     results = (
-        search.query(Q.ids(("Person", "person-1")))
+        search
+        .query(Q.ids(("Person", "person-1")))
         .filter(F.term("status", "ACTIVE", object_type="Person") & F.range("score", gte=90))
         .table()
     )
@@ -6248,7 +6249,8 @@ def test_search_pattern_compiles_hop_bounded_paths() -> None:
     )
 
     (
-        search.pattern()
+        search
+        .pattern()
         .start("employee")
         .query(Q.text("Marilyn"))
         .within_hops(3)
@@ -6286,7 +6288,8 @@ def test_search_pattern_node_term_defaults_object_type() -> None:
     )
 
     (
-        search.pattern()
+        search
+        .pattern()
         .start("employee")
         .filter(F.term("employee_party_id", "abc", object_type="employee"))
         .within_hops(1)
@@ -6314,7 +6317,8 @@ def test_search_pattern_one_hop_uses_paths_endpoint() -> None:
     )
 
     (
-        search.pattern()
+        search
+        .pattern()
         .start("employee")
         .filter(F.term("employee_party_id", "abc", object_type="employee"))
         .within_hops(1)
@@ -6714,15 +6718,15 @@ def test_child_mutations_are_blocked_for_source_child_types() -> None:
 # empty catalogue for a 401/403/500 when raise_on_unexpected_status was off,
 # dropped non-object members silently and let a bad member escape as TypeError.
 def _relationship_types_service(
-    response: httpx.Response, *, raise_on_unexpected_status: bool = True
+    response: httpx2.Response, *, raise_on_unexpected_status: bool = True
 ) -> RelationshipTypesService:
-    transport = httpx.MockTransport(lambda _request: response)
+    transport = httpx2.MockTransport(lambda _request: response)
     generated_client = type(
         "ClientShim",
         (),
         {
             "raise_on_unexpected_status": raise_on_unexpected_status,
-            "get_httpx_client": lambda self: httpx.Client(
+            "get_httpx_client": lambda self: httpx2.Client(
                 base_url="https://viya.example.test", transport=transport
             ),
         },
@@ -6735,15 +6739,15 @@ def _relationship_types_service(
 @pytest.mark.parametrize(
     "response",
     [
-        httpx.Response(404),
-        httpx.Response(404, text="<html>gone</html>"),
-        httpx.Response(404, json={"httpStatusCode": 404, "message": "no such"}),
+        httpx2.Response(404),
+        httpx2.Response(404, text="<html>gone</html>"),
+        httpx2.Response(404, json={"httpStatusCode": 404, "message": "no such"}),
     ],
     ids=["empty", "html", "sas-error"],
 )
 @pytest.mark.parametrize("raise_on_unexpected_status", [True, False])
 def test_relationship_types_list_treats_every_404_the_same(
-    response: httpx.Response, raise_on_unexpected_status: bool
+    response: httpx2.Response, raise_on_unexpected_status: bool
 ) -> None:
     service = _relationship_types_service(
         response, raise_on_unexpected_status=raise_on_unexpected_status
@@ -6758,7 +6762,7 @@ def test_relationship_types_list_logs_the_empty_catalogue_when_not_raising(
     status: int, caplog: pytest.LogCaptureFixture
 ) -> None:
     service = _relationship_types_service(
-        httpx.Response(status, json={"message": "nope"}), raise_on_unexpected_status=False
+        httpx2.Response(status, json={"message": "nope"}), raise_on_unexpected_status=False
     )
     with caplog.at_level(logging.WARNING, logger="sasvi._relationship_types"):
         assert service.list(type_="LINK") == []
@@ -6769,13 +6773,13 @@ def test_relationship_types_list_logs_dropped_members_and_types_bad_ones(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     service = _relationship_types_service(
-        httpx.Response(200, json=[{"name": "a_b"}, 5, "junk", {"name": "c_d"}])
+        httpx2.Response(200, json=[{"name": "a_b"}, 5, "junk", {"name": "c_d"}])
     )
     with caplog.at_level(logging.WARNING, logger="sasvi._relationship_types"):
         assert [record.name for record in service.list(type_="LINK")] == ["a_b", "c_d"]
     assert any("dropped 2 member" in record.message for record in caplog.records)
 
-    bad = _relationship_types_service(httpx.Response(200, json=[{"name": "x", "fields": 5}]))
+    bad = _relationship_types_service(httpx2.Response(200, json=[{"name": "x", "fields": 5}]))
     with pytest.raises(MalformedResponseError) as raised:
         bad.list(type_="LINK")
     assert raised.value.status_code == 200

@@ -48,7 +48,7 @@ parser; use only when the surrounding SAND configuration requires it.
 the way each listed mode asks:
 
 ```python
-Q.text("zqxbeta", modes=["synonym"])   # sends ["standard", "synonym"]
+Q.text("zqxbeta", modes=["synonym"])  # sends ["standard", "synonym"]
 Q.safe_text("smyth", modes=["phonetic"])  # sends ["standard", "phonetic"]: also matches "smith"
 ```
 
@@ -118,7 +118,7 @@ Exact-match a single value:
 F.term("status", "OPEN")
 F.term("score", 100)
 F.term("archived", False)
-F.term("status", "OPEN", object_type="alerts")   # when the name is ambiguous across types
+F.term("status", "OPEN", object_type="alerts")  # when the name is ambiguous across types
 ```
 
 ### `F.terms(field, values, *, object_type=None)`
@@ -198,7 +198,7 @@ and, where it applies, a relation.
 
 ```python
 F.geo_radius(
-    center=(-74.0060, 40.7128),   # NYC: (lng, lat)
+    center=(-74.0060, 40.7128),  # NYC: (lng, lat)
     radius="10km",
 )
 ```
@@ -277,7 +277,7 @@ from sasvi.search import F, Q
 results = (
     client.search
     .types("alerts")
-    .text(user_query)                       # safe-by-default: escapes Lucene metacharacters
+    .text(user_query)  # safe-by-default: escapes Lucene metacharacters
     .filter(
         F.terms("status", ["OPEN", "TRIAGED"])
         & F.range("current_score", gte=50)

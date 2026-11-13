@@ -104,7 +104,14 @@ else:
         "raw": ("sasvi.cli.commands.raw:app", "Make raw authenticated HTTP calls."),
     }
 
-    def _load_lazy_command(name: str) -> click.Command:
+    # Typer up to 0.26 runs on the `click` package; 0.27 and later bundle their
+    # own copy, whose Command, Context and HelpFormatter are different classes.
+    # The extra allows both ranges, so the group below annotates them as Any:
+    # either set of classes then type-checks, and nothing changes at runtime.
+    _Command = Any
+    _Context = Any
+
+    def _load_lazy_command(name: str) -> _Command:
         """Import the target of one lazy command and build its Click command.
 
         Args:
@@ -134,21 +141,21 @@ else:
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             """Build the group with no lazy command loaded."""
-            self._eager: dict[str, click.Command] = {}
-            self._loaded: dict[str, click.Command] = {}
+            self._eager: dict[str, _Command] = {}
+            self._loaded: dict[str, _Command] = {}
             self._listing = False
             super().__init__(*args, **kwargs)
 
         @property  # type: ignore[override]
-        def commands(self) -> dict[str, click.Command]:
+        def commands(self) -> dict[str, _Command]:
             """Every command, loaded. Code that walks the tree reads this."""
             return {name: self._resolve(name) for name in self._names()}
 
         @commands.setter
-        def commands(self, value: dict[str, click.Command]) -> None:
+        def commands(self, value: dict[str, _Command]) -> None:
             self._eager = dict(value)
 
-        def add_command(self, cmd: click.Command, name: str | None = None) -> None:
+        def add_command(self, cmd: _Command, name: str | None = None) -> None:
             """Register an eager command without loading the lazy ones.
 
             Args:
@@ -166,7 +173,7 @@ else:
         def _names(self) -> list[str]:
             return [*_LAZY_COMMANDS, *(name for name in self._eager if name not in _LAZY_COMMANDS)]
 
-        def _resolve(self, name: str) -> click.Command:
+        def _resolve(self, name: str) -> _Command:
             if name not in _LAZY_COMMANDS:
                 return self._eager[name]
             command = self._loaded.get(name)
@@ -174,7 +181,7 @@ else:
                 command = self._loaded[name] = _load_lazy_command(name)
             return command
 
-        def list_commands(self, ctx: click.Context) -> list[str]:
+        def list_commands(self, ctx: _Context) -> list[str]:
             """List command names without importing a command module.
 
             Args:
@@ -185,7 +192,7 @@ else:
             """
             return self._names()
 
-        def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
+        def get_command(self, ctx: _Context, cmd_name: str) -> _Command | None:
             """Return one command, or a stub of it while help or completion lists.
 
             Args:
@@ -201,7 +208,7 @@ else:
                 return TyperCommand(name=cmd_name, help=_LAZY_COMMANDS[cmd_name][1])
             return self._resolve(cmd_name)
 
-        def format_help(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
+        def format_help(self, ctx: _Context, formatter: Any) -> None:
             """Render help from the stubs.
 
             Args:
@@ -214,7 +221,7 @@ else:
             finally:
                 self._listing = False
 
-        def shell_complete(self, ctx: click.Context, incomplete: str) -> list[Any]:
+        def shell_complete(self, ctx: _Context, incomplete: str) -> list[Any]:
             """Complete top-level command names from the stubs.
 
             Args:

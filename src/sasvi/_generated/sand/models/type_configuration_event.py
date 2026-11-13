@@ -81,9 +81,7 @@ class TypeConfigurationEvent:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.type_configuration_event_fields import (
-            TypeConfigurationEventFields,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_event_fields import TypeConfigurationEventFields  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

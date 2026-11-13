@@ -684,10 +684,10 @@ def test_the_environment_advisory_names_a_locked_package_at_another_version(
     monkeypatch.setattr(
         check_environment,
         "locked_versions",
-        lambda root=None: {"pytest-benchmark": {"5.2.3"}, "httpx": {"0.28.1", "0.27.2"}},
+        lambda root=None: {"pytest-benchmark": {"5.2.3"}, "httpx2": {"0.28.1", "0.27.2"}},
     )
     drifted = check_environment.version_mismatches(
-        installed={"pytest_benchmark": "5.3.0", "httpx": "0.27.2", "numpy": "2.0.0", "pip": "25.0"}
+        installed={"pytest_benchmark": "5.3.0", "httpx2": "0.27.2", "numpy": "2.0.0", "pip": "25.0"}
     )
     assert drifted == ["pytest-benchmark 5.3.0 (lock pins 5.2.3)"]
 
@@ -710,5 +710,5 @@ def test_the_committed_lock_is_readable_by_the_version_check() -> None:
     from tools import check_environment
 
     locked = check_environment.locked_versions()
-    assert "pytest" in locked and "httpx" in locked
+    assert "pytest" in locked and "httpx2" in locked
     assert all(versions for versions in locked.values())

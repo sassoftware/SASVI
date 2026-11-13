@@ -90,8 +90,11 @@ if document is not None:
     )
     insight.cells.add_network_from_documents(
         documents=[
-            {"type": document.document_type, "id": document.document_id,
-             "displayLabel": document.label}
+            {
+                "type": document.document_type,
+                "id": document.document_id,
+                "displayLabel": document.label,
+            }
         ],
         links=[],
         width=8,
@@ -188,6 +191,7 @@ Insights are a partly sync-only surface. The sheet-level operations have real `_
 async def list_sheets(document):
     sheets = await document.insights.list_async()
     return [s.id for s in sheets]
+
 
 async def get_sheet(document, insight_id):
     return await document.insights.get_async(insight_id=insight_id)

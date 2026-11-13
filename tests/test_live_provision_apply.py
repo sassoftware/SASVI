@@ -5,7 +5,7 @@
 Everything here runs offline: the admin wire modules are monkeypatched with
 recorders for the ``apply_plan`` / ``ensure_events`` contracts, and the one
 end-to-end ``apply_provision`` test drives a real ``SVIClient`` through an
-``httpx.MockTransport`` (pattern: ``tests/test_runtime.py``) — no network, no
+``httpx2.MockTransport`` (pattern: ``tests/test_runtime.py``) — no network, no
 env vars.
 """
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -309,7 +309,7 @@ def test_ensure_events_writes_only_entities_whose_readback_mismatches(
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# apply_provision end-to-end over httpx.MockTransport
+# apply_provision end-to-end over httpx2.MockTransport
 # ──────────────────────────────────────────────────────────────────────────
 
 
@@ -318,28 +318,28 @@ def test_apply_provision_creates_entity_with_three_posts_in_order() -> None:
     wire sequence: storedObject POST, SAND search-type POST, access-rules POST,
     then the enrichment (attachment download) rules POST."""
     manifest = TenantManifest(entities=(_entity_spec("sdt_thing"),))
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
         path = request.url.path
         if request.method == "GET":
             if path == "/svi-datahub/admin/storedObjects/listAll":
-                return httpx.Response(200, json=[])  # empty tenant
+                return httpx2.Response(200, json=[])  # empty tenant
             if path == "/svi-datahub/admin/relationships":
-                return httpx.Response(200, json=[])
+                return httpx2.Response(200, json=[])
             if path == "/svi-datahub/admin/lists":
-                return httpx.Response(200, json={"count": 0, "items": []})
+                return httpx2.Response(200, json={"count": 0, "items": []})
             if path == "/svi-datahub/access":
-                return httpx.Response(200, json=[])
+                return httpx2.Response(200, json=[])
             if path == "/svi-sand/admin/config/types/sdt_thing":
                 # ensure_events read-back: no events configured (matches manifest).
-                return httpx.Response(200, json={"name": "sdt_thing", "config": {"events": []}})
+                return httpx2.Response(200, json={"name": "sdt_thing", "config": {"events": []}})
         if request.method == "POST":
-            return httpx.Response(201, json={"id": 101, "name": "sdt_thing"})
-        return httpx.Response(404, json={"message": f"unexpected {request.method} {path}"})
+            return httpx2.Response(201, json={"id": 101, "name": "sdt_thing"})
+        return httpx2.Response(404, json={"message": f"unexpected {request.method} {path}"})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -391,24 +391,24 @@ def test_apply_provision_creates_entity_with_three_posts_in_order() -> None:
     assert [r.method for r in requests if r.method not in ("GET", "POST")] == []
 
 
-def _empty_tenant(request: httpx.Request) -> httpx.Response | None:
+def _empty_tenant(request: httpx2.Request) -> httpx2.Response | None:
     """Discovery answers for an empty tenant, or None when the path is not discovery."""
     if request.method != "GET":
         return None
     path = request.url.path
     if path == "/svi-datahub/admin/storedObjects/listAll":
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
     if path == "/svi-datahub/admin/relationships":
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
     if path == "/svi-datahub/admin/lists":
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
     if path == "/svi-datahub/access":
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
     return None
 
 
 def _client_over(handler) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -428,21 +428,21 @@ def test_apply_provision_refuses_a_caller_outside_sviusrs_before_any_write() -> 
     SASAdministrators but not sviusrs.
     """
     manifest = TenantManifest(entities=(_entity_spec("sdt_thing"),))
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
         path = request.url.path
         if path == "/identities/users/@currentUser":
-            return httpx.Response(200, json={"id": "sas", "name": "SAS"})
+            return httpx2.Response(200, json={"id": "sas", "name": "SAS"})
         if path == "/identities/users/sas/memberships":
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"items": [{"id": "SASAdministrators"}, {"id": "sasusers"}]}
             )
         discovery = _empty_tenant(request)
         if discovery is not None:
             return discovery
-        return httpx.Response(404, json={"message": f"unexpected {request.method} {path}"})
+        return httpx2.Response(404, json={"message": f"unexpected {request.method} {path}"})
 
     client = _client_over(handler)
     try:
@@ -466,18 +466,18 @@ def test_apply_provision_refuses_a_caller_outside_sviusrs_before_any_write() -> 
 def test_apply_provision_proceeds_when_the_caller_is_in_sviusrs_or_identities_is_hidden() -> None:
     manifest = TenantManifest(entities=())
 
-    def member(request: httpx.Request) -> httpx.Response:
+    def member(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if path == "/identities/users/@currentUser":
-            return httpx.Response(200, json={"id": "sas"})
+            return httpx2.Response(200, json={"id": "sas"})
         if path == "/identities/users/sas/memberships":
-            return httpx.Response(200, json={"items": [{"id": "sviusrs"}]})
-        return _empty_tenant(request) or httpx.Response(404)
+            return httpx2.Response(200, json={"items": [{"id": "sviusrs"}]})
+        return _empty_tenant(request) or httpx2.Response(404)
 
-    def hidden(request: httpx.Request) -> httpx.Response:
+    def hidden(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.startswith("/identities"):
-            return httpx.Response(404)
-        return _empty_tenant(request) or httpx.Response(404)
+            return httpx2.Response(404)
+        return _empty_tenant(request) or httpx2.Response(404)
 
     for handler in (member, hidden):
         client = _client_over(handler)
@@ -507,14 +507,14 @@ def test_find_summary_strict_ignores_a_label_or_table_that_spells_the_name(monke
 def test_delete_entity_never_deletes_a_foreign_entity_matched_by_label() -> None:
     deleted: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path == "/svi-datahub/admin/storedObjects/listAll":
-            return httpx.Response(200, json=[_DECOY, _REAL])
+            return httpx2.Response(200, json=[_DECOY, _REAL])
         if request.method == "DELETE":
             deleted.append(path)
-            return httpx.Response(204)
-        return httpx.Response(404, json={"message": f"unexpected {request.method} {path}"})
+            return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": f"unexpected {request.method} {path}"})
 
     client = _client_over(handler)
     try:
@@ -545,23 +545,23 @@ def test_replace_entity_refuses_a_target_only_a_label_matches(monkeypatch) -> No
 # ──────────────────────────────────────────────────────────────────────────
 
 
-def _enrichment_client(existing: list[dict] | None) -> tuple[SVIClient, list[httpx.Request]]:
+def _enrichment_client(existing: list[dict] | None) -> tuple[SVIClient, list[httpx2.Request]]:
     """A client whose sdt_thing enrichment rules are ``existing`` (None = 404)."""
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
         if request.url.path != "/svi-datahub/access/sdt_thing/enrichment":
-            return httpx.Response(404, json={"message": "unexpected"})
+            return httpx2.Response(404, json={"message": "unexpected"})
         if request.method == "GET":
             if existing is None:
-                return httpx.Response(404, json={"errorCode": "enrichment.rules.do.not.exist"})
-            return httpx.Response(200, json={"name": "sdt_thing", "rules": existing})
+                return httpx2.Response(404, json={"errorCode": "enrichment.rules.do.not.exist"})
+            return httpx2.Response(200, json={"name": "sdt_thing", "rules": existing})
         if request.method == "DELETE":
-            return httpx.Response(204)
-        return httpx.Response(201, json=json.loads(request.content))
+            return httpx2.Response(204)
+        return httpx2.Response(201, json=json.loads(request.content))
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",

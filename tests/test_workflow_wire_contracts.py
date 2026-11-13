@@ -17,7 +17,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -39,8 +39,8 @@ _TASK = {
 }
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -50,19 +50,19 @@ def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
     return SVIClient(config=config, auth=StaticTokenProvider("token"))
 
 
-def _start_handler(seen: list[httpx.Request]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _start_handler(seen: list[httpx2.Request]) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         if request.method == "GET" and request.url.path.endswith("/workflows/wf-1"):
-            return httpx.Response(200, json=_DEFINITION)
+            return httpx2.Response(200, json=_DEFINITION)
         if request.method == "POST" and request.url.path.endswith("/workflows/wf-1/processes"):
-            return httpx.Response(200, json={"items": [{"id": "process-1"}], "count": 1})
-        return httpx.Response(404, json={"message": "unexpected", "httpStatusCode": 404})
+            return httpx2.Response(200, json={"items": [{"id": "process-1"}], "count": 1})
+        return httpx2.Response(404, json={"message": "unexpected", "httpStatusCode": 404})
 
     return handler
 
 
-def _assert_started(seen: list[httpx.Request], process_id: Any) -> None:
+def _assert_started(seen: list[httpx2.Request], process_id: Any) -> None:
     assert process_id == "process-1"
     post = seen[-1]
     assert post.method == "POST"
@@ -72,14 +72,14 @@ def _assert_started(seen: list[httpx.Request], process_id: Any) -> None:
 
 
 def test_start_by_definition_id_sends_the_process_context() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_start_handler(seen)) as client:
         process = client.workflows.start(definition_id="wf-1", document_id="inv-1")
     _assert_started(seen, process.id)
 
 
 def test_start_async_by_definition_id_sends_the_process_context() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
     async def run() -> Any:
         async with _client(_start_handler(seen)) as client:
@@ -90,7 +90,7 @@ def test_start_async_by_definition_id_sends_the_process_context() -> None:
 
 
 def test_definition_start_sends_the_process_context() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_start_handler(seen)) as client:
         definition = client.workflows.definitions.get(definition_id="wf-1")
         assert definition is not None
@@ -99,13 +99,13 @@ def test_definition_start_sends_the_process_context() -> None:
 
 
 def _task_handler(
-    status: int, writes: list[httpx.Request]
-) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+    status: int, writes: list[httpx2.Request]
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET" and request.url.path.endswith("/tasks/task-1"):
-            return httpx.Response(200, json=_TASK)
+            return httpx2.Response(200, json=_TASK)
         writes.append(request)
-        return httpx.Response(status, content=b"")
+        return httpx2.Response(status, content=b"")
 
     return handler
 
@@ -123,7 +123,7 @@ _TASK_WRITES: list[tuple[str, Callable[[Any], Any]]] = [
 def test_task_write_with_an_empty_error_body_raises(
     status: int, name: str, write: Callable[[Any], Any]
 ) -> None:
-    writes: list[httpx.Request] = []
+    writes: list[httpx2.Request] = []
     with _client(_task_handler(status, writes)) as client:
         task = client.workflows.tasks.get(task_id="task-1")
         assert task is not None
@@ -151,7 +151,7 @@ _ASYNC_TASK_WRITES: list[tuple[str, Callable[[Any], Any]]] = [
 def test_async_task_write_with_an_empty_error_body_raises(
     name: str, write: Callable[[Any], Any]
 ) -> None:
-    writes: list[httpx.Request] = []
+    writes: list[httpx2.Request] = []
 
     async def run() -> None:
         async with _client(_task_handler(400, writes)) as client:
@@ -166,18 +166,18 @@ def test_async_task_write_with_an_empty_error_body_raises(
 
 
 def test_an_empty_404_still_reads_as_missing_where_missing_is_tolerated() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(404, content=b"")
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404, content=b"")
 
     with _client(handler) as client:
         assert client.workflows.definitions.get(definition_id="gone") is None
 
 
 def test_an_empty_412_on_a_definition_update_is_not_a_success() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json=_DEFINITION)
-        return httpx.Response(412, content=b"")
+            return httpx2.Response(200, json=_DEFINITION)
+        return httpx2.Response(412, content=b"")
 
     with _client(handler) as client, pytest.raises(WorkflowOperationError) as excinfo:
         client.workflows.definitions.delete(definition_id="wf-1")
@@ -188,11 +188,11 @@ def test_an_empty_412_on_a_definition_update_is_not_a_success() -> None:
 def test_raw_relationship_patch_sends_a_json_patch_list() -> None:
     from sasvi._generated.datahub.models.json_patch_add_operation import JsonPatchAddOperation
 
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"id": "link-1"})
+        return httpx2.Response(200, json={"id": "link-1"})
 
     operation = JsonPatchAddOperation(op="add", path="/fieldValues/note", value="x")
     with _client(handler) as client:

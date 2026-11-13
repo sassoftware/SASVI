@@ -174,7 +174,7 @@ The item&#x27;s code -- its stored lookup value -- or ``None`` if unset.
 def label() -> str | None
 ```
 
-Return the item label.
+The item label.
 
 **Returns**:
 
@@ -187,7 +187,7 @@ Return the item label.
 def description() -> str | None
 ```
 
-Return the item description.
+The item description.
 
 **Returns**:
 
@@ -200,7 +200,7 @@ Return the item description.
 def archived() -> bool
 ```
 
-Return whether the item is archived.
+Whether the item is archived.
 
 **Returns**:
 
@@ -467,7 +467,7 @@ The reference-list name -- its stable tenant-unique identifier.
 def label() -> str | None
 ```
 
-Return the list label.
+The list label.
 
 **Returns**:
 
@@ -480,7 +480,7 @@ Return the list label.
 def description() -> str | None
 ```
 
-Return the list description.
+The list description.
 
 **Returns**:
 
@@ -493,7 +493,7 @@ Return the list description.
 def archived() -> bool
 ```
 
-Return whether the list is archived.
+Whether the list is archived.
 
 **Returns**:
 
@@ -506,7 +506,7 @@ Return whether the list is archived.
 def max_code_length() -> int | None
 ```
 
-Return the maximum allowed code length.
+The maximum allowed code length.
 
 **Returns**:
 
@@ -519,7 +519,7 @@ Return the maximum allowed code length.
 def alphabetical_sort() -> bool
 ```
 
-Return whether the list sorts alphabetically.
+Whether the list sorts alphabetically.
 
 **Returns**:
 

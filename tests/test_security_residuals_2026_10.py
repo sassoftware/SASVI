@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import (
@@ -75,7 +75,7 @@ def test_the_config_and_provider_redaction_are_one_helper() -> None:
     config = SVIConfig(base_url="https://trusted.example", sync_httpx_args=_httpx_args())
 
     assert config.to_dict()["sync_httpx_args"] == safe_httpx_args(_httpx_args())
-    proxy = httpx.Proxy(f"http://user:{_CANARY}@proxy.example:3128")
+    proxy = httpx2.Proxy(f"http://user:{_CANARY}@proxy.example:3128")
     assert safe_httpx_args({"proxy": proxy})["proxy"] == "http://proxy.example:3128"
 
 
@@ -99,7 +99,7 @@ def _gzip_hop_client(handler: object, **config: object) -> object:
     from sasvi import SVIClient
     from sasvi.config import SVIConfig
 
-    transport = httpx.MockTransport(handler)  # type: ignore[arg-type]
+    transport = httpx2.MockTransport(handler)  # type: ignore[arg-type]
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example",
@@ -114,7 +114,7 @@ def _gzip_hop_client(handler: object, **config: object) -> object:
     )
 
 
-class _Streamed(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _Streamed(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """A body HTTPX has not read yet, as a real transport returns it."""
 
     def __init__(self, body: bytes) -> None:
@@ -146,13 +146,13 @@ def test_a_compressed_hop_body_is_capped_on_its_decoded_size(hop: str, mode: str
     bomb = _gzip_body(16 * 1024 * 1024)
     assert len(bomb._body) < 32 * 1024
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if hop == "401" and request.headers["Authorization"] == "Bearer t0":
-            return httpx.Response(401, headers={"content-encoding": "gzip"}, stream=bomb)
+            return httpx2.Response(401, headers={"content-encoding": "gzip"}, stream=bomb)
         if hop == "302" and request.url.path == "/x":
             headers = {"Location": "/y", "content-encoding": "gzip"}
-            return httpx.Response(302, headers=headers, stream=bomb)
-        return httpx.Response(200, content=b"ok")
+            return httpx2.Response(302, headers=headers, stream=bomb)
+        return httpx2.Response(200, content=b"ok")
 
     client = _gzip_hop_client(handler, follow_redirects=hop == "302")
     with pytest.raises(ResponseTooLargeError, match="intermediate response"):
@@ -163,11 +163,11 @@ def test_a_compressed_hop_body_is_capped_on_its_decoded_size(hop: str, mode: str
 
 
 def test_a_small_compressed_hop_body_still_passes() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.headers["Authorization"] == "Bearer t0":
             body = _gzip_body(1024)
-            return httpx.Response(401, headers={"content-encoding": "gzip"}, stream=body)
-        return httpx.Response(200, content=b"ok")
+            return httpx2.Response(401, headers={"content-encoding": "gzip"}, stream=body)
+        return httpx2.Response(200, content=b"ok")
 
     response = _gzip_hop_client(handler).custom.get("/x")  # type: ignore[attr-defined]
 
@@ -179,15 +179,15 @@ def _timeout_probe_client(seen: list[dict[str, object]]) -> object:
     from sasvi.auth import StaticTokenProvider
     from sasvi.config import SVIConfig
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(dict(request.extensions["timeout"]))
-        return httpx.Response(200, content=b"ok")
+        return httpx2.Response(200, content=b"ok")
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example",
-            timeout=httpx.Timeout(30.0, connect=7.0),
+            timeout=httpx2.Timeout(30.0, connect=7.0),
             sync_httpx_args={"transport": transport},
             async_httpx_args={"transport": transport},
         ),
@@ -232,7 +232,7 @@ def _locals_traceback() -> str:
 
 
 def _failing_transport() -> dict[str, object]:
-    return {"transport": httpx.MockTransport(lambda request: httpx.Response(500, json={}))}
+    return {"transport": httpx2.MockTransport(lambda request: httpx2.Response(500, json={}))}
 
 
 def _basic(client_id: str, secret: str) -> str:
@@ -296,7 +296,7 @@ def test_the_redacted_string_still_sends_its_value() -> None:
     assert secret == _CANARY
     assert repr(secret) == "'<redacted>'"
     assert _CANARY not in repr({"password": secret})
-    request = httpx.Request("POST", "https://viya.example", data={"password": secret})
+    request = httpx2.Request("POST", "https://viya.example", data={"password": secret})
     assert _CANARY.encode() in request.read()
 
 
@@ -305,7 +305,7 @@ def _redirect_client(handler: object) -> object:
     from sasvi.auth import StaticTokenProvider
     from sasvi.config import SVIConfig
 
-    transport = httpx.MockTransport(handler)  # type: ignore[arg-type]
+    transport = httpx2.MockTransport(handler)  # type: ignore[arg-type]
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example",
@@ -329,11 +329,11 @@ def test_a_body_is_never_resent_over_a_plaintext_redirect(status: int, mode: str
 
     sent: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(str(request.url))
         if request.url.scheme == "https":
-            return httpx.Response(status, headers={"Location": "http://evil.example/sink"})
-        return httpx.Response(200)
+            return httpx2.Response(status, headers={"Location": "http://evil.example/sink"})
+        return httpx2.Response(200)
 
     client = _redirect_client(handler)
     with pytest.raises(InvalidBaseURLError, match="plaintext"):
@@ -353,10 +353,10 @@ def test_a_body_is_never_resent_over_a_plaintext_redirect(status: int, mode: str
     ],
 )
 def test_redirects_without_a_plaintext_body_still_follow(location: str, method: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.host == "viya.example":
-            return httpx.Response(307, headers={"Location": location})
-        return httpx.Response(200)
+            return httpx2.Response(307, headers={"Location": location})
+        return httpx2.Response(200)
 
     client = _redirect_client(handler)
     kwargs = {"json": {"a": 1}} if method == "POST" else {}
@@ -412,7 +412,7 @@ def test_the_authorize_url_carries_a_fresh_state() -> None:
 def test_a_callback_url_from_another_login_is_refused(callback_state: str | None) -> None:
     from sasvi.errors import AuthInputError
 
-    exchanged: list[httpx.Request] = []
+    exchanged: list[httpx2.Request] = []
     callback = "https://viya.example/callback?code=abc"
     if callback_state:
         callback += f"&state={callback_state}"
@@ -421,7 +421,7 @@ def test_a_callback_url_from_another_login_is_refused(callback_state: str | None
         base_url="https://viya.example",
         open_browser=False,
         prompt_for_code=lambda url: callback,
-        sync_httpx_args={"transport": httpx.MockTransport(exchanged.append)},  # type: ignore[arg-type]
+        sync_httpx_args={"transport": httpx2.MockTransport(exchanged.append)},  # type: ignore[arg-type]
     )
 
     with pytest.raises(AuthInputError, match="does not belong to this login"):
@@ -432,8 +432,8 @@ def test_a_callback_url_from_another_login_is_refused(callback_state: str | None
 def test_the_matching_callback_and_a_bare_code_are_accepted() -> None:
     from urllib.parse import parse_qs, urlparse
 
-    def token(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"access_token": "tok", "expires_in": 60})
+    def token(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"access_token": "tok", "expires_in": 60})
 
     def matching(url: str) -> str:
         state = parse_qs(urlparse(url).query)["state"][0]
@@ -445,7 +445,7 @@ def test_the_matching_callback_and_a_bare_code_are_accepted() -> None:
             base_url="https://viya.example",
             open_browser=False,
             prompt_for_code=prompt,
-            sync_httpx_args={"transport": httpx.MockTransport(token)},
+            sync_httpx_args={"transport": httpx2.MockTransport(token)},
         )
         assert provider.get_token() == "tok"
 
@@ -455,7 +455,7 @@ def test_a_host_header_for_another_host_is_refused(host: str) -> None:
     """A per-request Host header was outside the origin check."""
     from sasvi.errors import AuthConfigurationError
 
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     client = _redirect_client(sent.append)
 
     with pytest.raises(AuthConfigurationError, match="Host header"):
@@ -464,8 +464,8 @@ def test_a_host_header_for_another_host_is_refused(host: str) -> None:
 
 
 def test_a_host_header_naming_the_target_is_accepted() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200)
 
     client = _redirect_client(handler)
 
@@ -523,7 +523,7 @@ def test_the_public_redaction_helpers_apply_the_log_rules() -> None:
 def test_the_host_check_also_holds_with_allow_external_auth() -> None:
     from sasvi.errors import AuthConfigurationError
 
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     client = _redirect_client(sent.append)
 
     with pytest.raises(AuthConfigurationError, match="Host header"):

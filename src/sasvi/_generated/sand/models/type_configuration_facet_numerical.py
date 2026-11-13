@@ -93,9 +93,7 @@ class TypeConfigurationFacetNumerical:
         from ..models.type_configuration_facet_numerical_range import (
             TypeConfigurationFacetNumericalRange,  # noqa: PLC0415
         )
-        from ..models.type_configuration_facet_range_filter import (
-            TypeConfigurationFacetRangeFilter,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_facet_range_filter import TypeConfigurationFacetRangeFilter  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

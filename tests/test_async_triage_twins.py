@@ -7,7 +7,7 @@ The async guide documents the loop search ``summary_async``, hydrate,
 listing, the alerting-event read and both ``current_tasks`` methods had no
 ``_async`` twin, so that loop made blocking requests on the event loop thread.
 
-Each twin test drives a real ``SVIClient`` over ``httpx.MockTransport`` and
+Each twin test drives a real ``SVIClient`` over ``httpx2.MockTransport`` and
 asserts one wire log for both modes, so the async twin sends what the sync
 method sends. The last tests run the documented loop over a sync transport that
 refuses any request made on a thread with a running event loop.
@@ -23,7 +23,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -35,7 +35,7 @@ from sasvi.search.results import SearchResultRef, SearchResults
 
 MODES = ["sync", "async"]
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 LogEntry = tuple[str, str, tuple[tuple[str, str], ...]]
 
 
@@ -44,8 +44,8 @@ def _client(sync_handler: Any, async_handler: Any = None) -> SVIClient:
         config=SVIConfig(
             base_url="https://x.example.test",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(sync_handler)},
-            async_httpx_args={"transport": httpx.MockTransport(async_handler or sync_handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(sync_handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(async_handler or sync_handler)},
         ),
         auth=StaticTokenProvider("t"),
     )
@@ -78,40 +78,40 @@ class _Tenant:
         self.broken = broken or set()
         self.log: list[LogEntry] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         self.log.append((request.method, path, tuple(sorted(request.url.params.items()))))
         return self.respond(request)
 
-    def respond(self, request: httpx.Request) -> httpx.Response:
+    def respond(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         tail = path.rsplit("/", 1)[-1]
         if tail in self.broken:
-            return httpx.Response(500, json={"message": f"boom {tail}"})
+            return httpx2.Response(500, json={"message": f"boom {tail}"})
         if tail in self.missing:
-            return httpx.Response(404, json={"message": "not found"})
+            return httpx2.Response(404, json={"message": "not found"})
         if path == "/svi-sand/searches":
-            return httpx.Response(200, json=_summary(self.hits))
+            return httpx2.Response(200, json=_summary(self.hits))
         if path.endswith("/workflows/processes/tasks"):
             items = [{"id": "T1", "name": "Review", "processInstanceId": "W1"}]
-            return httpx.Response(200, json={"items": items, "count": 1})
+            return httpx2.Response(200, json={"items": items, "count": 1})
         if path.startswith("/svi-datahub/workflows/processes/"):
-            return httpx.Response(200, json={"id": tail, "name": "Flow"})
+            return httpx2.Response(200, json={"id": tail, "name": "Flow"})
         if path.startswith("/svi-alert/alertingEvents/"):
-            return httpx.Response(200, json={"alertingEventId": tail, "id": tail})
+            return httpx2.Response(200, json={"alertingEventId": tail, "id": tail})
         if path.endswith("/alertDispositions/D1/request"):
-            return httpx.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
+            return httpx2.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
         if path.endswith("/alertDispositions"):
             items = [{"alertDispositionId": "D1", "id": "D1", "name": "Close"}]
-            return httpx.Response(200, json={"items": items, "count": 1})
+            return httpx2.Response(200, json={"items": items, "count": 1})
         if path.startswith("/svi-alert/alertDecisions/"):
-            return httpx.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
+            return httpx2.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
         if path.startswith("/svi-alert/alerts/"):
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"alertId": tail, "id": tail, "currentAlertingEventId": "E1"}
             )
         type_name = path.split("/")[-2]
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"id": tail, "objectTypeName": type_name, "fieldValues": {}}
         )
 
@@ -235,7 +235,7 @@ class _SlowTenant(_Tenant):
         self.in_flight = 0
         self.peak = 0
 
-    async def serve(self, request: httpx.Request) -> httpx.Response:
+    async def serve(self, request: httpx2.Request) -> httpx2.Response:
         self.in_flight += 1
         self.peak = max(self.peak, self.in_flight)
         try:
@@ -420,7 +420,7 @@ class _LoopGuard:
         self.tenant = tenant
         self.blocking: list[tuple[str, str]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         try:
             asyncio.get_running_loop()
         except RuntimeError:

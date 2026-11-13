@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._generated.datahub.models.action import Action
@@ -71,14 +71,14 @@ def _link_payload(link_id: str, *, from_ref: tuple[str, str], to_ref: tuple[str,
 
 class _FakeHttpx:
     def __init__(self) -> None:
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         return self._answer(method, url)
 
-    def _answer(self, method: str, url: str) -> httpx.Response:
+    def _answer(self, method: str, url: str) -> httpx2.Response:
         assert (method.lower(), url) == ("get", "/admin/relationships")
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json=[
                 {
@@ -93,7 +93,7 @@ class _FakeHttpx:
 
 
 class _FakeAsyncHttpx(_FakeHttpx):
-    async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:  # type: ignore[override]
+    async def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:  # type: ignore[override]
         return self._answer(method, url)
 
 

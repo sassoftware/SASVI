@@ -9,7 +9,7 @@ reads, the scenario-fired-event and disposition-option helpers, and
 ``Alert.disposition_async``, which ran the sync method on a worker thread.
 
 Each case drives the sync method and its ``_async`` twin over
-``httpx.MockTransport`` (or the facade fakes of ``tests/test_capabilities.py``)
+``httpx2.MockTransport`` (or the facade fakes of ``tests/test_capabilities.py``)
 and compares the requests, the result and the typed error.
 """
 
@@ -24,7 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -50,12 +50,12 @@ from tests.test_capabilities import FakeAlertDocumentsAPI, FakeAlertsAPI
 BASE_URL = "https://viya.example.test"
 MODES = ("sync", "async")
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 Sent = tuple[str, str, str, bytes]
 
 
 def _client(handler: Handler) -> sasvi.SVIClient:
-    transport = {"transport": httpx.MockTransport(handler)}
+    transport = {"transport": httpx2.MockTransport(handler)}
     config = sasvi.SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -80,7 +80,7 @@ def _drive(
     """Run one method in one mode; return its result (or error) and what it sent."""
     sent: list[Sent] = []
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         sent.append((
             request.method,
             request.url.path,
@@ -111,8 +111,8 @@ def _both(
     return sync_result, async_result, sync_sent
 
 
-def _json(status: int, payload: Any, **headers: str) -> httpx.Response:
-    return httpx.Response(status, json=payload, headers=headers)
+def _json(status: int, payload: Any, **headers: str) -> httpx2.Response:
+    return httpx2.Response(status, json=payload, headers=headers)
 
 
 # -- relationship types -------------------------------------------------------
@@ -194,7 +194,7 @@ def test_relationship_types_for_entity_type_async_filters_like_the_sync_twin() -
 
 
 def test_relationship_types_get_async_returns_none_on_404() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.params.get("qualifiedName") == "person_account":
             return _json(200, _RELATIONSHIPS[0])
         return _json(404, {"message": "missing", "httpStatusCode": 404})
@@ -215,7 +215,7 @@ def test_relationship_types_get_async_returns_none_on_404() -> None:
 
 
 def test_relationship_types_reconstruct_async_posts_and_raises_like_the_sync_twin() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if "/relationships/1/" in request.url.path:
             return _json(200, _RELATIONSHIPS[0])
         return _json(404, {"message": "no such relationship", "httpStatusCode": 404})
@@ -275,7 +275,7 @@ def test_conditions_evaluate_async_refuses_a_bad_body_and_a_rejection() -> None:
 _TRANSACTION_TYPE = {"id": 3, "name": "wire", "label": "Wire transfer"}
 
 
-def _transaction_types(request: httpx.Request) -> httpx.Response:
+def _transaction_types(request: httpx2.Request) -> httpx2.Response:
     path = request.url.path
     if path == "/svi-datahub/admin/transactions/all":
         return _json(200, [_TRANSACTION_TYPE])
@@ -341,7 +341,7 @@ class _ConfigTenant:
         self._sand_import_status = sand_import_status
         self._alerts_import_status = alerts_import_status
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if path == "/svi-sand/admin/config" and method == "GET":
             return _json(200, _SAND_CONFIG)
@@ -353,7 +353,7 @@ class _ConfigTenant:
                 )
             return _json(200, _SAND_CONFIG)
         if path == "/svi-alert/config" and method == "GET":
-            return httpx.Response(
+            return httpx2.Response(
                 200, content=_ALERTS_ZIP, headers={"content-type": "application/zip"}
             )
         if path.startswith("/svi-alert/config"):
@@ -563,7 +563,7 @@ _CREATED_LIST = {
 }
 
 
-def _created(request: httpx.Request) -> httpx.Response:
+def _created(request: httpx2.Request) -> httpx2.Response:
     return _json(201, _CREATED_LIST, ETag='"1"')
 
 
@@ -641,7 +641,7 @@ _COLORS = {
 def _colors(items: list[dict[str, Any]] | None = None, status: int = 200) -> Handler:
     payload = {**_COLORS, "items": items if items is not None else _COLORS["items"]}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if status != 200:
             return _json(status, {"message": "missing", "httpStatusCode": status})
         return _json(200, payload, ETag='"v1"')
@@ -655,7 +655,7 @@ def _record_reads(
     """Call a record read on an unloaded record, then once more on the loaded one."""
     sent: list[Sent] = []
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         sent.append((request.method, request.url.path, request.url.query.decode(), b""))
         return handler(request)
 

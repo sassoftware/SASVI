@@ -38,7 +38,7 @@
   },
   "sasvi.admin._config:ConfigService._import_alerts": {
     "sha": "fea38aabd8297973fb6f48f4c42611013367760be9a9219b02821fadb9de9a67",
-    "reason": "The async twin passes the package File through _async_file_body, which reads its BytesIO payload into bytes: httpx's AsyncClient refuses a synchronous stream as request content. Same ZIP bytes, same request."
+    "reason": "The async twin passes the package File through _async_file_body, which reads its BytesIO payload into bytes: httpx2's AsyncClient refuses a synchronous stream as request content. Same ZIP bytes, same request."
   },
   "sasvi.admin._configuration:AlertsPackageService.import_package": {
     "sha": "f3bf887fd80e1cf7714c8b7ede906d8b5cb92e1639be32d88b07b14c25468ccb",

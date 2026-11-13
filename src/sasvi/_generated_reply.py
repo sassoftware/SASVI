@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from types import ModuleType
 from typing import Any, cast
 
-import httpx
+import httpx2
 
 
 @dataclass(frozen=True)
@@ -29,14 +29,14 @@ class GeneratedReply:
     content: bytes
     headers: Mapping[str, str] = field(default_factory=dict)
 
-    def as_response(self) -> httpx.Response:
-        """Return the reply as an ``httpx.Response`` with no request attached.
+    def as_response(self) -> httpx2.Response:
+        """Return the reply as an ``httpx2.Response`` with no request attached.
 
         Returns:
             A response carrying this reply's status, body and headers, for the
             handwritten status and body readers that take one.
         """
-        return httpx.Response(self.status_code, content=self.content, headers=dict(self.headers))
+        return httpx2.Response(self.status_code, content=self.content, headers=dict(self.headers))
 
 
 def _reply_errors(errors: ModuleType) -> tuple[type[BaseException], ...]:

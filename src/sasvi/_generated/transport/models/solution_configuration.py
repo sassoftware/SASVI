@@ -108,12 +108,8 @@ class SolutionConfiguration:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.solution_configuration_items_item import (
-            SolutionConfigurationItemsItem,  # noqa: PLC0415
-        )
-        from ..models.solution_configuration_properties import (
-            SolutionConfigurationProperties,  # noqa: PLC0415
-        )
+        from ..models.solution_configuration_items_item import SolutionConfigurationItemsItem  # noqa: PLC0415
+        from ..models.solution_configuration_properties import SolutionConfigurationProperties  # noqa: PLC0415
         from ..models.solution_configuration_selected_item_branch_list_item import (
             SolutionConfigurationSelectedItemBranchListItem,  # noqa: PLC0415
         )

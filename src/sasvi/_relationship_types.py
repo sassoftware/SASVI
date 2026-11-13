@@ -658,7 +658,7 @@ def _relationship_types_from_response(
     differ only in how they send the request.
 
     Args:
-        response: The ``httpx`` response.
+        response: The ``httpx2`` response.
         generated_client: The generated client the request went through; its
             ``raise_on_unexpected_status`` decides whether an undocumented
             status raises.

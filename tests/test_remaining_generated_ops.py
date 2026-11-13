@@ -14,7 +14,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -34,9 +34,9 @@ _LINK = {
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response], *, raise_on_unexpected: bool = True
+    handler: Callable[[httpx2.Request], httpx2.Response], *, raise_on_unexpected: bool = True
 ) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
@@ -58,11 +58,11 @@ def _run(mode: str, sync: Callable[[], Any], async_: Callable[[], Any]) -> Any:
 def test_bulk_links_send_the_json_collection_through_the_generated_operation(
     mode: str,
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [{"id": "L1", "operation": "CREATE"}]})
+        return httpx2.Response(200, json={"items": [{"id": "L1", "operation": "CREATE"}]})
 
     documents = _client(handler).documents
     _run(
@@ -83,7 +83,7 @@ def test_bulk_links_send_the_json_collection_through_the_generated_operation(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_bulk_link_server_error_raises_with_unexpected_statuses_off(mode: str) -> None:
-    documents = _client(lambda r: httpx.Response(500), raise_on_unexpected=False).documents
+    documents = _client(lambda r: httpx2.Response(500), raise_on_unexpected=False).documents
 
     with pytest.raises(BulkRequestError) as raised:
         _run(
@@ -107,12 +107,12 @@ def _suppression() -> SuppressedScenarioInput:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_the_suppressed_scenario_create_sends_the_version_2_collection(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         item = json.loads(request.content)["items"][0]
-        return httpx.Response(201, json={"items": [{**item, "suppressedScenarioId": "sup-new"}]})
+        return httpx2.Response(201, json={"items": [{**item, "suppressedScenarioId": "sup-new"}]})
 
     service = _client(handler).admin.suppressed_scenarios
     created = _run(
@@ -133,11 +133,11 @@ def test_the_suppressed_scenario_create_sends_the_version_2_collection(mode: str
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_raw_suppressed_scenario_body_reaches_the_wire_unchanged(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(201, json={"items": [{"id": "sup-raw"}]})
+        return httpx2.Response(201, json={"items": [{"id": "sup-raw"}]})
 
     raw = {"scenarioId": "sc-1", "custom": {"nested": [1, 2]}}
     service = _client(handler).admin.suppressed_scenarios
@@ -151,7 +151,7 @@ def test_a_suppressed_scenario_server_error_raises_with_unexpected_statuses_off(
     mode: str,
 ) -> None:
     service = _client(
-        lambda r: httpx.Response(500, json={"message": "boom"}), raise_on_unexpected=False
+        lambda r: httpx2.Response(500, json={"message": "boom"}), raise_on_unexpected=False
     ).admin.suppressed_scenarios
 
     with pytest.raises(AdminOperationError) as raised:
@@ -171,12 +171,12 @@ _TASK = {"version": 1, "parameters": {"type": "LOAD_DOCUMENT", "name": "person"}
 @pytest.mark.parametrize("mode", MODES)
 def test_an_async_job_is_submitted_through_the_generated_operation(mode: str) -> None:
     """The documented task has no top-level name, so the generated parser refuses the echo."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         echo = json.loads(request.content)
-        return httpx.Response(201, json={**echo, "id": "job-1", "status": "pending"})
+        return httpx2.Response(201, json={**echo, "id": "job-1", "status": "pending"})
 
     documents = _client(handler).documents
     job = _run(
@@ -201,7 +201,7 @@ def test_an_async_job_server_error_raises_with_unexpected_statuses_off(mode: str
     from sasvi.errors import DocumentOperationError
 
     documents = _client(
-        lambda r: httpx.Response(500, json={"message": "boom"}), raise_on_unexpected=False
+        lambda r: httpx2.Response(500, json={"message": "boom"}), raise_on_unexpected=False
     ).documents
     with pytest.raises(DocumentOperationError) as raised:
         _run(
@@ -216,11 +216,11 @@ def test_an_async_job_server_error_raises_with_unexpected_statuses_off(mode: str
 def test_relationship_types_read_a_bare_list_through_the_generated_operation(
     mode: str,
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=[{"name": "knows", "type": "LINK"}])
+        return httpx2.Response(200, json=[{"name": "knows", "type": "LINK"}])
 
     service = _client(handler).admin.relationship_types
     records = _run(
@@ -238,13 +238,13 @@ def test_relationship_types_read_a_bare_list_through_the_generated_operation(
 @pytest.mark.parametrize("mode", MODES)
 def test_a_search_type_keeps_its_etag_when_the_model_refuses_its_body(mode: str) -> None:
     """The ETag rides on MalformedResponse, so ``update`` still has its If-Match."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         # A link that is not an object: the generated Type model refuses it
         # (MalformedResponse), and the record is bound from the raw body.
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"name": "person", "label": "Person", "links": [1]},
             headers={"ETag": '"t-7"'},
@@ -273,7 +273,7 @@ def test_malformed_response_carries_the_etag_through_pickling() -> None:
         def from_dict(cls, data: dict[str, Any]) -> Any:
             raise TypeError("not a type")
 
-    response = httpx.Response(200, json={"a": 1}, headers={"ETag": '"e-1"'})
+    response = httpx2.Response(200, json={"a": 1}, headers={"ETag": '"e-1"'})
     with pytest.raises(sand_errors.MalformedResponse) as raised:
         sand_errors.checked_parse(
             lambda *, client, response: _Refuses.from_dict(response.json()),
@@ -303,11 +303,11 @@ def test_the_sheet_patch_is_the_generated_operation_with_the_body_as_given(
 ) -> None:
     from sasvi._document_write import RawJsonPatchWrite, _send_once, _send_once_async
 
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"id": "c-1", "objectTypeName": "case", "fieldValues": {}})
+        return httpx2.Response(200, json={"id": "c-1", "objectTypeName": "case", "fieldValues": {}})
 
     datahub = _client(handler).api.datahub
     request = RawJsonPatchWrite(_SHEET_OPERATIONS)
@@ -339,7 +339,7 @@ def test_a_sheet_patch_server_error_raises_with_unexpected_statuses_off(mode: st
     from sasvi.errors import DocumentOperationError
 
     datahub = _client(
-        lambda r: httpx.Response(500, json={"message": "boom"}), raise_on_unexpected=False
+        lambda r: httpx2.Response(500, json={"message": "boom"}), raise_on_unexpected=False
     ).api.datahub
     request = RawJsonPatchWrite(_SHEET_OPERATIONS)
     kwargs: dict[str, Any] = {

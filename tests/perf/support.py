@@ -108,7 +108,8 @@ def build_search_request() -> SearchRequest:
     # acceptance -- could not pass. tests/perf is opt-in and marked
     # `perf_micro`, so the gate deselects it and nobody saw.
     search = (
-        search.text("+status:open +(fraud OR risk)")
+        search
+        .text("+status:open +(fraud OR risk)")
         .filter(F.term("status", "OPEN"))
         .filter(F.terms("queue_id", ["triage", "review", "watch"]))
         .filter(F.range("curr_score_val", gte=50, lte=900))
@@ -169,26 +170,26 @@ def build_notesheet() -> InsightCreate:
 
 
 def build_client_with_mocked_generated_clients(monkeypatch: Any) -> Any:
-    import httpx
+    import httpx2
 
     from sasvi import _client as client_module
 
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={}))
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={}))
 
     class FakeGeneratedClient:
         def __init__(self) -> None:
-            self.sync_client = httpx.Client(
+            self.sync_client = httpx2.Client(
                 transport=transport, base_url="https://viya.example.test"
             )
-            self.async_client = httpx.AsyncClient(
+            self.async_client = httpx2.AsyncClient(
                 transport=transport,
                 base_url="https://viya.example.test",
             )
 
-        def get_httpx_client(self) -> httpx.Client:
+        def get_httpx_client(self) -> httpx2.Client:
             return self.sync_client
 
-        def get_async_httpx_client(self) -> httpx.AsyncClient:
+        def get_async_httpx_client(self) -> httpx2.AsyncClient:
             return self.async_client
 
     def fake_build_generated_client(*_args: Any, **_kwargs: Any) -> FakeGeneratedClient:

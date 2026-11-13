@@ -8,7 +8,7 @@ write failed and then the check-in failed too" had never run in any test, so
 nothing proved that the caller gets the disposition error and not the cleanup
 error, and the WARNING it logged did not say which alert was left checked out.
 
-Every case drives the real client over ``httpx.MockTransport``, through
+Every case drives the real client over ``httpx2.MockTransport``, through
 ``rate_productivity`` and through its native ``rate_productivity_async`` twin.
 """
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -37,18 +37,18 @@ class _Tenant:
         self._disposition_status = disposition_status
         self._checkin_status = checkin_status
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if path == "/svi-alert/alerts/ALERT-7" and method == "GET":
-            return httpx.Response(200, json={"alertId": "ALERT-7", "id": "ALERT-7", "version": 1})
+            return httpx2.Response(200, json={"alertId": "ALERT-7", "id": "ALERT-7", "version": 1})
         if path == "/svi-datahub/documents/alerts/ALERT-7":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"id": "ALERT-7", "objectTypeName": "alerts", "fieldValues": {}},
                 headers={"ETag": '"1"'},
             )
         if path == "/svi-alert/alerts/ALERT-7/scenarioFiredEvents" and method == "GET":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "items": [{"scenarioFiredEventId": "SFE-1", "alertId": "ALERT-7"}],
@@ -61,22 +61,22 @@ class _Tenant:
             action = path.rsplit("/", 1)[1]
             self.actions.append(action)
             if action == "CHECKIN" and self._checkin_status >= 400:
-                return httpx.Response(
+                return httpx2.Response(
                     self._checkin_status, json={"message": "check-in refused by the test"}
                 )
-            return httpx.Response(200, json={"alertId": "ALERT-7", "id": "ALERT-7"})
+            return httpx2.Response(200, json={"alertId": "ALERT-7", "id": "ALERT-7"})
         if "ispositions" in path and method == "POST":
             self.actions.append("DISPOSITION")
             if self._disposition_status >= 400:
-                return httpx.Response(
+                return httpx2.Response(
                     self._disposition_status, json={"message": "disposition refused by the test"}
                 )
-            return httpx.Response(201, json={"items": [], "count": 0})
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+            return httpx2.Response(201, json={"items": [], "count": 0})
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client(tenant: _Tenant) -> SVIClient:
-    transport = {"transport": httpx.MockTransport(tenant)}
+    transport = {"transport": httpx2.MockTransport(tenant)}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,

@@ -15,7 +15,7 @@ import logging
 import threading
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -45,7 +45,7 @@ RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 
 def _settings(handler: Any) -> dict[str, Any]:
     return {
-        "transport": httpx.MockTransport(handler),
+        "transport": httpx2.MockTransport(handler),
         "max_retries": 2,
         "retry_statuses": RETRY_STATUSES,
         "retry_methods": RETRY_METHODS,
@@ -90,19 +90,19 @@ def test_a_lost_response_to_an_if_match_put_is_not_turned_into_a_412(kind: str) 
     """The server applies the write, the response is lost, and no retry follows."""
     state = {"etag": "v1", "attempts": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         state["attempts"] += 1
         if request.headers.get("if-match") != state["etag"]:
-            return httpx.Response(412, json={"message": "precondition failed"})
+            return httpx2.Response(412, json={"message": "precondition failed"})
         state["etag"] = "v2"
-        raise httpx.ReadTimeout("response lost", request=request)
+        raise httpx2.ReadTimeout("response lost", request=request)
 
     client = SVIClient(
         config=SVIConfig(
             base_url=BASE_URL,
             retry_backoff_seconds=0.0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
         ),
         auth=StaticTokenProvider("fictional-token"),
         echo_connection=False,
@@ -127,26 +127,26 @@ _GUARDS: dict[str, dict[str, Any]] = {
     "unguarded": {},
     "if-match": {"headers": {"If-Match": '"v1"'}},
     "if-unmodified-since": {"headers": [("if-unmodified-since", "Fri, 18 Sep 2026 09:00:00 GMT")]},
-    "if-none-match": {"headers": httpx.Headers({"IF-NONE-MATCH": "*"})},
+    "if-none-match": {"headers": httpx2.Headers({"IF-NONE-MATCH": "*"})},
     "extension": {"extensions": {"sasvi_no_retry": True}},
     "scope": {"scoped": True},
 }
 
 
 def _fault(fault: str, calls: list[str]) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         if fault == "never-left":
-            raise httpx.ConnectError("refused", request=request)
+            raise httpx2.ConnectError("refused", request=request)
         if fault == "pool-timeout":
-            raise httpx.PoolTimeout("no free connection", request=request)
+            raise httpx2.PoolTimeout("no free connection", request=request)
         if fault == "uncertain":
-            raise httpx.ReadError("connection reset", request=request)
+            raise httpx2.ReadError("connection reset", request=request)
         if fault == "status-429":
-            return httpx.Response(429, headers={"Retry-After": "0"})
+            return httpx2.Response(429, headers={"Retry-After": "0"})
         if fault == "status-408":
-            return httpx.Response(408)
-        return httpx.Response(503)
+            return httpx2.Response(408)
+        return httpx2.Response(503)
 
     return handler
 
@@ -177,7 +177,7 @@ def test_a_guarded_put_is_resent_only_when_it_was_not_applied(
         assert result.outcome_unknown is True
         assert result.attempts == len(calls)
     else:
-        assert isinstance(result, httpx.Response)
+        assert isinstance(result, httpx2.Response)
         assert result.status_code == int(fault.removeprefix("status-"))
 
 
@@ -194,7 +194,7 @@ def test_a_conditional_get_is_still_retried(kind: str) -> None:
 def test_a_nested_token_failure_is_retried_for_a_guarded_put(kind: str) -> None:
     calls: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         # What BearerTokenAuth raises when token acquisition fails.
         raise NetworkError("token endpoint unreachable", outcome_unknown=True)
@@ -213,18 +213,18 @@ def test_a_delete_404_after_an_uncertain_attempt_is_tagged(
 ) -> None:
     calls: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         if len(calls) == 1:
             if first == "uncertain":
-                raise httpx.ReadTimeout("response lost", request=request)
-            return httpx.Response(503)
-        return httpx.Response(404)
+                raise httpx2.ReadTimeout("response lost", request=request)
+            return httpx2.Response(503)
+        return httpx2.Response(404)
 
     with caplog.at_level(logging.WARNING, logger="sasvi._runtime"):
         result = _send(kind, handler, "DELETE")
 
-    assert isinstance(result, httpx.Response)
+    assert isinstance(result, httpx2.Response)
     assert result.status_code == 404
     assert result.extensions["sasvi_prior_attempt_outcome_unknown"] is True
     assert len(calls) == 2
@@ -238,18 +238,18 @@ def test_a_delete_404_with_no_uncertain_attempt_is_not_tagged(
 ) -> None:
     calls: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         if len(calls) == 1 and first == "never-left":
-            raise httpx.ConnectError("refused", request=request)
+            raise httpx2.ConnectError("refused", request=request)
         if len(calls) == 1 and first == "status-429":
-            return httpx.Response(429, headers={"Retry-After": "0"})
-        return httpx.Response(404)
+            return httpx2.Response(429, headers={"Retry-After": "0"})
+        return httpx2.Response(404)
 
     with caplog.at_level(logging.WARNING, logger="sasvi._runtime"):
         result = _send(kind, handler, "DELETE")
 
-    assert isinstance(result, httpx.Response)
+    assert isinstance(result, httpx2.Response)
     assert "sasvi_prior_attempt_outcome_unknown" not in result.extensions
     assert "may have deleted" not in caplog.text
 
@@ -263,8 +263,8 @@ def test_the_custom_client_forwards_the_no_retry_extension(kind: str) -> None:
             base_url=BASE_URL,
             max_retries=2,
             retry_backoff_seconds=0.0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
         ),
         token_provider=StaticTokenProvider("fictional-token"),
     )
@@ -354,31 +354,31 @@ def _decision(**overrides: Any) -> Any:
 
 
 def test_decide_for_a_guarded_request() -> None:
-    request = httpx.Request("PUT", URL)
+    request = httpx2.Request("PUT", URL)
 
-    lost = _decision(exc=httpx.ReadTimeout("lost", request=request))
-    refused = _decision(exc=httpx.ConnectError("refused", request=request))
+    lost = _decision(exc=httpx2.ReadTimeout("lost", request=request))
+    refused = _decision(exc=httpx2.ConnectError("refused", request=request))
 
     assert isinstance(lost, _Raise)
     assert isinstance(lost.error, NetworkError)
     assert lost.error.outcome_unknown is True
     assert refused == _Retry(1.0, uncertain=False)
-    assert _decision(response=httpx.Response(503, request=request)) == _Return("final:error")
-    assert _decision(response=httpx.Response(429, request=request)) == _Retry(1.0)
+    assert _decision(response=httpx2.Response(503, request=request)) == _Return("final:error")
+    assert _decision(response=httpx2.Response(429, request=request)) == _Retry(1.0)
     # A configured status that is neither 408 nor 429 says nothing about the write.
-    assert _decision(response=httpx.Response(418, request=request)) == _Return("final:error")
+    assert _decision(response=httpx2.Response(418, request=request)) == _Return("final:error")
 
 
 def test_decide_marks_what_an_unguarded_retry_leaves_uncertain() -> None:
-    request = httpx.Request("DELETE", URL)
+    request = httpx2.Request("DELETE", URL)
 
     def decide(**overrides: Any) -> Any:
         return _decision(**{"method": "DELETE", "guarded": False, **overrides})
 
-    assert decide(exc=httpx.ReadTimeout("lost", request=request)) == _Retry(1.0, uncertain=True)
-    assert decide(response=httpx.Response(503, request=request)) == _Retry(1.0, uncertain=True)
-    assert decide(response=httpx.Response(429, request=request)) == _Retry(1.0, uncertain=False)
-    gone = httpx.Response(404, request=request)
+    assert decide(exc=httpx2.ReadTimeout("lost", request=request)) == _Retry(1.0, uncertain=True)
+    assert decide(response=httpx2.Response(503, request=request)) == _Retry(1.0, uncertain=True)
+    assert decide(response=httpx2.Response(429, request=request)) == _Retry(1.0, uncertain=False)
+    gone = httpx2.Response(404, request=request)
     assert decide(response=gone, prior_uncertain=True) == _Return(
         "final:error", prior_outcome_unknown=True
     )

@@ -34,14 +34,17 @@ Two methods do the alias-aware round trip:
 ```python
 from sasvi.entities import BaseVIEntity
 
+
 class InvestigationEntity(BaseVIEntity):
     investigation_name: str
     investigation_summary: str | None = None
 
+
 # Validate and coerce a raw VI payload (mapping or existing model).
-entity = InvestigationEntity.from_vi_dict(
-    {"investigation_name": "Review Required", "extra_vi_key": "kept"}
-)
+entity = InvestigationEntity.from_vi_dict({
+    "investigation_name": "Review Required",
+    "extra_vi_key": "kept",
+})
 
 # Serialize back out using VI field aliases.
 payload = entity.to_vi_dict()
@@ -61,16 +64,20 @@ VI wire name does not match a valid Python identifier or your preferred attribut
 from pydantic import Field
 from sasvi.entities import BaseVIEntity
 
+
 class SupplierEntity(BaseVIEntity):
     supplier_id: str
     display_name: str = Field(alias="displayLabel")
     risk_score: float | None = None
 
-supplier = SupplierEntity.from_vi_dict(
-    {"supplier_id": "S-1", "displayLabel": "Acme Ltd", "risk_score": 72.5}
-)
-print(supplier.display_name)          # "Acme Ltd"
-print(supplier.to_vi_dict())          # {"supplier_id": ..., "displayLabel": ..., ...}
+
+supplier = SupplierEntity.from_vi_dict({
+    "supplier_id": "S-1",
+    "displayLabel": "Acme Ltd",
+    "risk_score": 72.5,
+})
+print(supplier.display_name)  # "Acme Ltd"
+print(supplier.to_vi_dict())  # {"supplier_id": ..., "displayLabel": ..., ...}
 ```
 
 Typed models are optional, because the document layer accepts plain dictionaries. They buy you
@@ -176,6 +183,7 @@ flow:
 async def list_type_names(svi):
     types = await svi.admin.entity_types.list_async()
     return [t.name for t in types]
+
 
 async def get_type(svi, name):
     return await svi.admin.entity_types.get_async(name=name)

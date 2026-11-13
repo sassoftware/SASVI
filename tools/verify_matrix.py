@@ -64,7 +64,7 @@ OFFLINE_MARKERS = "not live and not perf and not perf_live and not perf_micro"
 LATEST_TYPER_SPEC = "typer>=0.27,<1"
 
 #: Run against the installed wheel. The typed input is the call that crashed on
-#: 3.11-3.13; the client build proves the minimum httpx/pydantic/attrs combine.
+#: 3.11-3.13; the client build proves the minimum httpx2/pydantic/attrs combine.
 _LOWEST_SMOKE = """
 import sasvi
 from sasvi import SVIClient, StaticTokenProvider

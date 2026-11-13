@@ -29,7 +29,7 @@ from os import PathLike
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, cast, overload
 
-import httpx
+import httpx2
 
 from .._errors_build import http_status_error as _http_status_error
 from .._fsutil import open_private_file
@@ -403,7 +403,7 @@ def _positive_seconds(name: str, value: float) -> float:
     return seconds
 
 
-def _response_json(response: httpx.Response) -> Any:
+def _response_json(response: httpx2.Response) -> Any:
     try:
         return response.json()
     except ValueError:
@@ -424,7 +424,7 @@ def _optional_int(value: Any) -> int | None:
     return int(value)
 
 
-def _http_error(response: httpx.Response, action: str) -> AdminOperationError:
+def _http_error(response: httpx2.Response, action: str) -> AdminOperationError:
     """Map a failed transport response onto the admin error family.
 
     The message, details, error code and remediation all come from the
@@ -657,7 +657,7 @@ class TransportService(_AdminServiceBase):
 
     def _resolve_job_url(self, location: str) -> str:
         service_url = self._service_url()
-        target = httpx.URL(service_url).join(location) if service_url else httpx.URL(location)
+        target = httpx2.URL(service_url).join(location) if service_url else httpx2.URL(location)
         # The Location header comes from the server and the job GET
         # carries our bearer token. A compromised or misconfigured upstream
         # could point it at another host to harvest credentials, so only the
@@ -732,7 +732,7 @@ class TransportService(_AdminServiceBase):
     def _stream_export(self, target: Path, *, seconds: float, overwrite: bool) -> Path:
         # A `hasattr(client, "stream")` branch buffered the response for
         # "the preview client". Every real client streams (RetryingClient is an
-        # httpx.Client, and `send` hands the preview its stub), so the branch
+        # httpx2.Client, and `send` hands the preview its stub), so the branch
         # ran only for test fakes and the helper it called was dead code.
         # The export streamed through the hardened client by hand, beside
         # the generated operation, which buffered the archive. The generator now
@@ -782,12 +782,12 @@ class TransportService(_AdminServiceBase):
         return target
 
     @staticmethod
-    def _export_result(response: httpx.Response) -> TransportArchive:
+    def _export_result(response: httpx2.Response) -> TransportArchive:
         if response.status_code != 200:
             raise _http_error(response, "export")
         return TransportArchive(response.content)
 
-    def _submit_result(self, response: httpx.Response) -> TransportImportResult:
+    def _submit_result(self, response: httpx2.Response) -> TransportImportResult:
         if response.status_code == 202:
             location = response.headers.get("Location")
             if not location:
@@ -834,7 +834,7 @@ class TransportService(_AdminServiceBase):
 
     @staticmethod
     def _job_result(
-        response: httpx.Response, submitted: TransportImportResult
+        response: httpx2.Response, submitted: TransportImportResult
     ) -> TransportImportResult | None:
         """Return the final result, ``None`` to keep polling, or raise on failure."""
         if response.status_code != 200:
@@ -916,7 +916,7 @@ class TransportService(_AdminServiceBase):
         return _JobWait(submitted, timeout=seconds, poll_interval=interval)
 
     def _poll_outcome(
-        self, wait: _JobWait, response: httpx.Response
+        self, wait: _JobWait, response: httpx2.Response
     ) -> TransportImportResult | None:
         """Return the final result, or ``None`` to poll again."""
         if response.status_code >= 500:
@@ -984,7 +984,7 @@ class TransportService(_AdminServiceBase):
                 arrived. This endpoint is a POST, so it is never retried.
                 Inspect ``outcome_unknown`` before resending.
         """
-        # A transport failure reached the caller as a bare httpx exception.
+        # A transport failure reached the caller as a bare httpx2 exception.
         seconds = _positive_seconds("timeout", timeout)
         if to_path is not None:
             # The buffered path holds the archive twice while the chunks

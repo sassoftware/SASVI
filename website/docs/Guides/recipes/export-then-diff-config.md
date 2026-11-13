@@ -52,7 +52,7 @@ prod = sasvi.SVIClient(
 )
 result = prod.admin.config.import_bundle(
     "vi-config-staging.zip",
-    validate_only=True,    # dry run first
+    validate_only=True,  # dry run first
 )
 print(result)
 # ConfigurationImportResult(ok; sand=ok, alerts=skipped)

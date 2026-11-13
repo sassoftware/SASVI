@@ -53,8 +53,8 @@ from sasvi.errors import BulkRequestError
 try:
     results = svi.documents.bulk_upsert(documents, chunk_size=250)
 except BulkRequestError as exc:
-    written = [row.id for row in exc.completed]      # confirmed by the server
-    resume_from = exc.input_offset                    # first unconfirmed input
+    written = [row.id for row in exc.completed]  # confirmed by the server
+    resume_from = exc.input_offset  # first unconfirmed input
     if exc.outcome_unknown:
         # The failed request may still have been applied: read those inputs
         # back before resending, because creates are not idempotent.

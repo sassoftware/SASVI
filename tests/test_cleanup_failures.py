@@ -17,7 +17,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi._client as client_module
@@ -28,7 +28,7 @@ from sasvi.errors import ResponseTooLargeError
 
 
 def _client(handler: Any = None, **config: Any) -> SVIClient:
-    transport = httpx.MockTransport(handler or (lambda request: httpx.Response(200, json={})))
+    transport = httpx2.MockTransport(handler or (lambda request: httpx2.Response(200, json={})))
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example",
@@ -95,7 +95,7 @@ def test_close_async_still_closes_async_transports_after_a_sync_failure(
     assert len(closed_async) == len(client._generated_clients)
 
 
-class _UnclosableStream(httpx.SyncByteStream):
+class _UnclosableStream(httpx2.SyncByteStream):
     def __iter__(self) -> Any:
         yield b"x" * 64
 
@@ -106,8 +106,8 @@ class _UnclosableStream(httpx.SyncByteStream):
 def test_a_failing_response_close_does_not_replace_the_size_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, stream=_UnclosableStream())
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, stream=_UnclosableStream())
 
     with (
         caplog.at_level(logging.WARNING),

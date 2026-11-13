@@ -17,7 +17,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -30,8 +30,8 @@ SERVER_PAGE = 10
 _LISTING = "/svi-alert/alerts/A1/alertDispositions"
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://x.example.test",
@@ -52,15 +52,15 @@ class _Tenant:
         self.starts: list[int] = []
         self.bodies: list[dict[str, Any]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         self.log.append((request.method, path))
         if request.method == "POST":
             self.bodies.append(json.loads(request.content))
-            return httpx.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
+            return httpx2.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
         if path.endswith("/request"):
             disposition_id = path.split("/")[-2]
-            return httpx.Response(200, json={"alertIds": ["A1"], "dispositionId": disposition_id})
+            return httpx2.Response(200, json={"alertIds": ["A1"], "dispositionId": disposition_id})
         if path == _LISTING:
             start = int(request.url.params["start"])
             limit = min(int(request.url.params["limit"]), SERVER_PAGE)
@@ -74,8 +74,8 @@ class _Tenant:
                 }
                 for n in range(start, min(start + limit, self.total))
             ]
-            return httpx.Response(200, json={"items": items, "count": self.total, "start": start})
-        return httpx.Response(
+            return httpx2.Response(200, json={"items": items, "count": self.total, "start": start})
+        return httpx2.Response(
             200,
             json={"alertId": "A1", "id": "A1", "objectTypeName": "alerts", "fieldValues": {}},
         )

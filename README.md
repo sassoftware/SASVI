@@ -274,7 +274,7 @@ This project requires the following dependencies.
 | Dependency | License |
 | ---------- | ------- |
 | `attrs` | [MIT](https://github.com/python-attrs/attrs/blob/main/LICENSE) |
-| `httpx` | [BSD 3-Clause](https://github.com/encode/httpx/blob/master/LICENSE.md) |
+| `httpx2` | [BSD 3-Clause](https://github.com/pydantic/httpx2/blob/main/LICENSE.md) |
 | `pydantic` | [MIT](https://github.com/pydantic/pydantic/blob/main/LICENSE) |
 
 The optional command-line interface (`pip install "sasvi[cli] @ git+https://github.com/sassoftware/SASVI.git"`) adds the following dependencies.

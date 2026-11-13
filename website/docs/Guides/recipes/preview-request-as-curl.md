@@ -8,7 +8,7 @@ or `client.preview(callable, *args, **kwargs)` (functional sugar). Both return a
 renderers:
 
 - `.to_curl()` renders copy-paste curl for shells, tickets, and pipelines.
-- `.to_httpx()` renders copy-paste Python httpx code for scripts, tests, and notebooks.
+- `.to_httpx()` renders copy-paste Python httpx2 code for scripts, tests, and notebooks.
 
 Both render the same captured request: the same method, URL, headers, and body.
 
@@ -120,11 +120,16 @@ a = client.search.text("alpha").types("alerts").preview().body_dict
 b = client.search.text("alpha").types("alerts", "cases").preview().body_dict
 
 import difflib, json
-print("\n".join(difflib.unified_diff(
-    json.dumps(a, indent=2).splitlines(),
-    json.dumps(b, indent=2).splitlines(),
-    lineterm="",
-)))
+
+print(
+    "\n".join(
+        difflib.unified_diff(
+            json.dumps(a, indent=2).splitlines(),
+            json.dumps(b, indent=2).splitlines(),
+            lineterm="",
+        )
+    )
+)
 ```
 
 ### Log every search before it fires
@@ -145,7 +150,8 @@ import json, pathlib
 from sasvi.search import Q
 
 fixture = (
-    client.search.types("supplier")
+    client.search
+    .types("supplier")
     .query(Q.text('party_name_stnd:"MJ CONSULTING LTD."'))
     .connect_to_preview(
         client.search.types("supplier").query(Q.text('party_name_stnd:"METAJUMP LLC."')),
@@ -153,9 +159,7 @@ fixture = (
     )
     .to_dict()
 )
-pathlib.Path("tests/fixtures/mj_metajump_paths.json").write_text(
-    json.dumps(fixture, indent=2)
-)
+pathlib.Path("tests/fixtures/mj_metajump_paths.json").write_text(json.dumps(fixture, indent=2))
 ```
 
 ## What is in a `RequestPreview`
@@ -163,20 +167,20 @@ pathlib.Path("tests/fixtures/mj_metajump_paths.json").write_text(
 ```python
 preview = client.search.text("x").around_graph_preview(expansion_limit=5)
 
-preview.method        # "POST"
-preview.base_url      # "https://svi.example.com/svi-sand"
-preview.path          # "/graphs"
-preview.url           # base_url + path + URL-encoded query string
+preview.method  # "POST"
+preview.base_url  # "https://svi.example.com/svi-sand"
+preview.path  # "/graphs"
+preview.url  # base_url + path + URL-encoded query string
 preview.query_params  # {"calculateMetrics": True, "expansionLimit": 5, ...}
-preview.headers       # {Accept, Content-Type}. Auth is not here.
-preview.body_dict     # the JSON body as plain Python data
-preview.body_model    # typed GraphRequest model for in-Python use
-preview.to_dict()     # JSON-serializable snapshot of all of the above
-preview.to_curl()     # runnable curl string
-preview.to_httpx()    # runnable Python httpx code
+preview.headers  # {Accept, Content-Type}. Auth is not here.
+preview.body_dict  # the JSON body as plain Python data
+preview.body_model  # typed GraphRequest model for in-Python use
+preview.to_dict()  # JSON-serializable snapshot of all of the above
+preview.to_curl()  # runnable curl string
+preview.to_httpx()  # runnable Python httpx2 code
 ```
 
-## Render as Python httpx
+## Render as Python httpx2
 
 When you would rather drop the request into a Python script, test harness, or
 notebook than parse curl back into Python by hand, use `.to_httpx()`. Same data,
@@ -190,9 +194,9 @@ print(client.search.text("invoice").preview().to_httpx())
 
 ```python
 import os
-import httpx
+import httpx2
 
-response = httpx.post(
+response = httpx2.post(
     "https://svi.example.com/svi-sand/searches",
     headers={
         "Authorization": f"Bearer {os.environ['SASVI_ACCESS_TOKEN']}",
@@ -221,7 +225,7 @@ data = response.json()
 
 ### Async
 
-`async_=True` emits the same headers and body inside an `httpx.AsyncClient`:
+`async_=True` emits the same headers and body inside an `httpx2.AsyncClient`:
 
 ```python
 print(preview.to_httpx(async_=True))
@@ -229,10 +233,11 @@ print(preview.to_httpx(async_=True))
 
 ```python
 import os
-import httpx
+import httpx2
+
 
 async def fetch():
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         response = await client.post(
             "https://svi.example.com/svi-sand/searches",
             headers={...},
@@ -289,10 +294,10 @@ per-method wiring.
 
 | Argument | Default | Effect |
 |---|---|---|
-| `async_` | `False` | When `True`, wraps the call in an `async def` using `httpx.AsyncClient` and `await client.<method>(...)`. |
+| `async_` | `False` | When `True`, wraps the call in an `async def` using `httpx2.AsyncClient` and `await client.<method>(...)`. |
 | `token` | `None` | An explicit bearer literal. When supplied, the rendered `Authorization` header carries the literal (Python-escaped) and the `os` import is dropped. |
 | `env_var` | `"SASVI_ACCESS_TOKEN"` | Name of the environment variable holding the bearer. It matches the placeholder `.to_curl()` uses, so hopping between formats keeps the same shell variable. |
-| `include_imports` | `True` | When `True`, emits `import os` / `import httpx` plus `raise_for_status()` and `.json()` boilerplate so the snippet is paste-and-run. `False` returns just the inline `httpx.<method>(...)` call. |
+| `include_imports` | `True` | When `True`, emits `import os` / `import httpx2` plus `raise_for_status()` and `.json()` boilerplate so the snippet is paste-and-run. `False` returns just the inline `httpx2.<method>(...)` call. |
 
 ## Gotchas
 

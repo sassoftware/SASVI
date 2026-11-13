@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -35,7 +35,7 @@ def _one_connection_client(live_settings: Any) -> SVIClient:
         timeout=live_settings.timeout,
         auth=provider,
         # A cap for the whole client, not one per service.
-        limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
+        limits=httpx2.Limits(max_connections=1, max_keepalive_connections=1),
         echo_connection=False,
     )
 

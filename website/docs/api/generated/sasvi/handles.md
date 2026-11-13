@@ -395,7 +395,7 @@ handle dataclasses such as `sasvi.Document` and `sasvi.Alert`.
 def raw() -> object
 ```
 
-Return the underlying generated or mapping payload.
+The underlying generated or mapping payload.
 
 #### raw\_dict
 

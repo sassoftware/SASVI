@@ -16,7 +16,7 @@ import pickle
 import zipfile
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -43,28 +43,28 @@ def _bundle() -> ConfigurationBundle:
 
 
 def _client(alerts: Any) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if "svi-sand" in request.url.path:
-            return httpx.Response(200)
+            return httpx2.Response(200)
         if request.url.path.endswith("/svi-alert/config"):
             outcome = alerts(request)
-            assert isinstance(outcome, httpx.Response)
+            assert isinstance(outcome, httpx2.Response)
             return outcome
-        return httpx.Response(404, json={})
+        return httpx2.Response(404, json={})
 
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("t"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
-def _read_timeout(request: httpx.Request) -> httpx.Response:
-    raise httpx.ReadTimeout("slow", request=request)
+def _read_timeout(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ReadTimeout("slow", request=request)
 
 
-def _connect_error(request: httpx.Request) -> httpx.Response:
-    raise httpx.ConnectError("refused", request=request)
+def _connect_error(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ConnectError("refused", request=request)
 
 
 def test_a_timeout_is_still_a_network_error_and_says_the_outcome_is_unknown() -> None:
@@ -101,7 +101,7 @@ def test_a_request_that_never_left_is_a_plain_failure() -> None:
 
 
 def test_an_unreadable_success_body_is_still_a_malformed_response_error() -> None:
-    client = _client(lambda request: httpx.Response(200, content=b"<html>not json</html>"))
+    client = _client(lambda request: httpx2.Response(200, content=b"<html>not json</html>"))
 
     with pytest.raises(MalformedResponseError) as caught:
         client.admin.config.import_bundle(_bundle())
@@ -119,7 +119,7 @@ def test_a_rejected_component_keeps_status_code_and_details() -> None:
         "details": ["entry a.json is not a scenario"],
         "httpStatusCode": 400,
     }
-    client = _client(lambda request: httpx.Response(400, json=body))
+    client = _client(lambda request: httpx2.Response(400, json=body))
 
     with pytest.raises(ConfigurationImportError) as caught:
         client.admin.config.import_bundle(_bundle())
@@ -136,7 +136,7 @@ def test_a_rejected_component_keeps_status_code_and_details() -> None:
 
 
 def test_a_rejected_component_keeps_the_server_error_code() -> None:
-    client = _client(lambda request: httpx.Response(200, json={}))
+    client = _client(lambda request: httpx2.Response(200, json={}))
     alerts_api = cast(Any, client.api.alerts)
 
     def rejected(**_: Any) -> Any:
@@ -151,7 +151,7 @@ def test_a_rejected_component_keeps_the_server_error_code() -> None:
 
 
 def test_a_programming_error_is_not_dressed_up_as_an_import_failure() -> None:
-    client = _client(lambda request: httpx.Response(200, json={}))
+    client = _client(lambda request: httpx2.Response(200, json={}))
     alerts_api = cast(Any, client.api.alerts)
 
     def broken(**_: Any) -> Any:

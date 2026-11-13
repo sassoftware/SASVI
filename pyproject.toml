@@ -35,8 +35,8 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "attrs>=23.2,<26",
-  "httpx>=0.28,<0.29",
+  "attrs>=23.2,<27",
+  "httpx2>=2.16,<3",
   "pydantic>=2.12,<3",
 ]
 
@@ -49,29 +49,29 @@ cli = [
   # to arrive through typer; typer 0.27 dropped that dependency, so a fresh
   # `pip install "sasvi[cli]"` failed with ModuleNotFoundError: click.
   "click>=8.1,<9",
-  "rich>=13,<15",
+  "rich>=13,<16",
 ]
 dev = [
-  "build==1.2.2.post1",
+  "build==1.6.1",
   # PyYAML was a runtime dependency that src/sasvi never imports; only the
   # generator, the live-fixture manifest and the tests read YAML. 6.0 has
   # no wheel for Python 3.12+ and its sdist no longer builds.
   "PyYAML>=6.0.3,<7",
-  "coverage==7.10.6",
-  "mypy==1.17.1",
-  "openapi-python-client==0.29.1",
+  "coverage==7.17.3",
+  "mypy==2.4.1",
+  "openapi-python-client==0.30.0",
   "pydoc-markdown>=4.8,<5",
   # Docspec-python 2.2.1 pins black<24, which carries three advisories.
   "docspec-python>=2.2.2,<3",
-  "pytest==9.0.3",
+  "pytest==9.2.0",
   "pytest-timeout>=2.3,<3",
   "pytest-benchmark>=5,<6",
-  "ruff==0.12.10",
+  "ruff==0.17.5",
   "setuptools>=80",
   "tomli>=2,<3",
   "typer>=0.15.4,<1",
   "click>=8.1,<9",
-  "rich>=13,<15",
+  "rich>=13,<16",
   "wheel",
 ]
 perf = [
@@ -115,7 +115,7 @@ extend-exclude = [
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP", "D"]
-ignore = ["UP017", "UP038", "UP040", "UP043", "UP047"]
+ignore = ["UP017", "UP040", "UP043", "UP047"]
 
 [tool.ruff.lint.pydocstyle]
 # Full pydocstyle docstring coverage on the public surface, Google style.

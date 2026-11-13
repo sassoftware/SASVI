@@ -18,7 +18,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, TransportImportResult
@@ -32,7 +32,7 @@ JOB_PATH = "/svi-transport/v1/jobs/abc"
 JOB_URL = f"{BASE}{JOB_PATH}"
 
 MODES = ["sync", "async"]
-Step = Callable[[httpx.Request], httpx.Response]
+Step = Callable[[httpx2.Request], httpx2.Response]
 
 
 def _archive() -> bytes:
@@ -43,15 +43,15 @@ def _archive() -> bytes:
 
 
 def _job(status: str) -> Step:
-    return lambda _request: httpx.Response(200, json={"id": "abc", "status": status})
+    return lambda _request: httpx2.Response(200, json={"id": "abc", "status": status})
 
 
-def _read_timeout(request: httpx.Request) -> httpx.Response:
-    raise httpx.ReadTimeout("slow", request=request)
+def _read_timeout(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ReadTimeout("slow", request=request)
 
 
-def _unavailable(_request: httpx.Request) -> httpx.Response:
-    return httpx.Response(503, json={"message": "down"})
+def _unavailable(_request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(503, json={"message": "down"})
 
 
 class _Tenant:
@@ -66,17 +66,17 @@ class _Tenant:
     def polls(self) -> int:
         return sum(1 for method, _ in self.requests if method == "GET")
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append((request.method, request.url.path))
         if request.method == "POST":
-            return httpx.Response(202, headers={"Location": JOB_PATH}, json={})
+            return httpx2.Response(202, headers={"Location": JOB_PATH}, json={})
         self.poll_timeouts.append(dict(request.extensions.get("timeout", {})))
         step = self._polls.pop(0) if len(self._polls) > 1 else self._polls[0]
         return step(request)
 
 
 def _client(tenant: _Tenant) -> SVIClient:
-    transport = httpx.MockTransport(tenant)
+    transport = httpx2.MockTransport(tenant)
     config = SVIConfig(
         base_url=BASE,
         # The SDK's own GET retries are not under test; one attempt per poll
@@ -229,7 +229,7 @@ def test_failed_polls_that_run_out_the_clock_still_carry_the_result(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_rejected_poll_is_not_retried(mode: str, clock: SimpleNamespace) -> None:
-    tenant = _Tenant(lambda _request: httpx.Response(404, json={"message": "gone"}))
+    tenant = _Tenant(lambda _request: httpx2.Response(404, json={"message": "gone"}))
 
     with pytest.raises(ConfigurationImportError, match="may still be running") as caught:
         _call(mode, _client(tenant), "import_all", _archive(), timeout=60, poll_interval=2)

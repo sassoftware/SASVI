@@ -14,7 +14,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -22,32 +22,32 @@ from sasvi.auth import StaticTokenProvider
 from sasvi.errors import BulkRequestError, MalformedResponseError
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
 @pytest.mark.parametrize("body", [{}, {"items": [None]}, {"items": [1]}, [1]])
 def test_an_unreadable_bulk_link_answer_is_an_uncertain_outcome(body: Any) -> None:
-    client = _client(lambda request: httpx.Response(200, json=body))
+    client = _client(lambda request: httpx2.Response(200, json=body))
     with pytest.raises(BulkRequestError) as raised:
         client.documents.bulk_upsert_links([{"id": "link-2"}])
     assert raised.value.outcome_unknown is True
     assert isinstance(raised.value.__cause__, MalformedResponseError)
 
 
-def _document_handler(created: Any) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _document_handler(created: Any) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET" and request.url.path.endswith("/admin/storedObjects"):
-            return httpx.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
+            return httpx2.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
         if request.method == "GET":
-            return httpx.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
-        return httpx.Response(201, json=created)
+            return httpx2.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
+        return httpx2.Response(201, json=created)
 
     return handler
 
@@ -82,7 +82,7 @@ def test_an_async_unreadable_create_answer_is_malformed_with_its_status() -> Non
 @pytest.mark.parametrize("links", [1, [1], ["bad"]])
 def test_an_unreadable_suppression_answer_is_malformed(links: Any) -> None:
     client = _client(
-        lambda request: httpx.Response(201, json={"items": [{"id": "s1", "links": links}]})
+        lambda request: httpx2.Response(201, json={"items": [{"id": "s1", "links": links}]})
     )
     with pytest.raises(MalformedResponseError) as raised:
         client.admin.suppressed_scenarios.create(body={"scenarioId": "x"})
@@ -95,7 +95,7 @@ def test_an_unreadable_suppression_answer_is_malformed(links: Any) -> None:
 def test_an_unreadable_synonym_answer_is_malformed_with_its_status(content: bytes) -> None:
     from sasvi.admin._synonyms import Synonym
 
-    client = _client(lambda request: httpx.Response(200, content=content))
+    client = _client(lambda request: httpx2.Response(200, content=content))
     with pytest.raises(MalformedResponseError) as raised:
         client.admin.synonyms.replace([Synonym(terms=("car", "auto"))])
     assert raised.value.status_code == 200

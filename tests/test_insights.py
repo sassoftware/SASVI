@@ -11,7 +11,7 @@ from http import HTTPStatus
 from typing import Any, cast
 from uuid import uuid4
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -581,7 +581,7 @@ class FakeAsyncHTTPXClient:
         self._sync = FakeHTTPXClient(api)
         self.base_url = self._sync.base_url
 
-    async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    async def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         content = kwargs.get("content")
         if content is not None and hasattr(content, "__aiter__"):
             # The async upload sends an async body; drain it like the wire would.
@@ -592,16 +592,16 @@ class FakeAsyncHTTPXClient:
 class FakeHTTPXClient:
     def __init__(self, api: FakeDatahubAPI) -> None:
         self._api = api
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         method = method.lower()
         if method == "post" and url == "/links/bulk":
             # The links bulk route goes through the raw client so it can
             # send the media type the service accepts.
             items = kwargs["json"]["items"]
             self._api.calls.append(("bulk_upsert_links", {"items": items}))
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "items": [
@@ -616,7 +616,7 @@ class FakeHTTPXClient:
             # Task model cannot parse a job that carries tasks.
             body = kwargs["json"]
             self._api.calls.append(("create_async_job", body))
-            return httpx.Response(
+            return httpx2.Response(
                 201, json={**body, "id": "job-1", "name": body.get("name"), "status": "PENDING"}
             )
 
@@ -632,7 +632,7 @@ class FakeHTTPXClient:
             file_name = disposition.split("filename=", 1)[-1].strip('"')
             file_id = str(uuid4())
             self._api.attachment_contents[file_id] = payload
-            return httpx.Response(
+            return httpx2.Response(
                 201,
                 json={
                     "id": file_id,
@@ -652,7 +652,7 @@ class FakeHTTPXClient:
             and "/files/" in url
             and not url.endswith("/content")
         ):
-            return httpx.Response(200, headers={"ETag": '"file-etag-1"'})
+            return httpx2.Response(200, headers={"ETag": '"file-etag-1"'})
 
         if (
             method == "head"
@@ -660,7 +660,7 @@ class FakeHTTPXClient:
             and "/files/" in url
             and not url.endswith("/content")
         ):
-            return httpx.Response(200, headers={"ETag": '"file-etag-1"'})
+            return httpx2.Response(200, headers={"ETag": '"file-etag-1"'})
 
         if (
             method == "put"
@@ -670,7 +670,7 @@ class FakeHTTPXClient:
         ):
             file_id = url.strip("/").split("/")[-2]
             self._api.attachment_contents[file_id] = kwargs["content"]
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"id": file_id, "contentType": kwargs["headers"]["Content-Type"]},
             )
@@ -682,7 +682,7 @@ class FakeHTTPXClient:
             file_id = parts[-2]
             key = (child_type, child_id)
             self._api.child_attachment_contents.setdefault(key, {})[file_id] = kwargs["content"]
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"id": file_id, "contentType": kwargs["headers"]["Content-Type"]},
             )
@@ -693,7 +693,7 @@ class FakeHTTPXClient:
             for contents in self._api.child_attachment_contents.values():
                 if file_id in contents:
                     contents[file_id] = kwargs["content"]
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": file_id,
@@ -710,7 +710,7 @@ class FakeHTTPXClient:
                 if str(getattr(current, "id", "")) == file_id:
                     self._api.attachments[index] = attachment
                     break
-            return httpx.Response(200, json=attachment.to_dict())
+            return httpx2.Response(200, json=attachment.to_dict())
 
         if method == "delete" and "/children/" not in url and "/files/" in url:
             file_id = url.rsplit("/", 1)[-1]
@@ -725,7 +725,7 @@ class FakeHTTPXClient:
                     if str(getattr(item, "id", "")) != file_id
                 ]
                 self._api.child_attachment_contents.get(child_key, {}).pop(file_id, None)
-                return httpx.Response(204)
+                return httpx2.Response(204)
             self._api.attachments = [
                 item for item in self._api.attachments if str(getattr(item, "id", "")) != file_id
             ]
@@ -733,7 +733,7 @@ class FakeHTTPXClient:
                 item for item in self._api.files if str(getattr(item, "id", "")) != file_id
             ]
             self._api.attachment_contents.pop(file_id, None)
-            return httpx.Response(204)
+            return httpx2.Response(204)
 
         if method == "delete" and "/children/" not in url and "/attachments/" in url:
             attachment_id = url.rsplit("/", 1)[-1]
@@ -743,7 +743,7 @@ class FakeHTTPXClient:
                 if str(getattr(item, "id", "")) != attachment_id
             ]
             self._api.attachment_contents.pop(attachment_id, None)
-            return httpx.Response(204)
+            return httpx2.Response(204)
 
         if method == "post" and url == "/documents":
             payload = dict(kwargs["json"])
@@ -751,13 +751,13 @@ class FakeHTTPXClient:
             field_values = payload.get("fieldValues", {})
             if isinstance(field_values, dict):
                 self._api.field_values = dict(field_values)
-            return httpx.Response(201, json=payload)
+            return httpx2.Response(201, json=payload)
 
         if method == "patch" and url.startswith("/documents/"):
             for operation in kwargs.get("json", []):
                 self._api._apply(type("PatchOp", (), operation)())
             parts = url.strip("/").split("/")
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json=self._api.get_document(
                     entity_type_name=parts[1],
@@ -781,7 +781,7 @@ class FakeHTTPXClient:
                         b"",
                     )
                 )
-            return httpx.Response(201, json=attachment.to_dict())
+            return httpx2.Response(201, json=attachment.to_dict())
 
         if method == "put" and "/children/" in url and "/files/" in url:
             parts = url.strip("/").split("/")
@@ -796,16 +796,16 @@ class FakeHTTPXClient:
                 if str(getattr(current, "id", "")) == file_id:
                     items[index] = attachment
                     break
-            return httpx.Response(200, json=attachment.to_dict())
+            return httpx2.Response(200, json=attachment.to_dict())
 
         if method == "delete" and "/children/" in url and "/files/" in url:
             # The spec defines no DELETE on a child's files item; the service
             # answers 405.
-            return httpx.Response(405)
+            return httpx2.Response(405)
 
         # Handle PUT /documents/{entity_type_name}/{document_id} via the
         # fake's update_internal_document so child mutations exercise the
-        # If-Match-aware code path without needing a real httpx client.
+        # If-Match-aware code path without needing a real httpx2 client.
         if method == "put" and url.startswith("/documents/"):
             parts = url.strip("/").split("/")
             if len(parts) == 3:
@@ -819,9 +819,9 @@ class FakeHTTPXClient:
                         document_id=document_id,
                         body=body,
                     )
-                    return httpx.Response(200, json=updated.to_dict())
+                    return httpx2.Response(200, json=updated.to_dict())
 
-        return httpx.Response(
+        return httpx2.Response(
             404, json={"message": f"Unhandled fake request {method.upper()} {url}"}
         )
 
@@ -893,8 +893,8 @@ def test_client_exposes_document_capability_and_nested_insights() -> None:
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     assert client.documents is not None
@@ -907,8 +907,8 @@ def test_client_propagates_upload_folder_defaults_to_documents() -> None:
         auth=StaticTokenProvider("token"),
         upload_folder_path="/custom-upload-folder",
         upload_folder_uri="/folders/folders/fixed-folder",
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     assert client.documents._upload_folder_path == "/custom-upload-folder"
@@ -1051,10 +1051,10 @@ def test_attachment_delete_retries_legacy_route_when_file_route_is_stale() -> No
     )
 
     class _RetryingDeleteClient(FakeHTTPXClient):
-        def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
             method = method.lower()
             if method == "delete" and url.startswith("/documents/") and "/files/" in url:
-                return httpx.Response(204)
+                return httpx2.Response(204)
             if method == "delete" and url.startswith("/documents/") and "/attachments/" in url:
                 attachment_id = url.rsplit("/", 1)[-1]
                 self._api.attachments = [
@@ -1063,7 +1063,7 @@ def test_attachment_delete_retries_legacy_route_when_file_route_is_stale() -> No
                     if str(getattr(attachment, "id", "")) != attachment_id
                 ]
                 self._api.attachment_contents.pop(attachment_id, None)
-                return httpx.Response(204)
+                return httpx2.Response(204)
             return super().request(method, url, **kwargs)
 
     api._client = type(
@@ -1090,10 +1090,10 @@ def test_attachment_delete_raises_when_server_reports_success_but_attachment_rem
     )
 
     class _NoopDeleteClient(FakeHTTPXClient):
-        def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
             method = method.lower()
             if method == "delete" and url.startswith("/documents/"):
-                return httpx.Response(204)
+                return httpx2.Response(204)
             return super().request(method, url, **kwargs)
 
     api._client = type(

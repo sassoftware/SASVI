@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -26,8 +26,8 @@ from sasvi.errors import _ERROR_FAMILY
 
 
 def _client(handler: object = None) -> sasvi.SVIClient:
-    transport = httpx.MockTransport(
-        handler or (lambda request: httpx.Response(200, json={}))  # type: ignore[arg-type]
+    transport = httpx2.MockTransport(
+        handler or (lambda request: httpx2.Response(200, json={}))  # type: ignore[arg-type]
     )
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
@@ -109,17 +109,17 @@ def test_cancelling_an_async_request_does_not_leak_the_deadline_contextvar(
         before: list[float | None] = []
         after: list[float | None] = []
 
-        async def handler(request: httpx.Request) -> httpx.Response:
+        async def handler(request: httpx2.Request) -> httpx2.Response:
             during.append(_ACTIVE_DEADLINE.get())
             started.set()
             await asyncio.sleep(3600)
-            return httpx.Response(200, json={})
+            return httpx2.Response(200, json={})
 
         config = sasvi.SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,
             request_deadline_seconds=30.0,
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
         async with sasvi.SVIClient(config=config, auth=StaticTokenProvider("t")) as client:
 
@@ -162,20 +162,20 @@ def test_a_nested_call_restores_the_callers_deadline() -> None:
     """
     seen: list[float | None] = []
 
-    def sync_handler(request: httpx.Request) -> httpx.Response:
+    def sync_handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(_ACTIVE_DEADLINE.get())
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
-    async def async_handler(request: httpx.Request) -> httpx.Response:
+    async def async_handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(_ACTIVE_DEADLINE.get())
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
         request_deadline_seconds=30.0,
-        sync_httpx_args={"transport": httpx.MockTransport(sync_handler)},
-        async_httpx_args={"transport": httpx.MockTransport(async_handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(sync_handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(async_handler)},
     )
 
     async def _async_call(client: sasvi.SVIClient, outer: float) -> float | None:

@@ -36,7 +36,7 @@ import logging
 import os
 import stat
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import BinaryIO
@@ -234,7 +234,7 @@ class PrivateFileWriter:
 
 
 @contextmanager
-def open_private_file(path: Path, *, overwrite: bool = True) -> Iterator[BinaryIO]:
+def open_private_file(path: Path, *, overwrite: bool = True) -> Generator[BinaryIO, None, None]:
     """Open a private temporary file that becomes ``path`` when the block ends cleanly.
 
     This is :class:`PrivateFileWriter` as a context manager, so a streamed

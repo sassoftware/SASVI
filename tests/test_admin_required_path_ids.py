@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -34,12 +34,12 @@ SERVICES = [
 METHODS = ["get", "delete"]
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -58,11 +58,11 @@ def _run(client: sasvi.SVIClient, service: str, mode: str, method: str, **kwargs
 def test_an_empty_path_id_is_refused_before_any_request(
     service: str, id_kw: str, empty: str | None, method: str, mode: str
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [{"id": "x1"}], "count": 1})
+        return httpx2.Response(200, json={"items": [{"id": "x1"}], "count": 1})
 
     with (
         _client(handler) as client,
@@ -76,11 +76,11 @@ def test_an_empty_path_id_is_refused_before_any_request(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_an_empty_id_on_update_is_refused_before_the_etag_read(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"id": "x1"}, headers={"ETag": '"v1"'})
+        return httpx2.Response(200, json={"id": "x1"}, headers={"ETag": '"v1"'})
 
     with (
         _client(handler) as client,
@@ -94,11 +94,11 @@ def test_an_empty_id_on_update_is_refused_before_the_etag_read(mode: str) -> Non
 @pytest.mark.parametrize("mode", MODES)
 def test_an_optional_filter_left_out_still_goes_through(mode: str) -> None:
     """Only required keywords are checked; an omitted optional filter is still dropped."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [], "count": 0})
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
     with _client(handler) as client:
         assert _run(client, "queues", mode, "list", user_id=None) == []
@@ -122,11 +122,11 @@ SELF_ROUTED = [
 def test_a_self_routed_service_refuses_an_empty_path_id_too(
     service: str, id_kw: str, methods: list[str], empty: str | None, mode: str
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
 
     with _client(handler) as client:
         for method in methods:

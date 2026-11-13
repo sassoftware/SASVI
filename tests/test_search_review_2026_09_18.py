@@ -21,7 +21,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi.search
@@ -30,11 +30,11 @@ from sasvi.auth import StaticTokenProvider
 from sasvi.errors import IncompleteListingError, InvalidSearchQueryError, SVIError
 from sasvi.search import PatternNodeScope, Q, SearchPattern, field
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 def _search(handler: Handler) -> Any:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",
@@ -61,12 +61,12 @@ def test_one_hop_pattern_walks_to_the_second_page(mode: str) -> None:
     """A full first page of one-hop paths is followed by a request for the next one."""
     starts: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path.endswith("/paths")
         start = int(request.url.params["start"])
         starts.append(start)
         ids = ["p0", "p1"] if start == 0 else ["p2"]
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"count": 3, "start": start, "limit": 2, "items": [_path(i) for i in ids]},
         )
@@ -102,10 +102,10 @@ def test_pattern_node_scope_find_paths_names_its_keywords() -> None:
 def test_pattern_node_scope_forwards_each_keyword_to_the_wire() -> None:
     seen: dict[str, str] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.update(request.url.params)
         json.loads(request.content)
-        return httpx.Response(200, json={"count": 0, "start": 4, "limit": 3, "items": []})
+        return httpx2.Response(200, json={"count": 0, "start": 4, "limit": 3, "items": []})
 
     scope = _search(handler).pattern().start("person").to("account")
     scope.find_paths(start=4, limit=3, edge_expansion_limit=7, expansion_limit=9)
@@ -143,9 +143,9 @@ def test_document_runtime_impl_shim_is_gone() -> None:
 def _summary_bodies(build: Callable[[Any], Any], mode: str) -> list[dict[str, Any]]:
     bodies: list[dict[str, Any]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         bodies.append(json.loads(request.content))
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "visualizations": {
@@ -225,7 +225,7 @@ _REFUSAL = {
 def _windowed_handler(starts: list[int], *, refusal_status: int = 400) -> Handler:
     """Serve 50-row pages of a 100000-row result and refuse any page past row 100."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/searches"):
             spec = json.loads(request.content)["visualizations"]["summary"]
             start, limit = spec["start"] - 1, spec["limit"]
@@ -233,7 +233,7 @@ def _windowed_handler(starts: list[int], *, refusal_status: int = 400) -> Handle
             start, limit = int(request.url.params["start"]), int(request.url.params["limit"])
         starts.append(start)
         if start + limit > _WINDOW:
-            return httpx.Response(
+            return httpx2.Response(
                 refusal_status, json={**_REFUSAL, "httpStatusCode": refusal_status}
             )
         if request.url.path.endswith("/searches"):
@@ -248,9 +248,9 @@ def _windowed_handler(starts: list[int], *, refusal_status: int = 400) -> Handle
                 "hitCount": 100000,
                 "results": rows,
             }
-            return httpx.Response(200, json={"version": 3, "visualizations": {"summary": summary}})
+            return httpx2.Response(200, json={"version": 3, "visualizations": {"summary": summary}})
         paths = [_path(str(i)) for i in range(start, start + limit)]
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"count": 100000, "start": start, "limit": limit, "items": paths}
         )
 
@@ -313,8 +313,8 @@ def test_a_refused_deep_page_reports_where_the_walk_stopped(kind: str, mode: str
 @pytest.mark.parametrize("mode", ["sync", "async"])
 @pytest.mark.parametrize("kind", ["hits", "paths"])
 def test_a_refused_first_page_propagates_unchanged(kind: str, mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(400, json={"message": "bad query", "httpStatusCode": 400})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(400, json={"message": "bad query", "httpStatusCode": 400})
 
     seen, error = _walk(kind, mode, handler)
 

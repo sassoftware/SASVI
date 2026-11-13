@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from urllib.parse import parse_qs, urlparse
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, configure_logging
@@ -48,17 +48,17 @@ from tests.detailed_fakes import mirror_detailed
 def test_sync_client_retries_and_uses_service_override() -> None:
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         assert request.headers["Authorization"] == "Bearer static-token"
         assert request.url.path == "/custom/"
         assert request.url.params["start"] == "0"
         assert request.url.params["limit"] == "10"
         if attempts["count"] == 1:
-            return httpx.Response(503, json={"message": "retry"})
-        return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(503, json={"message": "retry"})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         service_urls={"workflows": "https://workflow.example.test/custom"},
@@ -78,11 +78,11 @@ def test_sync_client_retries_and_uses_service_override() -> None:
 def test_async_client_applies_bearer_auth() -> None:
     seen = {"authorization": None}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen["authorization"] = request.headers.get("Authorization")
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -98,16 +98,16 @@ def test_async_client_applies_bearer_auth() -> None:
     assert response.parsed.count == 0
 
 
-def _tls_connect_error(request: httpx.Request) -> httpx.ConnectError:
-    """Build the httpx 0.28 TLS failure shape: SSLError attached via __context__.
+def _tls_connect_error(request: httpx2.Request) -> httpx2.ConnectError:
+    """Build the httpx2 0.28 TLS failure shape: SSLError attached via __context__.
 
     A certificate verification failure surfaces as
-    ``httpx.ConnectError -> httpcore.ConnectError -> ssl.SSLError`` where the
+    ``httpx2.ConnectError -> httpcore2.ConnectError -> ssl.SSLError`` where the
     final link rides on ``__context__`` (implicit chaining), *not* ``__cause__``.
     This is the exact case the old single-level ``__cause__`` guard missed.
     """
 
-    err = httpx.ConnectError("tls handshake failed", request=request)
+    err = httpx2.ConnectError("tls handshake failed", request=request)
     ctx = ssl.SSLError("CERTIFICATE_VERIFY_FAILED")
     err.__context__ = ctx
     return err
@@ -120,11 +120,11 @@ def test_sync_client_refuses_to_retry_tls_errors(
     caplog.set_level(logging.WARNING, logger="sasvi")
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         raise _tls_connect_error(request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -133,10 +133,10 @@ def test_sync_client_refuses_to_retry_tls_errors(
     )
     client = SVIClient(config=config, auth=StaticTokenProvider("token"))
 
-    # The TLS failure surfaces as a typed SDK error, chained to httpx.
+    # The TLS failure surfaces as a typed SDK error, chained to httpx2.
     with pytest.raises(TLSError) as tls_error:
         client.api.workflows.get_workflows_detailed()
-    assert isinstance(tls_error.value.__cause__, httpx.ConnectError)
+    assert isinstance(tls_error.value.__cause__, httpx2.ConnectError)
     assert not isinstance(tls_error.value, TransientError)
 
     assert attempts["count"] == 1  # no retry after the TLS failure
@@ -153,11 +153,11 @@ def test_async_client_refuses_to_retry_tls_errors(
     caplog.set_level(logging.WARNING, logger="sasvi")
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         raise _tls_connect_error(request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -169,7 +169,7 @@ def test_async_client_refuses_to_retry_tls_errors(
     # Async parity for the typed TLS failure.
     with pytest.raises(TLSError) as tls_error:
         asyncio.run(client.api.workflows.get_workflows_detailed_async())
-    assert isinstance(tls_error.value.__cause__, httpx.ConnectError)
+    assert isinstance(tls_error.value.__cause__, httpx2.ConnectError)
     assert not isinstance(tls_error.value, TransientError)
 
     assert attempts["count"] == 1  # no retry after the TLS failure
@@ -179,8 +179,8 @@ def test_async_client_refuses_to_retry_tls_errors(
     )
 
 
-def _ok_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, json={"ok": True})
+def _ok_handler(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, json={"ok": True})
 
 
 def _counting_retrying_client(*, enabled: bool) -> tuple[RetryingClient, dict[str, int]]:
@@ -192,7 +192,7 @@ def _counting_retrying_client(*, enabled: bool) -> tuple[RetryingClient, dict[st
         retry_methods=frozenset({"GET"}),
         retry_backoff_seconds=0.0,
         http_logging_config=HTTPLoggingConfig(enabled=enabled),
-        transport=httpx.MockTransport(_ok_handler),
+        transport=httpx2.MockTransport(_ok_handler),
     )
     original = client._request_headers
 
@@ -213,7 +213,7 @@ def _counting_retrying_async_client(*, enabled: bool) -> tuple[RetryingAsyncClie
         retry_methods=frozenset({"GET"}),
         retry_backoff_seconds=0.0,
         http_logging_config=HTTPLoggingConfig(enabled=enabled),
-        transport=httpx.MockTransport(_ok_handler),
+        transport=httpx2.MockTransport(_ok_handler),
     )
     original = client._request_headers
 
@@ -250,7 +250,7 @@ def test_async_request_skips_header_snapshot_when_logging_disabled() -> None:
     # Async parity for the logging-off short-circuit.
     client, calls = _counting_retrying_async_client(enabled=False)
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         try:
             return await client.request("GET", "/thing")
         finally:
@@ -264,7 +264,7 @@ def test_async_request_builds_header_snapshot_when_logging_enabled() -> None:
     # Async parity for the logging-on path.
     client, calls = _counting_retrying_async_client(enabled=True)
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         try:
             return await client.request("GET", "/thing")
         finally:
@@ -275,7 +275,7 @@ def test_async_request_builds_header_snapshot_when_logging_enabled() -> None:
 
 
 def test_client_exposes_files_and_folders_raw_apis_but_not_saslogon() -> None:
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={}))
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={}))
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -292,7 +292,7 @@ def test_client_exposes_files_and_folders_raw_apis_but_not_saslogon() -> None:
 
 
 def test_client_api_namespaces_are_concrete_facades() -> None:
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={}))
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={}))
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -314,19 +314,19 @@ def test_client_api_namespaces_are_concrete_facades() -> None:
 def test_custom_endpoint_client_reuses_auth_retries_and_root_base_url(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
     caplog.set_level(logging.DEBUG, logger="sasvi")
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
         assert request.headers["Authorization"] == "Bearer custom-token"
         assert request.headers["X-Test"] == "true"
         assert "User-Agent" in request.headers
         if len(requests) == 1:
-            return httpx.Response(503, json={"message": "retry"})
-        return httpx.Response(200, json={"ok": True})
+            return httpx2.Response(503, json={"message": "retry"})
+        return httpx2.Response(200, json={"ok": True})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test/root",
@@ -359,13 +359,13 @@ def test_custom_endpoint_client_reuses_auth_retries_and_root_base_url(
 
 
 def test_custom_endpoint_client_blocks_external_auth_by_default_and_allows_opt_in() -> None:
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
-        return httpx.Response(200, json={"url": str(request.url)})
+        return httpx2.Response(200, json={"url": str(request.url)})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",
@@ -438,22 +438,22 @@ def test_custom_endpoint_convenience_signatures_expose_common_request_parameters
 
 
 def test_custom_endpoint_client_exercises_sync_and_async_method_wrappers() -> None:
-    sync_requests: list[httpx.Request] = []
-    async_requests: list[httpx.Request] = []
+    sync_requests: list[httpx2.Request] = []
+    async_requests: list[httpx2.Request] = []
 
-    def sync_handler(request: httpx.Request) -> httpx.Response:
+    def sync_handler(request: httpx2.Request) -> httpx2.Response:
         sync_requests.append(request)
-        return httpx.Response(200, json={"method": request.method, "url": str(request.url)})
+        return httpx2.Response(200, json={"method": request.method, "url": str(request.url)})
 
-    def async_handler(request: httpx.Request) -> httpx.Response:
+    def async_handler(request: httpx2.Request) -> httpx2.Response:
         async_requests.append(request)
-        return httpx.Response(200, json={"method": request.method, "url": str(request.url)})
+        return httpx2.Response(200, json={"method": request.method, "url": str(request.url)})
 
     custom = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://viya.example.test:443/root",
-            sync_httpx_args={"transport": httpx.MockTransport(sync_handler)},
-            async_httpx_args={"transport": httpx.MockTransport(async_handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(sync_handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(async_handler)},
         ),
         token_provider=StaticTokenProvider("token"),
     )
@@ -482,14 +482,14 @@ def test_custom_endpoint_client_exercises_sync_and_async_method_wrappers() -> No
     )
     assert (
         custom.delete(
-            httpx.URL("https://viya.example.test/items/1"),
+            httpx2.URL("https://viya.example.test/items/1"),
             content=b"delete-body",
             allow_external_auth=False,
         ).json()["method"]
         == "DELETE"
     )
 
-    async def run_async_wrappers() -> list[httpx.Response]:
+    async def run_async_wrappers() -> list[httpx2.Response]:
         return [
             await custom.get_async(
                 "async/read",
@@ -501,7 +501,7 @@ def test_custom_endpoint_client_exercises_sync_and_async_method_wrappers() -> No
                 json={"name": "async"},
                 cookies={"session": "async"},
                 follow_redirects=False,
-                timeout=httpx.Timeout(5.0),
+                timeout=httpx2.Timeout(5.0),
                 extensions={"trace": {"async": "put"}},
             ),
             await custom.patch_async(
@@ -538,7 +538,7 @@ def test_custom_endpoint_client_exercises_sync_and_async_method_wrappers() -> No
 
 
 def test_custom_endpoint_client_requires_base_url_for_relative_paths_and_closes() -> None:
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"ok": True}))
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json={"ok": True}))
     custom = CustomEndpointClient(
         config=SVIConfig(
             base_url=None,
@@ -578,14 +578,14 @@ def test_custom_endpoint_client_requires_base_url_for_relative_paths_and_closes(
 def test_client_credentials_token_provider_caches_and_refreshes() -> None:
     issued_tokens: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         token_value = f"token-{len(issued_tokens) + 1}"
         issued_tokens.append(token_value)
         assert str(request.url) == "https://viya.example.test/SASLogon/oauth/token"
         assert request.headers["Authorization"].startswith("Basic ")
-        return httpx.Response(200, json={"access_token": token_value, "expires_in": 60})
+        return httpx2.Response(200, json={"access_token": token_value, "expires_in": 60})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = ClientCredentialsTokenProvider(
         client_id="sdk-client",
         client_secret="sdk-secret",
@@ -606,7 +606,7 @@ def test_client_credentials_token_provider_caches_and_refreshes() -> None:
 def test_username_password_token_provider_caches_and_refreshes() -> None:
     issued_tokens: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         token_value = f"token-{len(issued_tokens) + 1}"
         issued_tokens.append(token_value)
         assert str(request.url) == "https://viya.example.test/SASLogon/oauth/token"
@@ -615,7 +615,7 @@ def test_username_password_token_provider_caches_and_refreshes() -> None:
         if "grant_type=password" in body:
             assert "username=analyst" in body
             assert "password=secret" in body
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "access_token": token_value,
@@ -624,9 +624,9 @@ def test_username_password_token_provider_caches_and_refreshes() -> None:
                 },
             )
         assert "grant_type=refresh_token" in body
-        return httpx.Response(200, json={"access_token": token_value, "expires_in": 60})
+        return httpx2.Response(200, json={"access_token": token_value, "expires_in": 60})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = UsernamePasswordTokenProvider(
         username="analyst",
         password="secret",
@@ -661,14 +661,14 @@ def test_authorization_code_token_provider_prompts_and_refreshes() -> None:
         assert params["code_challenge"][0]
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = request.content.decode("utf-8")
         requests.append((request.url.path, body))
         assert request.url.path == "/SASLogon/oauth/token"
         if "grant_type=authorization_code" in body:
             assert "code=auth-code" in body
             assert "code_verifier=" in body
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "access_token": "token-1",
@@ -678,7 +678,7 @@ def test_authorization_code_token_provider_prompts_and_refreshes() -> None:
             )
         assert "grant_type=refresh_token" in body
         assert "refresh_token=refresh-1" in body
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-2",
@@ -687,7 +687,7 @@ def test_authorization_code_token_provider_prompts_and_refreshes() -> None:
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         client_id="sdk-client",
         client_secret="sdk-secret",
@@ -711,8 +711,8 @@ def test_authorization_code_token_provider_async_path() -> None:
         prompted_urls.append(url)
         return "async-auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             json={
                 "access_token": "async-token",
@@ -721,7 +721,7 @@ def test_authorization_code_token_provider_async_path() -> None:
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         client_id="sdk-client",
         base_url="https://viya.example.test",
@@ -742,14 +742,14 @@ def test_authorization_code_token_provider_reuses_pending_pkce_pair_until_succes
         prompted_urls.append(url)
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            return httpx.Response(400, json={"error": "invalid_grant"})
+            return httpx2.Response(400, json={"error": "invalid_grant"})
         body = request.content.decode("utf-8")
         assert "grant_type=authorization_code" in body
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-1",
@@ -758,7 +758,7 @@ def test_authorization_code_token_provider_reuses_pending_pkce_pair_until_succes
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         base_url="https://viya.example.test",
         prompt_for_code=prompt,
@@ -767,7 +767,7 @@ def test_authorization_code_token_provider_reuses_pending_pkce_pair_until_succes
     )
 
     # A non-2xx token POST surfaces as a credential-redacted
-    # AuthConfigurationError, not a raw httpx.HTTPStatusError.
+    # AuthConfigurationError, not a raw httpx2.HTTPStatusError.
     with pytest.raises(AuthConfigurationError) as excinfo:
         provider.get_token()
     assert "auth-code" not in str(excinfo.value)
@@ -787,11 +787,11 @@ def test_authorization_code_token_provider_accepts_full_redirect_url() -> None:
         state = parse_qs(urlparse(authorize_url).query)["state"][0]
         return f"https://viya.example.test/callback?code=redirect-code&state={state}"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = request.content.decode("utf-8")
         seen_bodies.append(body)
         assert "code=redirect-code" in body
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-1",
@@ -800,7 +800,7 @@ def test_authorization_code_token_provider_accepts_full_redirect_url() -> None:
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         base_url="https://viya.example.test",
         prompt_for_code=prompt,
@@ -822,11 +822,11 @@ def test_authorization_code_token_provider_defaults_client_id_to_sas_cli() -> No
         assert params["client_id"] == ["sas.cli"]
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = request.content.decode("utf-8")
         assert "grant_type=authorization_code" in body
         assert "client_id=sas.cli" in body
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-1",
@@ -835,7 +835,7 @@ def test_authorization_code_token_provider_defaults_client_id_to_sas_cli() -> No
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         base_url="https://viya.example.test",
         prompt_for_code=prompt,
@@ -856,10 +856,10 @@ def test_client_injects_base_url_into_authorization_code_provider() -> None:
         assert parsed.netloc == "viya.example.test"
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/SASLogon/oauth/token":
             assert str(request.url) == "https://viya.example.test/SASLogon/oauth/token"
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "access_token": "token-1",
@@ -867,9 +867,9 @@ def test_client_injects_base_url_into_authorization_code_provider() -> None:
                     "expires_in": 3600,
                 },
             )
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         prompt_for_code=prompt,
         sync_httpx_args={"transport": transport},
@@ -900,9 +900,9 @@ def test_client_injects_verify_ssl_and_httpx_args_into_authorization_code_provid
         prompted_urls.append(url)
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path == "/SASLogon/oauth/token"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-1",
@@ -911,7 +911,7 @@ def test_client_injects_verify_ssl_and_httpx_args_into_authorization_code_provid
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         prompt_for_code=prompt,
     )
@@ -943,8 +943,8 @@ def test_client_inherits_verify_ssl_from_authorization_code_provider(caplog) -> 
         prompted_urls.append("prompted")
         return "auth-code"
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             json={
                 "access_token": "token-1",
@@ -953,7 +953,7 @@ def test_client_inherits_verify_ssl_from_authorization_code_provider(caplog) -> 
             },
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         prompt_for_code=prompt,
         verify_ssl=False,
@@ -986,17 +986,17 @@ def test_client_inherits_verify_ssl_from_authorization_code_provider(caplog) -> 
 def test_client_injects_base_url_into_client_credentials_provider() -> None:
     seen_paths: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen_paths.append(request.url.path)
         if request.url.path == "/SASLogon/oauth/token":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"access_token": "token-1", "expires_in": 3600},
             )
         assert request.headers["Authorization"] == "Bearer token-1"
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = ClientCredentialsTokenProvider(
         client_id="sdk-client",
         client_secret="sdk-secret",
@@ -1039,13 +1039,13 @@ def test_constructor_uses_client_credentials_from_env_when_auth_not_provided() -
     original = dict(os.environ)
     requests: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
         if request.url.path == "/SASLogon/oauth/token":
-            return httpx.Response(200, json={"access_token": "env-token", "expires_in": 3600})
-        return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"access_token": "env-token", "expires_in": 3600})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     os.environ["SASVI_CLIENT_ID"] = "env-client"
     os.environ["SASVI_CLIENT_SECRET"] = "env-secret"
     try:
@@ -1069,13 +1069,13 @@ def test_constructor_uses_password_auth_from_env_when_auth_not_provided() -> Non
     original = dict(os.environ)
     requests: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
         if request.url.path == "/SASLogon/oauth/token":
-            return httpx.Response(200, json={"access_token": "env-token", "expires_in": 3600})
-        return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"access_token": "env-token", "expires_in": 3600})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     os.environ["SASVI_USERNAME"] = "analyst"
     os.environ["SASVI_PASSWORD"] = "secret"
     try:
@@ -1177,13 +1177,13 @@ def test_from_env_uses_client_credentials_when_no_access_token() -> None:
     original = dict(os.environ)
     requests: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
         if request.url.path == "/SASLogon/oauth/token":
-            return httpx.Response(200, json={"access_token": "token-1", "expires_in": 3600})
-        return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"access_token": "token-1", "expires_in": 3600})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     os.environ["SASVI_BASE_URL"] = "https://viya.example.test"
     os.environ["SASVI_CLIENT_ID"] = "client-id"
     os.environ["SASVI_CLIENT_SECRET"] = "client-secret"
@@ -1209,13 +1209,13 @@ def test_from_env_uses_password_auth_when_no_token_or_client_credentials() -> No
     original = dict(os.environ)
     requests: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
         if request.url.path == "/SASLogon/oauth/token":
-            return httpx.Response(200, json={"access_token": "token-1", "expires_in": 3600})
-        return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"access_token": "token-1", "expires_in": 3600})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     os.environ["SASVI_BASE_URL"] = "https://viya.example.test"
     os.environ["SASVI_USERNAME"] = "analyst"
     os.environ["SASVI_PASSWORD"] = "secret"
@@ -1323,11 +1323,11 @@ def test_from_env_rejects_invalid_verify_ssl_value() -> None:
 
 
 def test_runtime_can_build_non_workflow_clients() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.headers["Authorization"] == "Bearer alerts-token"
-        return httpx.Response(200, json={"alertId": "alert-1"})
+        return httpx2.Response(200, json={"alertId": "alert-1"})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         sync_httpx_args={"transport": transport},
@@ -1343,10 +1343,10 @@ def test_runtime_can_build_non_workflow_clients() -> None:
 
 
 def test_aclose_closes_async_client_without_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"count": 0, "items": []})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         sync_httpx_args={"transport": transport},
@@ -1359,13 +1359,13 @@ def test_aclose_closes_async_client_without_error() -> None:
 
 
 def test_raw_methods_live_under_api_namespace() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/svi-datahub/workflows/":
-            return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"count": 0, "items": []})
         if request.url.path == "/svi-alert/alerts":
-            return httpx.Response(200, json={"alertId": "alert-1"})
+            return httpx2.Response(200, json={"alertId": "alert-1"})
         if request.url.path == "/svi-datahub/admin/lists":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "name": "referenceLists",
@@ -1380,10 +1380,10 @@ def test_raw_methods_live_under_api_namespace() -> None:
                 },
             )
         if request.url.path == "/svi-sand/admin/config/types":
-            return httpx.Response(200, json={"count": 0, "items": []})
+            return httpx2.Response(200, json={"count": 0, "items": []})
         raise AssertionError(f"Unexpected request: {request.url}")
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         sync_httpx_args={"transport": transport},
@@ -1401,8 +1401,8 @@ def test_client_exposes_capability_modules_alongside_api_namespace() -> None:
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     assert hasattr(client.api, "alerts")
@@ -1445,8 +1445,8 @@ def test_config_domain_entity_types_use_datahub_api_namespace() -> None:
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     entity_type = EntityType(name="Person", label="Person")
@@ -1482,19 +1482,19 @@ def test_config_domain_entity_types_use_datahub_api_namespace() -> None:
 def test_config_domain_reference_lists_and_admin_services_dispatch() -> None:
     search_type_paths: list[str] = []
 
-    def sand(request: httpx.Request) -> httpx.Response:
+    def sand(request: httpx2.Request) -> httpx2.Response:
         # The search-type read goes over the wire; the facade seam that
         # let a test patch it is gone.
         if "/admin/config/types/" in request.url.path:
             search_type_paths.append(request.url.path)
-            return httpx.Response(200, json={"name": "account"})
-        return httpx.Response(500)
+            return httpx2.Response(200, json={"name": "account"})
+        return httpx2.Response(500)
 
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(sand)},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(sand)},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     calls: list[tuple[str, dict[str, object]]] = []
@@ -1661,8 +1661,8 @@ def test_config_data_stores_missing_get_returns_none_on_404() -> None:
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     datahub_api = cast(Any, client.api.datahub)
@@ -1679,8 +1679,8 @@ def test_config_domain_alert_admin_wrappers_dispatch() -> None:
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     calls: list[tuple[str, dict[str, object]]] = []
@@ -2323,8 +2323,8 @@ def test_client_repr_exposes_environment_and_ssl_settings() -> None:
         auth=StaticTokenProvider("token"),
         verify_ssl=False,
         echo_connection=False,
-        sync_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
     rendered = repr(client)
@@ -2336,11 +2336,11 @@ def test_client_repr_exposes_environment_and_ssl_settings() -> None:
 def test_constructor_echo_connection_does_not_trigger_network_requests() -> None:
     requests: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request.url.path)
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
 
     SVIClient(
         base_url="https://viya.example.test",

@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -21,10 +21,10 @@ from sasvi.errors import ResponseTooLargeError
 _CAP = 32
 
 
-class _Streamed(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _Streamed(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """A body delivered in chunks, as from the network.
 
-    ``httpx.Response(content=...)`` is read on construction, so it never
+    ``httpx2.Response(content=...)`` is read on construction, so it never
     reaches a transport-level counter; a real response is streamed.
     """
 
@@ -54,20 +54,20 @@ class _Rotating:
         self.issued += 1
 
 
-def _redirect_then_ok(request: httpx.Request) -> httpx.Response:
+def _redirect_then_ok(request: httpx2.Request) -> httpx2.Response:
     if request.url.path == "/x":
-        return httpx.Response(302, headers={"Location": "/y"}, stream=_Streamed(b"r" * 128))
-    return httpx.Response(200, content=b"ok")
+        return httpx2.Response(302, headers={"Location": "/y"}, stream=_Streamed(b"r" * 128))
+    return httpx2.Response(200, content=b"ok")
 
 
-def _unauthorized_then_ok(request: httpx.Request) -> httpx.Response:
+def _unauthorized_then_ok(request: httpx2.Request) -> httpx2.Response:
     if request.headers["Authorization"] == "Bearer t0":
-        return httpx.Response(401, stream=_Streamed(b"u" * 128))
-    return httpx.Response(200, content=b"ok")
+        return httpx2.Response(401, stream=_Streamed(b"u" * 128))
+    return httpx2.Response(200, content=b"ok")
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response], **config: object) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response], **config: object) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example",
@@ -89,7 +89,7 @@ def _client(handler: Callable[[httpx.Request], httpx.Response], **config: object
     ],
 )
 def test_an_oversized_intermediate_body_is_refused(
-    handler: Callable[[httpx.Request], httpx.Response], config: dict[str, object]
+    handler: Callable[[httpx2.Request], httpx2.Response], config: dict[str, object]
 ) -> None:
     with _client(handler, **config) as client, pytest.raises(ResponseTooLargeError):
         client.custom.get("/x")
@@ -103,7 +103,7 @@ def test_an_oversized_intermediate_body_is_refused(
     ],
 )
 def test_an_oversized_intermediate_body_is_refused_async(
-    handler: Callable[[httpx.Request], httpx.Response], config: dict[str, object]
+    handler: Callable[[httpx2.Request], httpx2.Response], config: dict[str, object]
 ) -> None:
     async def run() -> None:
         async with _client(handler, **config) as client:
@@ -114,10 +114,10 @@ def test_an_oversized_intermediate_body_is_refused_async(
 
 
 def test_a_small_intermediate_body_still_follows() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/x":
-            return httpx.Response(302, headers={"Location": "/y"}, stream=_Streamed(b"r"))
-        return httpx.Response(200, content=b"ok")
+            return httpx2.Response(302, headers={"Location": "/y"}, stream=_Streamed(b"r"))
+        return httpx2.Response(200, content=b"ok")
 
     with _client(handler, follow_redirects=True) as client:
         assert client.custom.get("/x").content == b"ok"

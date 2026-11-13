@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.config import SVIConfig
@@ -104,16 +104,16 @@ def test_to_dict_redacts_api_key_and_auth_token_headers(header: str) -> None:
 
 @pytest.mark.parametrize(
     "timeout",
-    [httpx.Timeout(None), httpx.Timeout(10.0, read=None), httpx.Timeout(10.0, pool=None)],
+    [httpx2.Timeout(None), httpx2.Timeout(10.0, read=None), httpx2.Timeout(10.0, pool=None)],
 )
-def test_httpx_timeout_with_none_phase_rejected(timeout: httpx.Timeout) -> None:
-    """An httpx.Timeout with any None phase is the hang and must raise."""
+def test_httpx_timeout_with_none_phase_rejected(timeout: httpx2.Timeout) -> None:
+    """An httpx2.Timeout with any None phase is the hang and must raise."""
 
     with pytest.raises(SVIConfigurationError, match="disable any phase"):
         SVIConfig(base_url="https://viya.example", timeout=timeout)
 
 
 def test_httpx_timeout_all_phases_finite_accepted() -> None:
-    """A fully-specified httpx.Timeout is still valid."""
+    """A fully-specified httpx2.Timeout is still valid."""
 
-    SVIConfig(base_url="https://viya.example", timeout=httpx.Timeout(10.0))
+    SVIConfig(base_url="https://viya.example", timeout=httpx2.Timeout(10.0))

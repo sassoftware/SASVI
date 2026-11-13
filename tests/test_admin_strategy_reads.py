@@ -8,7 +8,7 @@ rows the spec typed as alerts. Queue metrics were reachable only through
 the raw operation, with an undocumented `today` format and untyped rows.
 
 Every case runs the sync method and its `_async` twin against one
-`httpx.MockTransport` server.
+`httpx2.MockTransport` server.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -44,12 +44,12 @@ _METRICS_ROW = {
 }
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -61,18 +61,18 @@ def _run(client: sasvi.SVIClient, service: str, mode: str, method: str, **kwargs
     return asyncio.run(getattr(target, f"{method}_async")(**kwargs))
 
 
-def _error(status: int) -> httpx.Response:
-    return httpx.Response(
+def _error(status: int) -> httpx2.Response:
+    return httpx2.Response(
         status, json={"httpStatusCode": status, "message": f"status {status}", "errorCode": 1}
     )
 
 
 def _recording(
-    response: Callable[[httpx.Request], httpx.Response],
-) -> tuple[list[httpx.Request], Callable[[httpx.Request], httpx.Response]]:
-    seen: list[httpx.Request] = []
+    response: Callable[[httpx2.Request], httpx2.Response],
+) -> tuple[list[httpx2.Request], Callable[[httpx2.Request], httpx2.Response]]:
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         return response(request)
 
@@ -85,7 +85,7 @@ def _recording(
 @pytest.mark.parametrize("mode", MODES)
 def test_get_binds_one_strategy_and_keeps_its_etag(mode: str) -> None:
     seen, handler = _recording(
-        lambda request: httpx.Response(
+        lambda request: httpx2.Response(
             200,
             json={"strategyId": "s-1", "strategyName": "Fraud", "domainId": "d-1"},
             headers={"ETag": '"7"'},
@@ -127,7 +127,7 @@ def test_get_raises_the_typed_error_for_any_other_failure(status: int, mode: str
 @pytest.mark.parametrize("mode", MODES)
 def test_list_page_keeps_the_server_count(mode: str) -> None:
     seen, handler = _recording(
-        lambda request: httpx.Response(
+        lambda request: httpx2.Response(
             200, json={"items": [{"strategyId": "s-1"}, {"strategyId": "s-2"}], "count": 37}
         )
     )
@@ -143,7 +143,7 @@ def test_list_page_keeps_the_server_count(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_a_domains_strategy_page_keeps_the_server_count(mode: str) -> None:
     seen, handler = _recording(
-        lambda request: httpx.Response(200, json={"items": [{"strategyId": "s-1"}], "count": 12})
+        lambda request: httpx2.Response(200, json={"items": [{"strategyId": "s-1"}], "count": 12})
     )
     with _client(handler) as client:
         page = _run(
@@ -166,7 +166,7 @@ def test_a_domains_strategy_page_keeps_the_server_count(mode: str) -> None:
 
 
 def test_domains_strategies_still_returns_the_rows_of_one_page() -> None:
-    handler = lambda request: httpx.Response(  # noqa: E731
+    handler = lambda request: httpx2.Response(  # noqa: E731
         200, json={"items": [{"strategyId": "s-1"}], "count": 12}
     )
     with _client(handler) as client:
@@ -181,7 +181,7 @@ def test_domains_strategies_still_returns_the_rows_of_one_page() -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_scenarios_are_typed_records_in_a_counted_page(mode: str) -> None:
     seen, handler = _recording(
-        lambda request: httpx.Response(
+        lambda request: httpx2.Response(
             200,
             json={
                 "name": "scenarios",
@@ -222,7 +222,7 @@ def test_scenarios_are_typed_records_in_a_counted_page(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_an_unknown_strategy_has_an_empty_scenario_page(mode: str) -> None:
     """The service answers 200 with an empty collection, not 404."""
-    handler = lambda request: httpx.Response(200, json={"items": [], "count": 0})  # noqa: E731
+    handler = lambda request: httpx2.Response(200, json={"items": [], "count": 0})  # noqa: E731
     with _client(handler) as client:
         page = _run(client, "strategies", mode, "scenarios", strategy_id="no-such")
 
@@ -255,7 +255,7 @@ def test_a_scenario_record_reads_a_plain_mapping_too() -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_queue_metrics_default_to_midnight_utc_of_today(mode: str) -> None:
-    seen, handler = _recording(lambda request: httpx.Response(200, json=[_METRICS_ROW]))
+    seen, handler = _recording(lambda request: httpx2.Response(200, json=[_METRICS_ROW]))
     before = datetime.now(timezone.utc).date()
     with _client(handler) as client:
         rows = _run(client, "strategies", mode, "queue_metrics", strategy_id="s-1")
@@ -292,7 +292,7 @@ def test_queue_metrics_default_to_midnight_utc_of_today(mode: str) -> None:
     ids=["date", "aware-datetime", "string"],
 )
 def test_queue_metrics_send_the_day_the_caller_names(today: Any, sent: str, mode: str) -> None:
-    seen, handler = _recording(lambda request: httpx.Response(200, json=[]))
+    seen, handler = _recording(lambda request: httpx2.Response(200, json=[]))
     with _client(handler) as client:
         rows = _run(client, "strategies", mode, "queue_metrics", strategy_id="s-1", today=today)
 
@@ -303,7 +303,7 @@ def test_queue_metrics_send_the_day_the_caller_names(today: Any, sent: str, mode
 @pytest.mark.parametrize("mode", MODES)
 def test_queue_metrics_refuse_a_naive_datetime_before_any_request(mode: str) -> None:
     """Without an offset the service would read the instant in its own zone."""
-    seen, handler = _recording(lambda request: httpx.Response(200, json=[]))
+    seen, handler = _recording(lambda request: httpx2.Response(200, json=[]))
     with _client(handler) as client, pytest.raises(AdminOperationError, match="UTC offset"):
         _run(
             client,

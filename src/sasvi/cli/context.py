@@ -43,12 +43,12 @@ class CLIContext:
 
     @property
     def is_json(self) -> bool:
-        """Return ``True`` when output should be rendered as JSON."""
+        """``True`` when output should be rendered as JSON."""
         return self.output_mode is OutputMode.JSON
 
     @property
     def is_quiet(self) -> bool:
-        """Return ``True`` when human-readable chrome should be suppressed."""
+        """``True`` when human-readable chrome should be suppressed."""
         return self.output_mode is OutputMode.QUIET
 
 

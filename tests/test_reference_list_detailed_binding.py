@@ -90,7 +90,7 @@ def test_the_service_has_no_getattr_fallback_to_a_plain_binding() -> None:
 def _bare_listing_client(wire: list[tuple[str, str | None]]) -> Any:
     import json
 
-    import httpx
+    import httpx2
 
     import sasvi
     from sasvi.auth import StaticTokenProvider
@@ -105,16 +105,16 @@ def _bare_listing_client(wire: list[tuple[str, str | None]]) -> Any:
         "items": [{"id": 1, "code": "R", "label": "Red", "archived": False, "displayIndex": 0}],
     }
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         wire.append((request.method, request.headers.get("If-Match")))
         if request.method == "GET":
             # The listing and the by-name read both answer the bare list.
-            return httpx.Response(200, json=body, headers={"ETag": '"v1"'})
+            return httpx2.Response(200, json=body, headers={"ETag": '"v1"'})
         if request.method == "PUT":
-            return httpx.Response(200, json=json.loads(request.content), headers={"ETag": '"v2"'})
-        return httpx.Response(404)
+            return httpx2.Response(200, json=json.loads(request.content), headers={"ETag": '"v2"'})
+        return httpx2.Response(404)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",
@@ -159,29 +159,29 @@ def test_create_async_runs_on_the_async_client_and_guards_the_first_write() -> N
     """
     import json
 
-    import httpx
+    import httpx2
 
     import sasvi
     from sasvi.auth import StaticTokenProvider
 
     wire: list[tuple[str, str | None]] = []
 
-    def async_handler(request: httpx.Request) -> httpx.Response:
+    def async_handler(request: httpx2.Request) -> httpx2.Response:
         wire.append((request.method, request.headers.get("If-Match")))
         body = json.loads(request.content)
         body["id"] = 7
         status = 201 if request.method == "POST" else 200
-        return httpx.Response(status, json=body, headers={"ETag": '"v1"'})
+        return httpx2.Response(status, json=body, headers={"ETag": '"v1"'})
 
-    def sync_handler(request: httpx.Request) -> httpx.Response:
+    def sync_handler(request: httpx2.Request) -> httpx2.Response:
         raise AssertionError(f"the sync client sent {request.method} {request.url.path}")
 
     client = sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(sync_handler)},
-            async_httpx_args={"transport": httpx.MockTransport(async_handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(sync_handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(async_handler)},
         ),
         auth=StaticTokenProvider("t"),
     )

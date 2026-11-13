@@ -17,7 +17,7 @@ import ssl
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi._runtime as runtime
@@ -53,18 +53,18 @@ POLICY = _Policy(
 )
 
 
-def _request(method: str = "GET") -> httpx.Request:
-    return httpx.Request(method, URL)
+def _request(method: str = "GET") -> httpx2.Request:
+    return httpx2.Request(method, URL)
 
 
-def _tls_failure() -> httpx.ConnectError:
+def _tls_failure() -> httpx2.ConnectError:
     try:
         try:
             raise ssl.SSLError("certificate verify failed")
         except ssl.SSLError:
-            # httpx attaches the SSL error by implicit chaining.
-            raise httpx.ConnectError("tls handshake failed", request=_request())  # noqa: B904
-    except httpx.ConnectError as exc:
+            # httpx2 attaches the SSL error by implicit chaining.
+            raise httpx2.ConnectError("tls handshake failed", request=_request())  # noqa: B904
+    except httpx2.ConnectError as exc:
         return exc
 
 
@@ -93,7 +93,7 @@ def test_decide_never_retries_a_tls_failure() -> None:
 
 
 def test_decide_retries_a_request_that_never_left() -> None:
-    cause = httpx.ConnectError("refused", request=_request())
+    cause = httpx2.ConnectError("refused", request=_request())
 
     decision = _decision(exc=cause, attempt=1)
 
@@ -101,13 +101,13 @@ def test_decide_retries_a_request_that_never_left() -> None:
 
 
 def test_decide_retries_an_uncertain_failure_on_a_retryable_method() -> None:
-    decision = _decision(exc=httpx.ReadTimeout("lost", request=_request()))
+    decision = _decision(exc=httpx2.ReadTimeout("lost", request=_request()))
 
     assert decision == _Retry(1.0, uncertain=True)
 
 
 def test_decide_raises_an_uncertain_failure_on_a_method_it_may_not_resend() -> None:
-    cause = httpx.ReadTimeout("lost", request=_request("POST"))
+    cause = httpx2.ReadTimeout("lost", request=_request("POST"))
 
     decision = _decision(exc=cause, method="POST")
 
@@ -119,7 +119,7 @@ def test_decide_raises_an_uncertain_failure_on_a_method_it_may_not_resend() -> N
 
 
 def test_decide_raises_a_failure_that_is_not_a_network_error() -> None:
-    decision = _decision(exc=httpx.UnsupportedProtocol("ftp"))
+    decision = _decision(exc=httpx2.UnsupportedProtocol("ftp"))
 
     assert isinstance(decision, _Raise)
     assert isinstance(decision.error, ValidationError)
@@ -137,27 +137,27 @@ def test_decide_restates_a_nested_token_failure_as_never_sent() -> None:
 
 
 def test_decide_retries_a_retryable_status() -> None:
-    decision = _decision(response=httpx.Response(503, request=_request()))
+    decision = _decision(response=httpx2.Response(503, request=_request()))
 
     assert decision == _Retry(1.0, uncertain=True)
 
 
 @pytest.mark.parametrize(("status", "outcome"), [(200, "final"), (404, "final:error")])
 def test_decide_returns_a_status_it_does_not_retry(status: int, outcome: str) -> None:
-    decision = _decision(response=httpx.Response(status, request=_request()))
+    decision = _decision(response=httpx2.Response(status, request=_request()))
 
     assert decision == _Return(outcome)
 
 
 def test_decide_returns_a_retryable_status_on_a_method_it_may_not_resend() -> None:
-    decision = _decision(method="POST", response=httpx.Response(503, request=_request("POST")))
+    decision = _decision(method="POST", response=httpx2.Response(503, request=_request("POST")))
 
     assert decision == _Return("final:error")
 
 
 def test_decide_stops_on_the_last_attempt() -> None:
-    failed = _decision(exc=httpx.ReadTimeout("lost", request=_request()), attempt=2)
-    answered = _decision(response=httpx.Response(503, request=_request()), attempt=2)
+    failed = _decision(exc=httpx2.ReadTimeout("lost", request=_request()), attempt=2)
+    answered = _decision(response=httpx2.Response(503, request=_request()), attempt=2)
 
     assert isinstance(failed, _Raise)
     assert isinstance(failed.error, NetworkError)
@@ -166,10 +166,10 @@ def test_decide_stops_on_the_last_attempt() -> None:
 
 
 def test_decide_raises_when_the_backoff_would_pass_the_deadline() -> None:
-    cause = httpx.ReadTimeout("lost", request=_request())
+    cause = httpx2.ReadTimeout("lost", request=_request())
 
     failed = _decision(exc=cause, deadline=100.5)
-    answered = _decision(response=httpx.Response(503, request=_request()), deadline=101.0)
+    answered = _decision(response=httpx2.Response(503, request=_request()), deadline=101.0)
 
     assert isinstance(failed, _Raise)
     assert isinstance(failed.error, DeadlineExceededError)
@@ -185,14 +185,14 @@ def test_decide_raises_when_the_backoff_would_pass_the_deadline() -> None:
 
 
 def test_decide_retries_when_the_backoff_fits_the_deadline() -> None:
-    decision = _decision(response=httpx.Response(503, request=_request()), deadline=101.5)
+    decision = _decision(response=httpx2.Response(503, request=_request()), deadline=101.5)
 
     assert decision == _Retry(1.0, uncertain=True)
 
 
 def test_decide_honours_a_longer_retry_after_and_caps_it() -> None:
     def answered(retry_after: str) -> Any:
-        response = httpx.Response(429, headers={"Retry-After": retry_after}, request=_request())
+        response = httpx2.Response(429, headers={"Retry-After": retry_after}, request=_request())
         return _decision(response=response)
 
     assert answered("7") == _Retry(7.0)
@@ -202,7 +202,7 @@ def test_decide_honours_a_longer_retry_after_and_caps_it() -> None:
 
 
 def test_decide_counts_a_retry_after_against_the_deadline() -> None:
-    response = httpx.Response(429, headers={"Retry-After": "30"}, request=_request())
+    response = httpx2.Response(429, headers={"Retry-After": "30"}, request=_request())
 
     decision = _decision(response=response, deadline=110.0)
 
@@ -212,7 +212,7 @@ def test_decide_counts_a_retry_after_against_the_deadline() -> None:
 
 def test_decide_applies_the_jitter_it_is_given() -> None:
     decision = _decision(
-        response=httpx.Response(503, request=_request()), attempt=1, jitter=lambda delay: delay / 4
+        response=httpx2.Response(503, request=_request()), attempt=1, jitter=lambda delay: delay / 4
     )
 
     assert decision == _Retry(0.5, uncertain=True)
@@ -226,23 +226,23 @@ _BODY_CAP = 16
 
 
 def _fault_handler(fault: str, calls: list[str]) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(request.method)
         if fault == "connect-error":
-            raise httpx.ConnectError("refused", request=request)
+            raise httpx2.ConnectError("refused", request=request)
         if fault == "read-timeout":
-            raise httpx.ReadTimeout("response lost", request=request)
+            raise httpx2.ReadTimeout("response lost", request=request)
         if fault == "tls-failure":
             try:
                 raise ssl.SSLError("certificate verify failed")
             except ssl.SSLError:
-                raise httpx.ConnectError("tls handshake failed", request=request)  # noqa: B904
+                raise httpx2.ConnectError("tls handshake failed", request=request)  # noqa: B904
         if fault == "status-503":
-            return httpx.Response(503, json={})
+            return httpx2.Response(503, json={})
         if fault == "status-429":
-            return httpx.Response(429, headers={"Retry-After": "0"}, json={})
+            return httpx2.Response(429, headers={"Retry-After": "0"}, json={})
         if fault == "oversize-body":
-            return httpx.Response(200, content=b"x" * (_BODY_CAP * 4))
+            return httpx2.Response(200, content=b"x" * (_BODY_CAP * 4))
         raise AssertionError(fault)
 
     return handler
@@ -258,7 +258,7 @@ def _observe(kind: str, method: str, fault: str, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(runtime, "log_http_response", record)
     monkeypatch.setattr(runtime, "log_http_transport_error", record)
     settings: dict[str, Any] = {
-        "transport": httpx.MockTransport(_fault_handler(fault, calls)),
+        "transport": httpx2.MockTransport(_fault_handler(fault, calls)),
         "max_retries": 2,
         "retry_statuses": RETRY_STATUSES,
         "retry_methods": RETRY_METHODS,
@@ -367,7 +367,7 @@ def test_the_twins_define_the_same_methods() -> None:
 def test_a_refused_retry_after_an_uncertain_attempt_stays_uncertain() -> None:
     from sasvi.errors import NetworkError, ServiceUnreachableError
 
-    cause = httpx.ConnectError("refused", request=_request())
+    cause = httpx2.ConnectError("refused", request=_request())
     decision = _decision(method="PUT", exc=cause, attempt=POLICY.max_retries, prior_uncertain=True)
     assert isinstance(decision, _Raise)
     assert isinstance(decision.error, NetworkError)
@@ -376,21 +376,21 @@ def test_a_refused_retry_after_an_uncertain_attempt_stays_uncertain() -> None:
 
 
 def test_a_refused_first_attempt_is_still_safe_to_resend() -> None:
-    cause = httpx.ConnectError("refused", request=_request())
+    cause = httpx2.ConnectError("refused", request=_request())
     decision = _decision(method="PUT", exc=cause, attempt=POLICY.max_retries)
     assert isinstance(decision, _Raise)
     assert decision.error.outcome_unknown is False
 
 
 def test_a_deadline_after_an_uncertain_attempt_stays_uncertain() -> None:
-    cause = httpx.ConnectError("refused", request=_request())
+    cause = httpx2.ConnectError("refused", request=_request())
     decision = _decision(method="PUT", exc=cause, attempt=0, prior_uncertain=True, deadline=100.5)
     assert isinstance(decision, _Raise)
     assert decision.error.outcome_unknown is True
 
 
 def test_a_deadline_while_waiting_on_a_5xx_is_uncertain() -> None:
-    response = httpx.Response(503, headers={"Retry-After": "60"}, request=_request())
+    response = httpx2.Response(503, headers={"Retry-After": "60"}, request=_request())
     decision = _decision(method="PUT", response=response, attempt=0, deadline=101.0)
     assert isinstance(decision, _Raise)
     assert decision.error.outcome_unknown is True
@@ -400,8 +400,8 @@ def test_a_nan_retry_after_is_ignored() -> None:
     # NaN passed the ``< 0`` check and ``min(nan, cap)`` returned NaN.
     from sasvi._runtime import _retry_after_seconds
 
-    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "nan"})) is None
-    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "inf"})) == (
+    assert _retry_after_seconds(httpx2.Response(429, headers={"Retry-After": "nan"})) is None
+    assert _retry_after_seconds(httpx2.Response(429, headers={"Retry-After": "inf"})) == (
         _RETRY_AFTER_CAP_SECONDS
     )
-    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "-inf"})) is None
+    assert _retry_after_seconds(httpx2.Response(429, headers={"Retry-After": "-inf"})) is None

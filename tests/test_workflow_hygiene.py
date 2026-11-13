@@ -283,7 +283,7 @@ def test_ci_yml_audits_the_project_closure_not_the_scanner(
     The step was ``uvx --quiet pip-audit --strict``. ``uvx`` runs the
     tool in its own ephemeral environment, and ``pip-audit`` with no
     requirements file audits the environment it happens to be in, so CI was
-    scanning pip-audit's own dependencies. A CVE in ``httpx`` or ``pydantic``
+    scanning pip-audit's own dependencies. A CVE in ``httpx2`` or ``pydantic``
     could not have failed the build, because neither was ever in the inventory.
     """
 
@@ -335,8 +335,8 @@ def test_ci_yml_asserts_what_the_audit_actually_covered(
         for line in _script_lines(ci)
         if line.startswith("check audit-")
     }
-    assert {"httpx", "pydantic"} <= checks.get("audit-core.txt", set()), (
-        "The core inventory must be asserted to contain httpx and pydantic"
+    assert {"httpx2", "pydantic"} <= checks.get("audit-core.txt", set()), (
+        "The core inventory must be asserted to contain httpx2 and pydantic"
     )
     assert {"typer", "rich"} <= checks.get("audit-cli.txt", set()), (
         "The CLI inventory must be asserted to contain the CLI dependencies"

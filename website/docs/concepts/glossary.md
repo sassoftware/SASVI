@@ -267,7 +267,7 @@ services. See [`sasvi` package reference](../api/generated/sasvi/index.md).
 ### `SVIConfig`
 
 The dataclass holding the runtime configuration for an `SVIClient`: base URL,
-timeout, retry policy, log policy, redaction sets, httpx args. See
+timeout, retry policy, log policy, redaction sets, httpx2 args. See
 [`sasvi.config` reference](../api/generated/sasvi/config.md).
 
 ### `SVIError`
@@ -302,8 +302,8 @@ and `DeadlineExceededError` both derive from it. Subclass of `SVIError`. See
 
 ### Transport error classes
 
-No `httpx` exception escapes the SDK. A request that never produced a
-usable response raises one of these, with the `httpx` exception as `__cause__`:
+No `httpx2` exception escapes the SDK. A request that never produced a
+usable response raises one of these, with the `httpx2` exception as `__cause__`:
 
 - **`NetworkError`.** The request failed before a complete response arrived. Check
   `outcome_unknown` before resending a write.

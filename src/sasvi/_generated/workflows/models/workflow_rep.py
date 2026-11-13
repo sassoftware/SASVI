@@ -219,12 +219,8 @@ class WorkflowRep:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.link import Link  # noqa: PLC0415
         from ..models.variable_rep import VariableRep  # noqa: PLC0415
-        from ..models.workflow_instance_context_rep import (
-            WorkflowInstanceContextRep,  # noqa: PLC0415
-        )
-        from ..models.workflow_rep_resource_strings import (
-            WorkflowRepResourceStrings,  # noqa: PLC0415
-        )
+        from ..models.workflow_instance_context_rep import WorkflowInstanceContextRep  # noqa: PLC0415
+        from ..models.workflow_rep_resource_strings import WorkflowRepResourceStrings  # noqa: PLC0415
 
         d = dict(src_dict)
         entity_label = d.pop("entityLabel", UNSET)

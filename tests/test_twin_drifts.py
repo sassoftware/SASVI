@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Regression tests for the sync/async twin drifts that fixed.
 
-Each test drives a real ``SVIClient`` over ``httpx.MockTransport`` and asserts
+Each test drives a real ``SVIClient`` over ``httpx2.MockTransport`` and asserts
 the wire log, once through the sync twin and once through the async twin.
 
 * ``Alert.refresh`` fetched the document twice. ``Alert.refresh_async`` fetched
@@ -20,7 +20,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -32,8 +32,8 @@ from tests import shared_loop
 MODES = ["sync", "async"]
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://x.example.test",
@@ -52,18 +52,18 @@ class _AlertTenant:
         self.log: list[tuple[str, str]] = []
         self.bodies: list[dict[str, Any]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         self.log.append((request.method, path))
         if request.method == "POST":
             self.bodies.append(json.loads(request.content))
-            return httpx.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
+            return httpx2.Response(200, json={"items": [{"success": True, "alertId": "A1"}]})
         if path.endswith("/alertDispositions/D1/request"):
-            return httpx.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
+            return httpx2.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
         if path.endswith("/alerts/A1/alertDispositions"):
             items = [{"alertDispositionId": "D1", "id": "D1", "name": "Close"}]
-            return httpx.Response(200, json={"items": items, "count": 1})
-        return httpx.Response(
+            return httpx2.Response(200, json={"items": items, "count": 1})
+        return httpx2.Response(
             200,
             json={"alertId": "A1", "id": "A1", "objectTypeName": "alerts", "fieldValues": {}},
         )
@@ -148,7 +148,7 @@ class _PathTenant:
     def __init__(self) -> None:
         self.log: list[tuple[str, str, str]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         start = int(request.url.params.get("start", 0))
         limit = int(request.url.params.get("limit", 2))
         self.log.append((request.method, request.url.path, str(start)))
@@ -156,7 +156,7 @@ class _PathTenant:
             {"endpoints": [{"endpointType": "vertex", "type": "person", "id": f"v{index}"}]}
             for index in range(start, min(start + limit, self.total))
         ]
-        return httpx.Response(200, json={"items": items, "start": start, "limit": limit})
+        return httpx2.Response(200, json={"items": items, "start": start, "limit": limit})
 
 
 def _first_page(client: SVIClient, method: str, obtained: str) -> PathResults:

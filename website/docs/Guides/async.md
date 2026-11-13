@@ -10,15 +10,14 @@ every major method; this page is about using them well.
 import asyncio
 import sasvi
 
+
 async def main() -> None:
     async with sasvi.SVIClient(base_url="https://viya.example.com", auth=auth) as client:
         await client.verify_connection_async()
 
         # Read paths
         alert = await client.alerts.get_async(alert_id="alert-1")
-        doc = await client.documents.get_async(
-            entity_type_name="alerts", document_id="alert-1"
-        )
+        doc = await client.documents.get_async(entity_type_name="alerts", document_id="alert-1")
         tasks = await client.workflows.tasks.list_async(limit=20)
 
         # Write paths
@@ -36,6 +35,7 @@ async def main() -> None:
         page = await client.search.text("invoice").summary_async(limit=50)
         total = await client.search.text("invoice").count_async()
 
+
 asyncio.run(main())
 ```
 
@@ -51,7 +51,7 @@ The SDK uses one async naming convention everywhere, the `_async` suffix:
 | Context managers                       | Python convention | `async with`, `close_async()`                      |
 
 Every async method carries the `_async` suffix, so there is a single rule to
-learn and it matches the rest of the Python async ecosystem (httpx, asyncpg,
+learn and it matches the rest of the Python async ecosystem (httpx2, asyncpg,
 aiohttp).
 
 ### Surfaces that are intentionally sync-only
@@ -103,8 +103,8 @@ method that sends a request, it has the `_async` twin too. Check with `dir()` if
 
 The sync surface remains the default for scripts, notebooks (outside async cells),
 and one-off operations. Mixing sync and async on the same `SVIClient` instance is
-supported, because the generated client manages an internal pair of `httpx.Client`
-and `httpx.AsyncClient`.
+supported, because the generated client manages an internal pair of `httpx2.Client`
+and `httpx2.AsyncClient`.
 
 ## Sync vs native-async vs thread-bridged async
 
@@ -152,9 +152,11 @@ import sasvi
 
 sem = asyncio.Semaphore(20)
 
+
 async def fetch_one(client, alert_id):
     async with sem:
         return await client.alerts.get_async(alert_id=alert_id)
+
 
 async def main():
     async with sasvi.SVIClient.from_env() as client:
@@ -211,20 +213,21 @@ per-call `timeout=` cannot extend the budget. See [Performance guide](./performa
 ```python
 import asyncio
 
+
 async def with_timeout(coro, seconds):
     try:
         return await asyncio.wait_for(coro, timeout=seconds)
     except asyncio.TimeoutError:
         return None
 
-results = await asyncio.gather(*(
-    with_timeout(client.alerts.get_async(alert_id=a), seconds=2.0)
-    for a in alert_ids
-))
+
+results = await asyncio.gather(
+    *(with_timeout(client.alerts.get_async(alert_id=a), seconds=2.0) for a in alert_ids)
+)
 ```
 
 `asyncio.wait_for` cancels the underlying task on timeout. For a natively async
-method the SDK propagates that cancellation through `httpx`'s async client, and
+method the SDK propagates that cancellation through `httpx2`'s async client, and
 the connection is returned to the pool.
 
 :::warning Cancelling a thread-bridged call does not stop it
@@ -269,6 +272,7 @@ worker.
 # WRONG. alerts.get() is sync; this blocks the event loop.
 async def handler(client, alert_id):
     return client.alerts.get(alert_id=alert_id)
+
 
 # RIGHT. Use the async sibling.
 async def handler(client, alert_id):
@@ -350,6 +354,7 @@ object can race the snapshot. Use a fresh handle per concurrent task.
 
 ```python
 import asyncio
+
 asyncio.run(main(), debug=True)
 ```
 

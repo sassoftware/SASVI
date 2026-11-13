@@ -19,7 +19,7 @@ import inspect
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -113,29 +113,29 @@ _DOCUMENT = {
 _EVENT = {"alertingEventId": "E1", "id": "E1", "alertId": "A1", "domainId": "dom"}
 
 
-def _handler(request: httpx.Request) -> httpx.Response:
+def _handler(request: httpx2.Request) -> httpx2.Response:
     path, method = request.url.path, request.method
     if path == "/svi-alert/alerts/A1":
-        return httpx.Response(200, json=_ALERT)
+        return httpx2.Response(200, json=_ALERT)
     if path == "/svi-alert/alerts":
-        return httpx.Response(200, json={"items": [_ALERT], "count": 1, "start": 0, "limit": 10})
+        return httpx2.Response(200, json={"items": [_ALERT], "count": 1, "start": 0, "limit": 10})
     if path == "/svi-alert/alertingEvents" and method == "POST":
-        return httpx.Response(201, json={"items": [_EVENT], "count": 1})
+        return httpx2.Response(201, json={"items": [_EVENT], "count": 1})
     if path == "/svi-datahub/documents/alerts" and method == "POST":
         # alerts.list reads the page's documents in one by-id request.
-        return httpx.Response(200, json={"items": [_DOCUMENT], "count": 1})
+        return httpx2.Response(200, json={"items": [_DOCUMENT], "count": 1})
     if path == "/svi-datahub/documents/alerts/A1":
         if method == "DELETE":
-            return httpx.Response(204)
+            return httpx2.Response(204)
         if method == "HEAD":
-            return httpx.Response(200, headers={"ETag": '"1"'})
-        return httpx.Response(200, json=_DOCUMENT, headers={"ETag": '"1"'})
+            return httpx2.Response(200, headers={"ETag": '"1"'})
+        return httpx2.Response(200, json=_DOCUMENT, headers={"ETag": '"1"'})
     if path == "/svi-datahub/locks/documents":
         if method == "GET":
-            return httpx.Response(200, json=False)
-        return httpx.Response(201 if method == "POST" else 204)
+            return httpx2.Response(200, json=False)
+        return httpx2.Response(201 if method == "POST" else 204)
     if path == "/svi-datahub/admin/storedObjects":
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "name": "alerts",
@@ -144,14 +144,14 @@ def _handler(request: httpx.Request) -> httpx.Response:
             },
         )
     if path == "/svi-sand/admin/config/types/alerts":
-        return httpx.Response(200, json={"name": "alerts"})
+        return httpx2.Response(200, json={"name": "alerts"})
     if "/tasks" in path:
-        return httpx.Response(200, json={"items": [], "count": 0})
-    return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+        return httpx2.Response(200, json={"items": [], "count": 0})
+    return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client() -> SVIClient:
-    transport = {"transport": httpx.MockTransport(_handler)}
+    transport = {"transport": httpx2.MockTransport(_handler)}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,

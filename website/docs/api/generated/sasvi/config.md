@@ -180,7 +180,7 @@ Shared runtime configuration for Visual Investigator service clients.
   Each one goes through `normalize_base_url`; a path-only value
   is refused.
 - `timeout` - Per-request timeout: a scalar applied to every phase, or an
-  ``httpx.Timeout`` for per-phase control. ``None`` and a disabled
+  ``httpx2.Timeout`` for per-phase control. ``None`` and a disabled
   phase are refused.
 - `request_deadline_seconds` - Wall-clock budget for one logical request
   across its retries, or ``None`` for no cap. Each attempt&#x27;s timeout

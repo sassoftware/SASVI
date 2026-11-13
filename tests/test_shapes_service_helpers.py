@@ -7,7 +7,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -26,8 +26,8 @@ def _client() -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(500))},
     )
 
 
@@ -272,13 +272,13 @@ _WIRE_SHAPE = {"id": "s1", "name": "AOI", "shape": {"type": "Point", "coordinate
 
 
 def _wire_client(
-    handler: Callable[[httpx.Request], httpx.Response],
+    handler: Callable[[httpx2.Request], httpx2.Response],
 ) -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
@@ -301,11 +301,11 @@ def _run(client: SVIClient, mode: str, method: str, *args: Any, **kwargs: Any) -
 @pytest.mark.parametrize("mode", MODES)
 def test_shape_update_refuses_when_the_server_sends_no_etag(mode: str) -> None:
     """A re-read without an ETag is a typed refusal, not a bare TypeError."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_WIRE_SHAPE)
+        return httpx2.Response(200, json=_WIRE_SHAPE)
 
     client = _wire_client(handler)
     shape = _run(client, mode, "get", shape_id="s1")
@@ -321,11 +321,11 @@ def test_shape_update_refuses_when_the_server_sends_no_etag(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_shape_update_accepts_a_mapping_backed_shape(mode: str) -> None:
     """`Shape(mapping)` is documented; the PUT must carry it as the model."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_WIRE_SHAPE, headers={"ETag": "3"})
+        return httpx2.Response(200, json=_WIRE_SHAPE, headers={"ETag": "3"})
 
     client = _wire_client(handler)
     updated = _run(client, mode, "update", Shape(dict(_WIRE_SHAPE)))
@@ -339,11 +339,11 @@ def test_shape_update_accepts_a_mapping_backed_shape(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_shape_update_with_a_mapping_the_model_rejects_is_a_typed_error(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_WIRE_SHAPE, headers={"ETag": "3"})
+        return httpx2.Response(200, json=_WIRE_SHAPE, headers={"ETag": "3"})
 
     client = _wire_client(handler)
     with pytest.raises(AdminOperationError, match="GeoJsonShape"):
@@ -356,9 +356,9 @@ def test_shape_update_with_a_mapping_the_model_rejects_is_a_typed_error(mode: st
 def test_shape_create_and_update_keep_the_etag_the_server_returns(mode: str) -> None:
     """The docstring promised a refreshed ETag; the service dropped it."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         etag = {"GET": "3", "PUT": "4", "POST": "9"}[request.method]
-        return httpx.Response(
+        return httpx2.Response(
             201 if request.method == "POST" else 200, json=_WIRE_SHAPE, headers={"ETag": etag}
         )
 
@@ -376,15 +376,15 @@ def test_shape_create_and_update_keep_the_etag_the_server_returns(mode: str) -> 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_shape_list_and_deletes_run_on_both_sides(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         if request.method == "DELETE":
-            return httpx.Response(204)
+            return httpx2.Response(204)
         start = int(request.url.params.get("start", 0))
         items = [_WIRE_SHAPE] if start == 0 else []
-        return httpx.Response(200, json={"items": items, "count": 1})
+        return httpx2.Response(200, json={"items": items, "count": 1})
 
     client = _wire_client(handler)
     listed = _run(client, mode, "list", group="g")

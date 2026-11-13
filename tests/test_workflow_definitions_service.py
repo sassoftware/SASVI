@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, WorkflowDefinitionUpdate, WorkflowVariableDefinition
@@ -398,9 +398,9 @@ def test_update_rejects_conflicting_or_empty_inputs_and_maps_errors() -> None:
 def test_update_sends_if_unmodified_since_header_on_the_wire() -> None:
     seen: dict[str, Any] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": "wf-1",
@@ -414,11 +414,11 @@ def test_update_sends_if_unmodified_since_header_on_the_wire() -> None:
         seen["path"] = request.url.path
         seen["header"] = request.headers.get("If-Unmodified-Since")
         seen["body"] = request.content
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"id": "wf-1", "name": "investigation_workflow", "label": "Renamed"}
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -584,8 +584,8 @@ def test_definitions_are_mounted_on_runtime_and_admin_services() -> None:
 
     config = SVIConfig(
         base_url="https://viya.example.test",
-        sync_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(200))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(200))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(200))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(200))},
     )
     with SVIClient(config=config, auth=StaticTokenProvider("token")) as client:
         assert isinstance(client.workflows.definitions, WorkflowDefinitionsService)

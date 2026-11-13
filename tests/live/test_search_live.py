@@ -401,7 +401,8 @@ def test_live_search_dsl_text_filters_and_visualizations(
     assert summary_viz.to_dict()["name"] == "summary"
     assert summary_viz.raw_dict()["type"] == "summary"
     multi = (
-        live_client.search.from_request({
+        live_client.search
+        .from_request({
             "version": 3,
             "types": [search_document.document_type],
         })
@@ -425,7 +426,8 @@ def test_live_search_builder_snapshots_and_related_paths(
     secondary_search_document,
 ) -> None:
     spec = (
-        live_client.search.types(search_document.document_type)
+        live_client.search
+        .types(search_document.document_type)
         .query(
             Q.ids((
                 search_document.document_type,
@@ -444,7 +446,8 @@ def test_live_search_builder_snapshots_and_related_paths(
     # Search.pattern() requires a fresh root: per-node query/filter go on the
     # pattern's start()/to() scopes (chaining onto `spec` raises SearchScopeError).
     pattern = (
-        live_client.search.pattern()
+        live_client.search
+        .pattern()
         .start(search_document.document_type)
         .query(
             Q.ids((
@@ -627,7 +630,8 @@ def test_live_search_sort_is_accepted_through_every_scope_and_input(
 
     # The preview is the request that was just accepted, not a subset of it.
     previewed = (
-        live_client.search.types(entity_type_name)
+        live_client.search
+        .types(entity_type_name)
         .sort(spellings["string"])
         .preview()
         .body_model.to_dict()
@@ -655,7 +659,8 @@ def test_live_search_network_terminals(search_document, live_client) -> None:
     # Scope the edge walk to the fixture document: `*` over a populated type timed
     # out on a data-heavy tenant (live, 2026-09-13).
     edges = (
-        live_client.search.types(search_document.document_type)
+        live_client.search
+        .types(search_document.document_type)
         .query(Q.text(search_document.document_id))
         .edges(limit=5)
     )

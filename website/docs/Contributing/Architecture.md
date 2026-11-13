@@ -187,7 +187,7 @@ All providers implement the same sync and async token protocol consumed by
 
 ## Retry model
 
-Custom subclasses of `httpx.Client` and `httpx.AsyncClient` in `src/sasvi/_runtime.py`
+Custom subclasses of `httpx2.Client` and `httpx2.AsyncClient` in `src/sasvi/_runtime.py`
 implement the retries.
 
 The retry policy is intentionally narrow by default:

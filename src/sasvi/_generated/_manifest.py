@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 GENERATOR_NAME = "openapi-python-client"
-GENERATOR_VERSION = "0.29.1"
+GENERATOR_VERSION = "0.30.0"
 
 SPEC_MANIFEST: dict[str, dict[str, str]] = {
     "alerts": {

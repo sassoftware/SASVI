@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -51,26 +51,26 @@ class _Tenant:
         self.requests: list[str] = []
         self.threads: list[int] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         self.threads.append(threading.get_ident())
         path = request.url.path
         if path == "/svi-datahub/documents/person/p1":
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"id": "p1", "objectTypeName": "person", "fieldValues": {}}
             )
         self.requests.append(f"{request.method} {path}")
         if path == "/svi-datahub/admin/storedObjects":
             if self.entity_type_status != 200:
-                return httpx.Response(self.entity_type_status, json={"message": "no such type"})
-            return httpx.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
+                return httpx2.Response(self.entity_type_status, json={"message": "no such type"})
+            return httpx2.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
         if path == "/svi-sand/admin/config/types/person":
             if self.search_type_status != 200:
-                return httpx.Response(self.search_type_status, json={"message": "no search type"})
-            return httpx.Response(200, json=_SEARCH_TYPE, headers={"ETag": '"1"'})
-        return httpx.Response(404, json={"message": f"unrouted {path}"})
+                return httpx2.Response(self.search_type_status, json={"message": "no search type"})
+            return httpx2.Response(200, json=_SEARCH_TYPE, headers={"ETag": '"1"'})
+        return httpx2.Response(404, json={"message": f"unrouted {path}"})
 
     def client(self) -> SVIClient:
-        transport = httpx.MockTransport(self.handler)
+        transport = httpx2.MockTransport(self.handler)
         config = SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,

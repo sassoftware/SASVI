@@ -23,7 +23,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -50,12 +50,12 @@ _DEFAULT_QUERY = {
 }
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -67,8 +67,8 @@ def _run(client: sasvi.SVIClient, service: str, mode: str, method: str, **kwargs
     return asyncio.run(getattr(target, f"{method}_async")(**kwargs))
 
 
-def _error(status: int) -> httpx.Response:
-    return httpx.Response(
+def _error(status: int) -> httpx2.Response:
+    return httpx2.Response(
         status, json={"httpStatusCode": status, "message": f"status {status}", "errorCode": 1}
     )
 
@@ -79,11 +79,11 @@ def test_an_unwindowed_list_still_sends_the_facade_defaults(
     service: str, id_kw: str, suffix: str, mode: str
 ) -> None:
     """Passing `UNSET` through would have dropped `start`, `limit` and `sortBy`."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [], "count": 0})
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
     with _client(handler) as client:
         assert _run(client, service, mode, "list") == []
@@ -97,11 +97,11 @@ def test_an_unwindowed_list_still_sends_the_facade_defaults(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_caller_window_and_header_reach_the_wire(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [], "count": 0})
+        return httpx2.Response(200, json={"items": [], "count": 0})
 
     with _client(handler) as client:
         _run(
@@ -157,7 +157,7 @@ def test_an_undocumented_status_stays_in_the_admin_family(
 ) -> None:
     """The family follows the manager, so `_api` must stay the scoped proxy."""
     with (
-        _client(lambda request: httpx.Response(418, text="teapot")) as client,
+        _client(lambda request: httpx2.Response(418, text="teapot")) as client,
         pytest.raises(AdminOperationError),
     ):
         _run(client, service, mode, "get", **{id_kw: "x"})
@@ -168,10 +168,12 @@ def test_an_undocumented_status_stays_in_the_admin_family(
 # facade, and each test below pins that the request did not change.
 
 
-def _capture(seen: list[httpx.Request], payload: Any) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _capture(
+    seen: list[httpx2.Request], payload: Any
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=payload, headers={"ETag": '"etag-2"'})
+        return httpx2.Response(200, json=payload, headers={"ETag": '"etag-2"'})
 
     return handler
 
@@ -181,8 +183,8 @@ def _capture(seen: list[httpx.Request], payload: Any) -> Callable[[httpx.Request
 def test_include_internal_reaches_the_wire_as_before(
     include_internal: bool, wire: str, mode: str
 ) -> None:
-    """The facade types it `str`; httpx sent the old `bool` as `true` or `false`."""
-    seen: list[httpx.Request] = []
+    """The facade types it `str`; httpx2 sent the old `bool` as `true` or `false`."""
+    seen: list[httpx2.Request] = []
     with _client(_capture(seen, [])) as client:
         _run(client, "data_stores", mode, "list", include_internal=include_internal)
 
@@ -194,7 +196,7 @@ def test_include_internal_reaches_the_wire_as_before(
 @pytest.mark.parametrize("mode", MODES)
 def test_a_data_store_id_reaches_the_path_unchanged(mode: str) -> None:
     """The facade types the id `int` and formats it with `str()`; it is not parsed."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_capture(seen, [])) as client:
         _run(client, "data_stores", mode, "table_names", data_store_id="ds-7")
 
@@ -205,7 +207,7 @@ def test_a_data_store_id_reaches_the_path_unchanged(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_alert_id_multiple_is_still_one_query_value(mode: str) -> None:
     """The facade types it `list[str]`; one string becomes a one-item list."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_capture(seen, {})) as client:
         _run(
             client,
@@ -224,7 +226,7 @@ def test_alert_id_multiple_is_still_one_query_value(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_a_search_type_etag_reaches_if_match_unchanged(mode: str) -> None:
     """SAND's spec types `If-Match` as `int`; a quoted ETag must pass through."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_capture(seen, {"name": "account"})) as client:
         _run(
             client,
@@ -244,7 +246,7 @@ def test_a_search_type_etag_reaches_if_match_unchanged(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 def test_an_unlisted_accept_item_reaches_the_header(mode: str) -> None:
     """The facade types `accept_item` as an enum; any media type still passes."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_capture(seen, {"items": [], "count": 0})) as client:
         _run(client, "triage_definitions", mode, "list", accept_item="application/x-custom")
 

@@ -427,10 +427,13 @@ def test_live_workflow_process_can_be_started_and_task_progressed(
         # (procurement tenant: investigation_workflow) immediately opens the
         # next one, so "no tasks left" is not the contract; "not this task" is.
         eventually(
-            lambda: task.id
-            not in {
-                current.id for current in process.current_tasks(include_only_workable_tasks=False)
-            },
+            lambda: (
+                task.id
+                not in {
+                    current.id
+                    for current in process.current_tasks(include_only_workable_tasks=False)
+                }
+            ),
             timeout_seconds=30.0,
             interval_seconds=1.0,
         )

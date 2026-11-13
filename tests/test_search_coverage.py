@@ -834,7 +834,8 @@ def test_pattern_find_paths_async_and_count_async() -> None:
     search, api = _make_search()
 
     one_hop = asyncio.run(
-        search.pattern()
+        search
+        .pattern()
         .start("alerts")
         .filter(F.term("status", "OPEN"))
         .to("Person")

@@ -58,7 +58,7 @@ wrong route cannot pass quietly.
 
 <!-- executed: mock-transport -->
 ```python
-import httpx
+import httpx2
 import pytest
 import sasvi
 
@@ -74,14 +74,14 @@ ROUTES = {
 }
 
 
-def handler(request: httpx.Request) -> httpx.Response:
+def handler(request: httpx2.Request) -> httpx2.Response:
     if request.method == "GET" and request.url.path in ROUTES:
-        return httpx.Response(200, json=ROUTES[request.url.path])
-    return httpx.Response(500, json={"message": f"unmocked {request.method} {request.url.path}"})
+        return httpx2.Response(200, json=ROUTES[request.url.path])
+    return httpx2.Response(500, json={"message": f"unmocked {request.method} {request.url.path}"})
 
 
 def make_client() -> sasvi.SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return sasvi.SVIClient(
         base_url="https://viya.example.test",
         auth=sasvi.StaticTokenProvider("test-token"),
@@ -130,7 +130,7 @@ def test_disposition_prompt_propagates(stub_client):
 
 ## Test async
 
-`httpx.MockTransport` serves async requests too. With `make_client` from above:
+`httpx2.MockTransport` serves async requests too. With `make_client` from above:
 
 <!-- executed: mock-transport -->
 ```python
@@ -153,7 +153,7 @@ async def test_async_flow():
         await client.close_async()  # closes the sync and the async transports
 ```
 
-The `anyio` marker comes from AnyIO's pytest plugin, which is installed with httpx, so
+The `anyio` marker comes from AnyIO's pytest plugin, which is installed with httpx2, so
 this needs no extra package. With `pytest-asyncio`, use `@pytest.mark.asyncio` instead
 and drop the `anyio_backend` fixture.
 

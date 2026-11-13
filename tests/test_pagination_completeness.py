@@ -15,7 +15,7 @@ import asyncio
 import copy
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._generated.datahub.models.document_id_request import DocumentIdRequest
@@ -44,12 +44,12 @@ class _ManyChildren(FakeDataHub):
             for index in range(41)
         ]
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET" and request.url.path == f"{PARENT_PATH}/child":
             start = int(request.url.params.get("start", 0))
             limit = min(int(request.url.params.get("limit", 40)), 40)
             children = self.children
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "items": copy.deepcopy(children[start : start + limit]),

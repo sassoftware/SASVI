@@ -73,7 +73,7 @@ clients, and the stable handwritten convenience layer.
   extend it.
 - `max_response_bytes` - Largest response body the SDK reads, 1 GiB by default;
   ``None`` removes the cap. A larger body raises ``ResponseTooLargeError``.
-- `limits` - ``httpx.Limits`` for the whole client. Every service shares one
+- `limits` - ``httpx2.Limits`` for the whole client. Every service shares one
   sync and one async connection pool, and each pool is held to this.
   See ``SVIConfig.limits`` for when it applies per HTTPX client instead.
 - `user_agent` - ``User-Agent`` header value; the default names the SDK, Python
@@ -151,7 +151,7 @@ See `verify_connection` for behavior; this variant uses async I/O.
 def environment_host() -> str | None
 ```
 
-Return the hostname portion of the configured Viya base URL.
+The hostname portion of the configured Viya base URL.
 
 This is primarily useful when auth flows need to explain which Viya host
 the client will talk to without repeating the full service path.
@@ -199,7 +199,7 @@ default trust store for this client only.
   variables for the same setting. A token provider built from the
   credential variables runs its SAS Logon calls with the ``timeout`` and
   ``verify_ssl`` the client ends up with (the override, else the variable,
-  else the config); a per-phase ``httpx.Timeout`` leaves the provider&#x27;s
+  else the config); a per-phase ``httpx2.Timeout`` leaves the provider&#x27;s
   own timeout in place.
   
 
@@ -764,7 +764,7 @@ record.
 
 **Arguments**:
 
-- `value` - The URL, as a string, an ``httpx.URL`` or anything whose
+- `value` - The URL, as a string, an ``httpx2.URL`` or anything whose
   ``str()`` is a URL. A value without a scheme and host is treated
   as a path and returned without its query and fragment.
 - `include_query` - Keep the query string, with the values of
@@ -812,15 +812,15 @@ def safe_httpx_args(
 ) -> dict[str, object]
 ```
 
-Return httpx client kwargs with every credential-bearing value redacted.
+Return httpx2 client kwargs with every credential-bearing value redacted.
 
 Headers are redacted by name. Cookies and an ``auth`` value are replaced
 whole, and a proxy URL loses its userinfo.
 
 **Arguments**:
 
-- `args` - Keyword arguments meant for an ``httpx.Client`` or
-  ``httpx.AsyncClient``.
+- `args` - Keyword arguments meant for an ``httpx2.Client`` or
+  ``httpx2.AsyncClient``.
 - `redacted_headers` - Lower-case header names whose values are hidden.
   
 
@@ -886,7 +886,7 @@ Render a request body from HTTPX request kwargs when safe and available.
 ### render\_response\_body
 
 ```python
-def render_response_body(response: httpx.Response,
+def render_response_body(response: httpx2.Response,
                          *,
                          limit: int,
                          service_name: str | None = None,
@@ -947,7 +947,7 @@ Log an HTTP request summary and optional safe request details.
 ```python
 def log_http_response(logger: logging.Logger, config: HTTPLoggingConfig, *,
                       service_name: str | None, method: str, url: object,
-                      attempt: int, response: httpx.Response,
+                      attempt: int, response: httpx2.Response,
                       duration_ms: float, outcome: str) -> None
 ```
 
@@ -1023,7 +1023,7 @@ any handwritten method anywhere in the SDK is a 5-line wrapper around
 
 The factory works for any generated endpoint because every generated
 endpoint file exposes a stable ``_get_kwargs(client=..., body=..., **kw)``
-function. That&#x27;s the canonical &quot;what would httpx send?&quot; contract from
+function. That&#x27;s the canonical &quot;what would httpx2 send?&quot; contract from
 the openapi-python-client generator.
 
 ### OpModule Objects
@@ -1036,7 +1036,7 @@ Structural contract of a generated openapi-python-client endpoint module.
 
 Every endpoint module produced by the openapi-python-client generator
 exposes a module-level ``_get_kwargs(...)`` function that returns the
-httpx request kwargs (``method``, ``url``, ``params``, ``headers``,
+httpx2 request kwargs (``method``, ``url``, ``params``, ``headers``,
 ``json``) the endpoint would fire, plus the module ``__name__`` used
 for diagnostics. `build_preview` uses nothing else the module
 exposes, and nothing domain-specific, so any generated endpoint module
@@ -1051,7 +1051,7 @@ concrete module through the ``sasvi.api`` accessor
 **Attributes**:
 
 - `__name__` - Fully-qualified module name, used only for error text.
-- `_get_kwargs` - Returns the httpx request kwargs the endpoint would
+- `_get_kwargs` - Returns the httpx2 request kwargs the endpoint would
   send for the given call arguments.
 
 ### RequestPreview Objects
@@ -1160,13 +1160,13 @@ def to_httpx(*,
              include_imports: bool = True) -> str
 ```
 
-Render the request as runnable Python httpx code.
+Render the request as runnable Python httpx2 code.
 
 **Arguments**:
 
 - `async_` - When ``True``, emit an ``async def`` wrapper using
-  ``httpx.AsyncClient``. When ``False`` (default), emit a
-  sync ``httpx.<method>(...)`` call.
+  ``httpx2.AsyncClient``. When ``False`` (default), emit a
+  sync ``httpx2.<method>(...)`` call.
 - `token` - An explicit bearer token literal. When supplied, the
   ``Authorization`` header substitutes this exact value
   (Python-escaped). When omitted, the output reads the
@@ -1179,13 +1179,13 @@ Render the request as runnable Python httpx code.
   statements and ``response.raise_for_status()`` /
   ``response.json()`` boilerplate so the snippet is
   paste-and-run. ``False`` returns only the inline
-  ``httpx.<method>(...)`` call for use inside an existing
+  ``httpx2.<method>(...)`` call for use inside an existing
   script.
   
 
 **Returns**:
 
-  A runnable Python httpx snippet string. The renderer writes the
+  A runnable Python httpx2 snippet string. The renderer writes the
   JSON body and the header dicts as Python literals, so no shell
   quoting is involved.
 

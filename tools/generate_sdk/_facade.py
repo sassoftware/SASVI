@@ -21,7 +21,8 @@ def iter_operation_modules(generated_output_path: Path) -> Iterable[str]:
         if file_path.name == "__init__.py":
             continue
         yield (
-            file_path.relative_to(generated_output_path)
+            file_path
+            .relative_to(generated_output_path)
             .with_suffix("")
             .as_posix()
             .replace("/", ".")

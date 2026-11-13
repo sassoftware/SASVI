@@ -15,7 +15,7 @@ import asyncio
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -40,25 +40,25 @@ class _Tenant:
         self.puts: list[dict[str, Any]] = []
         self.reject_next_put = False
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET" and request.url.path.endswith("/referenceLists"):
             summary = {key: self.state[key] for key in ("id", "name", "label", "archived")}
-            return httpx.Response(200, json={"items": [summary], "count": 1, "start": 0})
+            return httpx2.Response(200, json={"items": [summary], "count": 1, "start": 0})
         if request.method == "GET":
-            return httpx.Response(200, json=self.state, headers={"ETag": '"v1"'})
+            return httpx2.Response(200, json=self.state, headers={"ETag": '"v1"'})
         if request.method == "PUT":
             body = json.loads(request.content)
             self.puts.append(body)
             if self.reject_next_put:
                 self.reject_next_put = False
-                return httpx.Response(400, json={"message": "label rejected"})
+                return httpx2.Response(400, json={"message": "label rejected"})
             self.state = body
-            return httpx.Response(200, json=body, headers={"ETag": '"v2"'})
-        return httpx.Response(404)
+            return httpx2.Response(200, json=body, headers={"ETag": '"v2"'})
+        return httpx2.Response(404)
 
 
 def _client(tenant: _Tenant) -> sasvi.SVIClient:
-    transport = httpx.MockTransport(tenant)
+    transport = httpx2.MockTransport(tenant)
     return sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",

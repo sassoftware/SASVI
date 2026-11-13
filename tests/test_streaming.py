@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._runtime import RetryingAsyncClient, RetryingClient, _call_timeout
@@ -24,7 +24,7 @@ _POLICY: dict[str, Any] = {
 
 
 def _clients(handler: Any, *, max_bytes: int | None = None) -> tuple[Any, Any]:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     kwargs = {"transport": transport, "base_url": "https://t.example", **_POLICY}
     return (
         RetryingClient(max_response_bytes=max_bytes, **kwargs),
@@ -58,11 +58,11 @@ def _read(mode: str, sync_client: Any, async_client: Any, **kwargs: Any) -> byte
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_call_timeout_reaches_a_stream(mode: str) -> None:
     """``stream`` ignored ``_call_timeout`` and ran under the client default."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, content=b"ok")
+        return httpx2.Response(200, content=b"ok")
 
     sync_client, async_client = _clients(handler)
     with _call_timeout(12.5):
@@ -73,7 +73,7 @@ def test_call_timeout_reaches_a_stream(mode: str) -> None:
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_failed_status_raises_the_callers_error_with_a_capped_body(mode: str) -> None:
     body = b"x" * (ERROR_BODY_BYTES * 3)
-    sync_client, async_client = _clients(lambda request: httpx.Response(500, content=body))
+    sync_client, async_client = _clients(lambda request: httpx2.Response(500, content=body))
 
     with pytest.raises(AdminOperationError, match=f"failed 500 {ERROR_BODY_BYTES}$"):
         _read(mode, sync_client, async_client)
@@ -81,7 +81,7 @@ def test_a_failed_status_raises_the_callers_error_with_a_capped_body(mode: str) 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_the_cap_stops_an_undeclared_body(mode: str) -> None:
-    class _Chunks(httpx.SyncByteStream, httpx.AsyncByteStream):
+    class _Chunks(httpx2.SyncByteStream, httpx2.AsyncByteStream):
         def __iter__(self) -> Iterator[bytes]:
             yield from [b"abcd"] * 4
 
@@ -89,15 +89,15 @@ def test_the_cap_stops_an_undeclared_body(mode: str) -> None:
             for chunk in [b"abcd"] * 4:
                 yield chunk
 
-    sync_client, async_client = _clients(lambda request: httpx.Response(200, stream=_Chunks()))
+    sync_client, async_client = _clients(lambda request: httpx2.Response(200, stream=_Chunks()))
     with pytest.raises(ResponseTooLargeError):
         _read(mode, sync_client, async_client, max_bytes=10)
 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_transport_failure_on_open_is_the_sdks_error(mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("refused", request=request)
 
     sync_client, async_client = _clients(handler)
     with pytest.raises(NetworkError):
@@ -106,15 +106,15 @@ def test_a_transport_failure_on_open_is_the_sdks_error(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_transport_failure_mid_read_is_the_sdks_error(mode: str) -> None:
-    class _Broken(httpx.SyncByteStream, httpx.AsyncByteStream):
+    class _Broken(httpx2.SyncByteStream, httpx2.AsyncByteStream):
         def __iter__(self) -> Iterator[bytes]:
             yield b"abcd"
-            raise httpx.ReadError("reset")
+            raise httpx2.ReadError("reset")
 
         async def __aiter__(self) -> AsyncIterator[bytes]:
             yield b"abcd"
-            raise httpx.ReadError("reset")
+            raise httpx2.ReadError("reset")
 
-    sync_client, async_client = _clients(lambda request: httpx.Response(200, stream=_Broken()))
+    sync_client, async_client = _clients(lambda request: httpx2.Response(200, stream=_Broken()))
     with pytest.raises(NetworkError):
         _read(mode, sync_client, async_client)

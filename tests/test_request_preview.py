@@ -360,7 +360,8 @@ def test_explain_match_preview_matches_generated_get_kwargs() -> None:
 def test_pattern_dry_run_returns_request_preview() -> None:
     search = _build_search()
     pattern = (
-        search.pattern()
+        search
+        .pattern()
         .start("alerts")
         .filter(F.term("status", "OPEN", object_type="alerts"))
         .to("Person")
@@ -376,7 +377,7 @@ def test_pattern_dry_run_returns_request_preview() -> None:
 
 
 # ---------------------------------------------------------------------------
-# httpx renderer
+# httpx2 renderer
 # ---------------------------------------------------------------------------
 
 
@@ -396,8 +397,8 @@ def test_to_httpx_sync_default_form_is_runnable() -> None:
     snippet = _httpx_preview().to_httpx()
     # Imports + boilerplate.
     assert "import os" in snippet
-    assert "import httpx" in snippet
-    assert "response = httpx.post(" in snippet
+    assert "import httpx2" in snippet
+    assert "response = httpx2.post(" in snippet
     assert "response.raise_for_status()" in snippet
     assert "data = response.json()" in snippet
     # URL is the resolved full URL with query string.
@@ -416,7 +417,7 @@ def test_to_httpx_sync_default_form_is_runnable() -> None:
 def test_to_httpx_async_form_uses_asyncclient() -> None:
     snippet = _httpx_preview().to_httpx(async_=True)
     assert "async def fetch():" in snippet
-    assert "async with httpx.AsyncClient() as client:" in snippet
+    assert "async with httpx2.AsyncClient() as client:" in snippet
     assert "response = await client.post(" in snippet
     assert "return response.json()" in snippet
     compile(snippet, "<async-httpx>", "exec")
@@ -438,12 +439,12 @@ def test_to_httpx_custom_env_var() -> None:
 
 def test_to_httpx_include_imports_false_omits_boilerplate() -> None:
     snippet = _httpx_preview().to_httpx(include_imports=False)
-    assert "import httpx" not in snippet
+    assert "import httpx2" not in snippet
     assert "import os" not in snippet
     assert "response.raise_for_status()" not in snippet
     assert "data = response.json()" not in snippet
     # The inline call is still present.
-    assert "response = httpx.post(" in snippet
+    assert "response = httpx2.post(" in snippet
 
 
 def test_to_httpx_omits_json_kwarg_for_bodyless_request() -> None:
@@ -459,7 +460,7 @@ def test_to_httpx_omits_json_kwarg_for_bodyless_request() -> None:
     snippet = bodyless.to_httpx()
     assert "json=" not in snippet
     assert "params=" not in snippet
-    assert "response = httpx.get(" in snippet
+    assert "response = httpx2.get(" in snippet
     compile(snippet, "<bodyless>", "exec")
 
 

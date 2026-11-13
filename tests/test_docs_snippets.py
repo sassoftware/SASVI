@@ -137,7 +137,7 @@ def test_documented_imports_resolve(fence: Fence) -> None:
 # Third-party modules a documented snippet may import: the SDK's own
 # dependencies, plus the tools the testing and MCP guides are about.
 _DOCUMENTED_THIRD_PARTY = frozenset({
-    "httpx",
+    "httpx2",
     "pydantic",
     "attrs",
     "typer",

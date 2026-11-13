@@ -81,7 +81,7 @@ class Shape(RawBackedHandle):
 
     @property
     def geometry(self) -> JsonObject | None:
-        """Return the GeoJSON geometry as a plain dict, or ``None`` when unset."""
+        """The GeoJSON geometry as a plain dict, or ``None`` when unset."""
         shape = raw_get(self.raw, "shape")
         if shape is None:
             return None

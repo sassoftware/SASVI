@@ -31,6 +31,7 @@ Both calls are quick, and the comment carries the reason for the queue change.
 import asyncio
 import sasvi
 
+
 async def route(alert_id: str, queue_id: str, comment: str) -> None:
     async with sasvi.SVIClient.from_env() as client:
         alert = await client.alerts.get_async(alert_id=alert_id)
@@ -38,6 +39,7 @@ async def route(alert_id: str, queue_id: str, comment: str) -> None:
             return
         await alert.update_fields_async(queue_id=queue_id)
         await alert.comments.create_async(text=comment, category="TRIAGE")
+
 
 asyncio.run(route("<alert-id>", "<queue-id>", "Routed."))
 ```

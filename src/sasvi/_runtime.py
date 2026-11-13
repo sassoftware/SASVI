@@ -21,7 +21,15 @@ import time
 import urllib.request
 import weakref
 import zlib
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from collections.abc import (
+    AsyncGenerator,
+    AsyncIterator,
+    Callable,
+    Generator,
+    Iterable,
+    Iterator,
+    Mapping,
+)
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -29,7 +37,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Protocol, TypeVar, cast
 
-import httpx
+import httpx2
 
 from ._logging import (
     DEFAULT_REDACTED_HEADERS,
@@ -69,7 +77,7 @@ def _jittered(delay: float) -> float:
     return delay * random.uniform(0.5, 1.5)
 
 
-def _retry_after_seconds(response: httpx.Response) -> float | None:
+def _retry_after_seconds(response: httpx2.Response) -> float | None:
     """Parse a Retry-After header as delta-seconds or HTTP-date.
 
     Returns ``None`` when the header is absent or unparseable. Values are
@@ -96,7 +104,7 @@ def _retry_after_seconds(response: httpx.Response) -> float | None:
     return min(seconds, _RETRY_AFTER_CAP_SECONDS)
 
 
-def _declared_size_violation(response: httpx.Response, max_bytes: int | None) -> int | None:
+def _declared_size_violation(response: httpx2.Response, max_bytes: int | None) -> int | None:
     """Return the declared Content-Length when it exceeds the cap.
 
     This is the fast reject for a response that declares its oversize
@@ -120,9 +128,9 @@ def _declared_size_violation(response: httpx.Response, max_bytes: int | None) ->
 def _has_tls_cause(exc: BaseException) -> bool:
     """True when a TLS failure is anywhere in the exception chain.
 
-    httpx wraps the underlying failure so the ``ssl.SSLError`` is rarely the
-    direct ``__cause__``. In httpx 0.28 a verification failure surfaces as
-    ``httpx.ConnectError -> httpcore.ConnectError -> ssl.SSLError`` where the
+    httpx2 wraps the underlying failure so the ``ssl.SSLError`` is rarely the
+    direct ``__cause__``. In httpx2 0.28 a verification failure surfaces as
+    ``httpx2.ConnectError -> httpcore2.ConnectError -> ssl.SSLError`` where the
     final link is attached via ``__context__`` (implicit chaining), not
     ``__cause__``. Inspecting a single ``__cause__`` level therefore misses the
     real TLS signal.
@@ -143,13 +151,13 @@ def _transport_failure(
     exc: Exception,
     *,
     method: str,
-    url: str | httpx.URL,
+    url: str | httpx2.URL,
     attempts: int,
 ) -> SVIError:
     """Map an HTTPX request failure onto the typed SDK hierarchy.
 
     Callers that catch ``SVIError`` must see transport failures too; leaking
-    ``httpx`` types made a dead tenant look different from every other SDK
+    ``httpx2`` types made a dead tenant look different from every other SDK
     failure. The original exception is kept as ``__cause__`` by the caller.
 
     Args:
@@ -168,21 +176,21 @@ def _transport_failure(
 
     if _has_tls_cause(exc):
         return TLSError(f"TLS failure during {name} {target}. {detail}", **shared)
-    if isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout | httpx.ProxyError):
+    if isinstance(exc, httpx2.ConnectError | httpx2.ConnectTimeout | httpx2.ProxyError):
         return ServiceUnreachableError(
             f"Could not reach {name} {target} after {attempts} attempt(s). {detail}",
             **shared,
         )
-    if isinstance(exc, httpx.PoolTimeout):
+    if isinstance(exc, httpx2.PoolTimeout):
         # The request never left the client, so resending it is safe.
         return NetworkError(
             f"No connection was free for {name} {target} after {attempts} attempt(s). {detail}",
             outcome_unknown=False,
             **shared,
         )
-    if isinstance(exc, httpx.UnsupportedProtocol | httpx.LocalProtocolError | httpx.InvalidURL):
+    if isinstance(exc, httpx2.UnsupportedProtocol | httpx2.LocalProtocolError | httpx2.InvalidURL):
         return ValidationError(f"{name} {target} is not a request the client can send. {detail}")
-    if isinstance(exc, httpx.DecodingError | httpx.TooManyRedirects):
+    if isinstance(exc, httpx2.DecodingError | httpx2.TooManyRedirects):
         return MalformedResponseError(
             f"{name} {target} returned a response the client could not read. {detail}"
         )
@@ -200,7 +208,7 @@ def _nested_token_failure(
     exc: NetworkError,
     *,
     method: str,
-    url: str | httpx.URL,
+    url: str | httpx2.URL,
     attempts: int,
 ) -> NetworkError:
     """Restate a token-acquisition failure against the calling request.
@@ -248,7 +256,7 @@ def _after_uncertain_attempt(error: NetworkError) -> NetworkError:
     )
 
 
-def _close_quietly(response: httpx.Response) -> None:
+def _close_quietly(response: httpx2.Response) -> None:
     """Close a response whose outcome is already decided, logging a failure.
 
     Args:
@@ -263,7 +271,7 @@ def _close_quietly(response: httpx.Response) -> None:
         logger.warning("Closing the response from %s failed: %s", safe_url(response.url), exc)
 
 
-async def _aclose_quietly(response: httpx.Response) -> None:
+async def _aclose_quietly(response: httpx2.Response) -> None:
     """Async twin of :func:`_close_quietly`.
 
     Args:
@@ -279,7 +287,7 @@ def _deadline_error(
     *,
     deadline_seconds: float | None,
     method: str,
-    url: str | httpx.URL,
+    url: str | httpx2.URL,
     attempts: int,
     outcome_unknown: bool = False,
     status_code: int | None = None,
@@ -358,7 +366,7 @@ class RequestInterceptor(Protocol):
         json: Any,
         base_url: str,
         content: Any = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Answer one request without sending it.
 
         Args:
@@ -385,13 +393,13 @@ _REQUEST_INTERCEPTOR: ContextVar[RequestInterceptor | None] = ContextVar(
 )
 
 
-def _request_content(request: httpx.Request) -> bytes | None:
+def _request_content(request: httpx2.Request) -> bytes | None:
     """Return the body of a built request, or ``None`` when it has none or is a stream."""
     # Only a JSON body was handed to a preview, so a form or raw
     # content= body was dropped. The bytes go across and the capture decides.
     try:
         content = request.content
-    except httpx.RequestNotRead:
+    except httpx2.RequestNotRead:
         return None
     return content or None
 
@@ -421,7 +429,7 @@ _TRANSPORT_HEADERS = frozenset({
 })
 
 
-def _preview_headers(request: httpx.Request) -> dict[str, str]:
+def _preview_headers(request: httpx2.Request) -> dict[str, str]:
     """Return the headers of a built request that a preview reproduces."""
     # The two capture paths disagreed on what "the headers" were.
     return {
@@ -438,7 +446,7 @@ _REFUSED_STATUSES = frozenset({408, 429})
 
 
 @contextmanager
-def no_retry() -> Iterator[None]:
+def no_retry() -> Generator[None, None, None]:
     """Mark every request sent inside the block as guarded.
 
     A guarded request is not resent after a failure that leaves its outcome
@@ -485,7 +493,7 @@ def _is_guarded(method: str, kwargs: Mapping[str, Any]) -> bool:
     if raw_headers is None:
         return False
     try:
-        headers = httpx.Headers(raw_headers)
+        headers = httpx2.Headers(raw_headers)
     except (TypeError, ValueError):
         # HTTPX rejects the same headers when it builds the request.
         return False
@@ -508,7 +516,7 @@ def _resolve_deadline(budget: float | None) -> float | None:
 
 
 @contextmanager
-def _request_budget(seconds: float) -> Iterator[None]:
+def _request_budget(seconds: float) -> Generator[None, None, None]:
     """Bound every SDK request made inside the block by ``seconds``.
 
     A polling loop has one overall budget, and a status request near its
@@ -534,7 +542,7 @@ def _request_budget(seconds: float) -> Iterator[None]:
 
 
 @contextmanager
-def _call_timeout(seconds: float) -> Iterator[None]:
+def _call_timeout(seconds: float) -> Generator[None, None, None]:
     """Give every SDK request made inside the block ``seconds`` as its timeout.
 
     A request that passes its own ``timeout=`` keeps it, and an active deadline
@@ -561,24 +569,24 @@ def _with_call_timeout(kwargs: dict[str, Any]) -> dict[str, Any]:
     return {**kwargs, "timeout": seconds}
 
 
-def _capped_timeout(base: Any, remaining: float) -> httpx.Timeout:
+def _capped_timeout(base: Any, remaining: float) -> httpx2.Timeout:
     """Cap every timeout phase at the budget left for this attempt.
 
     Args:
-        base: The timeout that would otherwise apply: an ``httpx.Timeout``, a
+        base: The timeout that would otherwise apply: an ``httpx2.Timeout``, a
             scalar, or ``None`` for "no limit".
         remaining: Seconds left in the budget.
 
     Returns:
         A timeout whose every phase is at most ``remaining``.
     """
-    if isinstance(base, httpx.Timeout):
+    if isinstance(base, httpx2.Timeout):
         phases = {phase: getattr(base, phase) for phase in _TIMEOUT_PHASES}
-    elif base is None or base is httpx.USE_CLIENT_DEFAULT:
+    elif base is None or base is httpx2.USE_CLIENT_DEFAULT:
         phases = dict.fromkeys(_TIMEOUT_PHASES, None)
     else:
         phases = dict.fromkeys(_TIMEOUT_PHASES, float(cast(float, base)))
-    return httpx.Timeout(**{
+    return httpx2.Timeout(**{
         phase: remaining if value is None else min(float(value), remaining)
         for phase, value in phases.items()
     })
@@ -691,14 +699,14 @@ def _check_call_timeouts(kwargs: Mapping[str, Any]) -> None:
             not positive. Nothing has been sent.
     """
     # The client refuses a None timeout, but a per-call
-    # timeout=httpx.Timeout(None) or extensions={"timeout": {...None...}} reached
+    # timeout=httpx2.Timeout(None) or extensions={"timeout": {...None...}} reached
     # the transport with no timeout at all when no deadline was set, and NaN or
     # infinity reached the socket as a raw ValueError or OverflowError.
     phases: dict[str, Any] = {}
-    requested = kwargs.get("timeout", httpx.USE_CLIENT_DEFAULT)
-    if requested is not httpx.USE_CLIENT_DEFAULT:
+    requested = kwargs.get("timeout", httpx2.USE_CLIENT_DEFAULT)
+    if requested is not httpx2.USE_CLIENT_DEFAULT:
         try:
-            phases.update(httpx.Timeout(requested).as_dict())
+            phases.update(httpx2.Timeout(requested).as_dict())
         except (TypeError, ValueError) as exc:
             raise ValidationError(f"timeout={requested!r} is not a usable timeout.") from exc
     extensions = kwargs.get("extensions")
@@ -753,9 +761,9 @@ def _complete_extension_timeout(
     given = dict(extensions["timeout"])
     if set(given) >= set(_TIMEOUT_PHASES):
         return kwargs
-    requested = kwargs.get("timeout", httpx.USE_CLIENT_DEFAULT)
-    base = client_timeout if requested is httpx.USE_CLIENT_DEFAULT else requested
-    complete = {**httpx.Timeout(base).as_dict(), **given}
+    requested = kwargs.get("timeout", httpx2.USE_CLIENT_DEFAULT)
+    base = client_timeout if requested is httpx2.USE_CLIENT_DEFAULT else requested
+    complete = {**httpx2.Timeout(base).as_dict(), **given}
     return {**kwargs, "extensions": {**dict(extensions), "timeout": complete}}
 
 
@@ -777,12 +785,12 @@ def _attempt_kwargs(
         A copy of ``kwargs`` with the timeouts capped.
     """
     bounded = dict(kwargs)
-    requested = bounded.get("timeout", httpx.USE_CLIENT_DEFAULT)
-    base = client_timeout if requested is httpx.USE_CLIENT_DEFAULT else requested
+    requested = bounded.get("timeout", httpx2.USE_CLIENT_DEFAULT)
+    base = client_timeout if requested is httpx2.USE_CLIENT_DEFAULT else requested
     bounded["timeout"] = _capped_timeout(base, remaining)
     extensions = bounded.get("extensions")
     if isinstance(extensions, Mapping) and "timeout" in extensions:
-        # httpx reads extensions["timeout"] in preference to the argument.
+        # httpx2 reads extensions["timeout"] in preference to the argument.
         existing = extensions["timeout"]
         capped = {
             phase: remaining if value is None else min(float(value), remaining)
@@ -795,7 +803,7 @@ def _attempt_kwargs(
 class GeneratedClientProtocol(Protocol):
     """Structural contract for generated clients that host an HTTPX transport."""
 
-    def set_httpx_client(self, client: httpx.Client) -> None:
+    def set_httpx_client(self, client: httpx2.Client) -> None:
         """Attach the synchronous HTTPX client used by generated operations.
 
         Args:
@@ -803,7 +811,7 @@ class GeneratedClientProtocol(Protocol):
         """
         ...
 
-    def set_async_httpx_client(self, client: httpx.AsyncClient) -> None:
+    def set_async_httpx_client(self, client: httpx2.AsyncClient) -> None:
         """Attach the asynchronous HTTPX client used by generated operations.
 
         Args:
@@ -811,11 +819,11 @@ class GeneratedClientProtocol(Protocol):
         """
         ...
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         """Return the synchronous HTTPX client backing generated operations."""
         ...
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         """Return the asynchronous HTTPX client backing generated operations."""
         ...
 
@@ -886,7 +894,7 @@ class _BoundedDecoder:
         return self._zlib.flush()
 
 
-def _bounded_decoder(response: httpx.Response, budget: _BodyBudget) -> _BoundedDecoder | None:
+def _bounded_decoder(response: httpx2.Response, budget: _BodyBudget) -> _BoundedDecoder | None:
     """Return the decoder the SDK drives itself, or ``None`` to let HTTPX decode.
 
     Args:
@@ -904,7 +912,7 @@ def _bounded_decoder(response: httpx.Response, budget: _BodyBudget) -> _BoundedD
     return _BoundedDecoder(encoding)
 
 
-def _attach_body(response: httpx.Response, body: bytes) -> None:
+def _attach_body(response: httpx2.Response, body: bytes) -> None:
     """Present a streamed response as a fully read one.
 
     HTTPX's own non-streaming ``send`` calls ``Response.read()``, which sets
@@ -916,11 +924,11 @@ def _attach_body(response: httpx.Response, body: bytes) -> None:
         response: The streamed response whose body was read.
         body: The bytes read from it.
     """
-    response._content = body  # noqa: SLF001 - mirrors httpx.Response.read()
+    response._content = body  # noqa: SLF001 - mirrors httpx2.Response.read()
 
 
 def _too_large(
-    *, read: int, max_bytes: int, method: str, url: str | httpx.URL, status_code: int
+    *, read: int, max_bytes: int, method: str, url: str | httpx2.URL, status_code: int
 ) -> ResponseTooLargeError:
     """Build the terminal error for a body that outgrew the configured cap.
 
@@ -942,12 +950,12 @@ def _too_large(
 
 
 def _strip_cross_origin_credentials(
-    headers: httpx.Headers,
+    headers: httpx2.Headers,
     *,
-    original: httpx.URL,
-    target: httpx.URL,
+    original: httpx2.URL,
+    target: httpx2.URL,
     vocabulary: frozenset[str] = DEFAULT_REDACTED_HEADERS,
-) -> httpx.Headers:
+) -> httpx2.Headers:
     """Drop credential headers when a redirect leaves the original origin.
 
     HTTPX strips ``Authorization`` on a cross-origin redirect and lets
@@ -981,7 +989,7 @@ def _strip_cross_origin_credentials(
     return headers
 
 
-def _carries_body(request: httpx.Request) -> bool:
+def _carries_body(request: httpx2.Request) -> bool:
     """Return whether ``request`` will send a body.
 
     Args:
@@ -996,7 +1004,7 @@ def _carries_body(request: httpx.Request) -> bool:
     return "transfer-encoding" in request.headers
 
 
-def _same_request_origin(left: httpx.URL, right: httpx.URL) -> bool:
+def _same_request_origin(left: httpx2.URL, right: httpx2.URL) -> bool:
     """Return whether two URLs share scheme, host, and effective port.
 
     The scheme counts, so a same-host ``http://`` to ``https://`` upgrade
@@ -1065,13 +1073,13 @@ def _decide(
     *,
     policy: _Policy,
     method: str,
-    shown_url: str | httpx.URL,
+    shown_url: str | httpx2.URL,
     attempt: int,
     guarded: bool,
     deadline: float | None,
     now: float,
     exc: Exception | None = None,
-    response: httpx.Response | None = None,
+    response: httpx2.Response | None = None,
     jitter: Callable[[float], float] = _jittered,
     prior_uncertain: bool = False,
     replayable: bool = True,
@@ -1126,7 +1134,7 @@ def _decide(
         # Refuse to silently retry TLS errors. A handshake failure or
         # chain-trust error is the exact signal an SDK must surface to
         # operators; retrying buries it as transport noise and could mask an
-        # active downgrade attempt. httpx wraps the ssl.SSLError deep in the
+        # active downgrade attempt. httpx2 wraps the ssl.SSLError deep in the
         # chain (via __context__, not __cause__), so _has_tls_cause walks the
         # full chain.
         if isinstance(error, TLSError):
@@ -1224,7 +1232,7 @@ class _BodyBudget:
     def __init__(
         self,
         *,
-        request: httpx.Request,
+        request: httpx2.Request,
         max_bytes: int | None,
         deadline: float | None = None,
         deadline_seconds: float | None = None,
@@ -1237,7 +1245,7 @@ class _BodyBudget:
         self._chunks: list[bytes] = []
         self._read = 0
 
-    def declared_violation(self, response: httpx.Response) -> ResponseTooLargeError | None:
+    def declared_violation(self, response: httpx2.Response) -> ResponseTooLargeError | None:
         """Return the error for a response that declares its own oversize.
 
         Args:
@@ -1268,7 +1276,7 @@ class _BodyBudget:
             return 0
         return max(1, self._max_bytes - self._read + 1)
 
-    def add(self, response: httpx.Response, chunk: bytes) -> None:
+    def add(self, response: httpx2.Response, chunk: bytes) -> None:
         """Count one chunk.
 
         Args:
@@ -1313,14 +1321,14 @@ class _BodyBudget:
 _HOP_STATUSES = frozenset({301, 302, 303, 307, 308, 401})
 
 
-def _hop_too_large(request: httpx.Request, max_bytes: int) -> ResponseTooLargeError:
+def _hop_too_large(request: httpx2.Request, max_bytes: int) -> ResponseTooLargeError:
     return ResponseTooLargeError(
         f"An intermediate response for {request.method.upper()} {safe_url(request.url)} "
         f"exceeded max_response_bytes={max_bytes}.",
     )
 
 
-def _hop_decoder(response: httpx.Response) -> Any:
+def _hop_decoder(response: httpx2.Response) -> Any:
     """Return the content decoder HTTPX will apply to ``response``'s body.
 
     The hop cap counted the encoded bytes, so a 16 KB gzip body that
@@ -1329,13 +1337,29 @@ def _hop_decoder(response: httpx.Response) -> Any:
     its choice matches HTTPX's own (gzip, deflate, br, zstd, stacked
     encodings), which keeps the one private call in one place.
     """
-    return httpx.Response(response.status_code, headers=response.headers)._get_content_decoder()
+    return httpx2.Response(response.status_code, headers=response.headers)._get_content_decoder()
 
 
-class _CountedStream(httpx.SyncByteStream):
+def _count_decoded(
+    pieces: Iterable[bytes], read: int, request: httpx2.Request, max_bytes: int
+) -> int:
+    """Add the decoded ``pieces`` to ``read``; raise once the total passes ``max_bytes``.
+
+    httpx2's decoders yield the decompressed bytes in pieces rather than
+    returning one string, so the count stops at the first piece over the cap
+    instead of decoding the whole chunk first.
+    """
+    for piece in pieces:
+        read += len(piece)
+        if read > max_bytes:
+            raise _hop_too_large(request, max_bytes)
+    return read
+
+
+class _CountedStream(httpx2.SyncByteStream):
     """A response body that raises once more than ``max_bytes`` decoded bytes arrive."""
 
-    def __init__(self, inner: Any, request: httpx.Request, max_bytes: int, decoder: Any) -> None:
+    def __init__(self, inner: Any, request: httpx2.Request, max_bytes: int, decoder: Any) -> None:
         self._inner = inner
         self._request = request
         self._max_bytes = max_bytes
@@ -1344,21 +1368,18 @@ class _CountedStream(httpx.SyncByteStream):
     def __iter__(self) -> Iterator[bytes]:
         read = 0
         for chunk in self._inner:
-            read += len(self._decoder.decode(chunk))
-            if read > self._max_bytes:
-                raise _hop_too_large(self._request, self._max_bytes)
+            read = _count_decoded(self._decoder.decode(chunk), read, self._request, self._max_bytes)
             yield chunk
-        if read + len(self._decoder.flush()) > self._max_bytes:
-            raise _hop_too_large(self._request, self._max_bytes)
+        _count_decoded(self._decoder.flush(), read, self._request, self._max_bytes)
 
     def close(self) -> None:
         self._inner.close()
 
 
-class _AsyncCountedStream(httpx.AsyncByteStream):
+class _AsyncCountedStream(httpx2.AsyncByteStream):
     """Async twin of :class:`_CountedStream`."""
 
-    def __init__(self, inner: Any, request: httpx.Request, max_bytes: int, decoder: Any) -> None:
+    def __init__(self, inner: Any, request: httpx2.Request, max_bytes: int, decoder: Any) -> None:
         self._inner = inner
         self._request = request
         self._max_bytes = max_bytes
@@ -1367,25 +1388,22 @@ class _AsyncCountedStream(httpx.AsyncByteStream):
     async def __aiter__(self) -> AsyncIterator[bytes]:
         read = 0
         async for chunk in self._inner:
-            read += len(self._decoder.decode(chunk))
-            if read > self._max_bytes:
-                raise _hop_too_large(self._request, self._max_bytes)
+            read = _count_decoded(self._decoder.decode(chunk), read, self._request, self._max_bytes)
             yield chunk
-        if read + len(self._decoder.flush()) > self._max_bytes:
-            raise _hop_too_large(self._request, self._max_bytes)
+        _count_decoded(self._decoder.flush(), read, self._request, self._max_bytes)
 
     async def aclose(self) -> None:
         await self._inner.aclose()
 
 
-class _HopCap(httpx.BaseTransport):
+class _HopCap(httpx2.BaseTransport):
     """Transport that bounds the bodies of redirect and 401 responses."""
 
-    def __init__(self, inner: httpx.BaseTransport, max_bytes: int) -> None:
+    def __init__(self, inner: httpx2.BaseTransport, max_bytes: int) -> None:
         self._inner = inner
         self._max_bytes = max_bytes
 
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         response = self._inner.handle_request(request)
         if response.status_code in _HOP_STATUSES:
             response.stream = _CountedStream(
@@ -1402,14 +1420,14 @@ class _HopCap(httpx.BaseTransport):
         return getattr(self._inner, name)
 
 
-class _AsyncHopCap(httpx.AsyncBaseTransport):
+class _AsyncHopCap(httpx2.AsyncBaseTransport):
     """Async twin of :class:`_HopCap`."""
 
-    def __init__(self, inner: httpx.AsyncBaseTransport, max_bytes: int) -> None:
+    def __init__(self, inner: httpx2.AsyncBaseTransport, max_bytes: int) -> None:
         self._inner = inner
         self._max_bytes = max_bytes
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         response = await self._inner.handle_async_request(request)
         if response.status_code in _HOP_STATUSES:
             response.stream = _AsyncCountedStream(
@@ -1433,13 +1451,13 @@ class _LoopBinding:
         self.first_loop: weakref.ReferenceType[asyncio.AbstractEventLoop] | None = None
 
 
-class _SharedTransport(httpx.BaseTransport):
+class _SharedTransport(httpx2.BaseTransport):
     """A client's handle on the shared sync pool; closing the client leaves the pool open."""
 
-    def __init__(self, pool: httpx.BaseTransport) -> None:
+    def __init__(self, pool: httpx2.BaseTransport) -> None:
         self._inner = pool
 
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         return self._inner.handle_request(request)
 
     def close(self) -> None:
@@ -1455,14 +1473,14 @@ class _SharedTransport(httpx.BaseTransport):
         return getattr(self._inner, name)
 
 
-class _SharedAsyncTransport(httpx.AsyncBaseTransport):
+class _SharedAsyncTransport(httpx2.AsyncBaseTransport):
     """Async twin of :class:`_SharedTransport`, carrying the pool's loop binding."""
 
-    def __init__(self, pool: httpx.AsyncBaseTransport, loop_binding: _LoopBinding) -> None:
+    def __init__(self, pool: httpx2.AsyncBaseTransport, loop_binding: _LoopBinding) -> None:
         self._inner = pool
         self.loop_binding = loop_binding
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         return await self._inner.handle_async_request(request)
 
     async def aclose(self) -> None:
@@ -1488,8 +1506,8 @@ class SharedConnectionPool:
     def __init__(
         self,
         *,
-        sync_transport: httpx.HTTPTransport | None,
-        async_transport: httpx.AsyncHTTPTransport | None,
+        sync_transport: httpx2.HTTPTransport | None,
+        async_transport: httpx2.AsyncHTTPTransport | None,
     ) -> None:
         """Wrap the two pools; see the class docstring for arguments."""
         self._sync = sync_transport
@@ -1504,12 +1522,12 @@ class SharedConnectionPool:
         self._async_closed = False
 
     @property
-    def sync_transport(self) -> httpx.BaseTransport | None:
+    def sync_transport(self) -> httpx2.BaseTransport | None:
         """The non-closing handle each sync client sends through, or ``None`` when not shared."""
         return self._sync_handle
 
     @property
-    def async_transport(self) -> httpx.AsyncBaseTransport | None:
+    def async_transport(self) -> httpx2.AsyncBaseTransport | None:
         """The non-closing handle each async client sends through, or ``None`` when not shared."""
         return self._async_handle
 
@@ -1596,14 +1614,14 @@ class _RetryingMixin:
         # following. Those bodies were read whole whatever their size. The
         # transport now counts them; the final body keeps its own budget.
         client = cast(Any, self)
-        wrapper = _AsyncHopCap if isinstance(self, httpx.AsyncClient) else _HopCap
+        wrapper = _AsyncHopCap if isinstance(self, httpx2.AsyncClient) else _HopCap
         client._transport = wrapper(client._transport, max_bytes)
         client._mounts = {
             pattern: None if transport is None else wrapper(transport, max_bytes)
             for pattern, transport in client._mounts.items()
         }
 
-    def _body_budget(self, request: httpx.Request, *, stream: bool) -> _BodyBudget | None:
+    def _body_budget(self, request: httpx2.Request, *, stream: bool) -> _BodyBudget | None:
         """Return the read budget for this response, or ``None`` for HTTPX's own read."""
         deadline = _ACTIVE_DEADLINE.get()
         if stream or (self._max_response_bytes is None and deadline is None):
@@ -1615,7 +1633,7 @@ class _RetryingMixin:
             deadline_seconds=self._request_deadline_seconds,
         )
 
-    def _ensure_usable(self, method: str, url: str | httpx.URL) -> None:
+    def _ensure_usable(self, method: str, url: str | httpx2.URL) -> None:
         """Refuse a request this client can no longer send, as an SDK error.
 
         Args:
@@ -1658,8 +1676,8 @@ class _RetryingMixin:
             )
 
     def _intercepted(
-        self, method: str, url: str | httpx.URL, kwargs: Mapping[str, Any]
-    ) -> httpx.Response | None:
+        self, method: str, url: str | httpx2.URL, kwargs: Mapping[str, Any]
+    ) -> httpx2.Response | None:
         """Hand a ``request()`` call to the active interceptor, if there is one.
 
         The request is built the way HTTPX would send it, so the interceptor
@@ -1699,7 +1717,7 @@ class _RetryingMixin:
             content=_request_content(built),
         )
 
-    def _intercepted_send(self, request: httpx.Request) -> httpx.Response | None:
+    def _intercepted_send(self, request: httpx2.Request) -> httpx2.Response | None:
         """Hand a direct ``send()`` or ``stream()`` call to the active interceptor.
 
         Args:
@@ -1722,8 +1740,8 @@ class _RetryingMixin:
         )
 
     def _build_redirect_request(
-        self, request: httpx.Request, response: httpx.Response
-    ) -> httpx.Request:
+        self, request: httpx2.Request, response: httpx2.Response
+    ) -> httpx2.Request:
         """Build the next request of a redirect, refusing a plaintext body resend.
 
         Args:
@@ -1739,7 +1757,7 @@ class _RetryingMixin:
                 Nothing has been sent to that host.
         """
         redirected = cast(
-            httpx.Request, cast(Any, super())._build_redirect_request(request, response)
+            httpx2.Request, cast(Any, super())._build_redirect_request(request, response)
         )
         # Credentials were stripped on this downgrade, but a 307
         # or 308 keeps the method and body, so an opted-in follow_redirects sent
@@ -1758,8 +1776,8 @@ class _RetryingMixin:
         return redirected
 
     def _redirect_headers(
-        self, request: httpx.Request, url: httpx.URL, method: str
-    ) -> httpx.Headers:
+        self, request: httpx2.Request, url: httpx2.URL, method: str
+    ) -> httpx2.Headers:
         """Return redirect headers with cross-origin credentials removed.
 
         Args:
@@ -1770,7 +1788,7 @@ class _RetryingMixin:
         Returns:
             Headers for the redirect request.
         """
-        headers = cast(httpx.Headers, cast(Any, super())._redirect_headers(request, url, method))
+        headers = cast(httpx2.Headers, cast(Any, super())._redirect_headers(request, url, method))
         return _strip_cross_origin_credentials(
             headers,
             original=request.url,
@@ -1779,7 +1797,7 @@ class _RetryingMixin:
             vocabulary=self._http_logging_config.redacted_headers,
         )
 
-    def _display_url(self, url: str | httpx.URL) -> str | httpx.URL:
+    def _display_url(self, url: str | httpx2.URL) -> str | httpx2.URL:
         """Return the absolute request URL when the client can resolve one.
 
         Generated operations pass service-relative paths, which alone do not
@@ -1792,7 +1810,7 @@ class _RetryingMixin:
             The absolute URL, or ``url`` unchanged when it cannot be merged.
         """
         try:
-            return cast(httpx.URL, cast(Any, self)._merge_url(url))
+            return cast(httpx2.URL, cast(Any, self)._merge_url(url))
         except Exception:  # noqa: BLE001 - display only; never mask the failure
             return url
 
@@ -1801,10 +1819,10 @@ class _RetryingMixin:
         request_headers = kwargs.get("headers")
         if isinstance(request_headers, Mapping):
             headers.update({str(key): str(value) for key, value in request_headers.items()})
-        # Authorization is added by httpx auth flow AFTER this
+        # Authorization is added by httpx2 auth flow AFTER this
         # snapshot is taken, so it should never appear here. Pop defensively
         # (case-insensitive) so a future refactor moving logging into an
-        # httpx event hook cannot silently leak the bearer header.
+        # httpx2 event hook cannot silently leak the bearer header.
         for key in [k for k in headers if k.lower() == "authorization"]:
             headers.pop(key, None)
         return headers
@@ -1812,7 +1830,7 @@ class _RetryingMixin:
     def _begin_attempt(
         self,
         method: str,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         kwargs: Mapping[str, Any],
         *,
         attempt: int,
@@ -1879,7 +1897,7 @@ class _RetryingMixin:
     def _interrupted(
         self,
         method: str,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         *,
         attempt: int,
         started: float,
@@ -1946,7 +1964,7 @@ class _RetryingMixin:
     def _settle_attempt(
         self,
         method: str,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         *,
         attempt: int,
         started: float,
@@ -1955,7 +1973,7 @@ class _RetryingMixin:
         prior_uncertain: bool,
         replayable: bool = True,
         exc: Exception | None = None,
-        response: httpx.Response | None = None,
+        response: httpx2.Response | None = None,
     ) -> _Decision:
         """Decide what follows one finished attempt, and log it.
 
@@ -2054,7 +2072,7 @@ class _RetryingMixin:
         return decision
 
 
-class RetryingClient(_RetryingMixin, httpx.Client):
+class RetryingClient(_RetryingMixin, httpx2.Client):
     """HTTPX client with retry handling for retryable SDK requests.
 
     Backoff is exponential with proportional jitter, and a ``Retry-After``
@@ -2068,18 +2086,18 @@ class RetryingClient(_RetryingMixin, httpx.Client):
             sleeps between attempts.
         max_response_bytes: Optional cap on the response body, in bytes. A
             body that passes it raises ResponseTooLargeError.
-        **kwargs: Additional arguments forwarded to ``httpx.Client``.
+        **kwargs: Additional arguments forwarded to ``httpx2.Client``.
     """
 
     # Retries ignored Retry-After. Nothing bounded the size of a response.
 
     def send(
         self,
-        request: httpx.Request,
+        request: httpx2.Request,
         *,
         stream: bool = False,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send a request, bounding the body read when a cap is configured.
 
         With a cap configured the body is read in chunks and counted, so an
@@ -2125,19 +2143,24 @@ class RetryingClient(_RetryingMixin, httpx.Client):
             _close_quietly(response)
             raise declared
         decoder = _bounded_decoder(response, budget)
+        # The body iterator is held until the finally below. A loop over a bare
+        # response.iter_raw() dropped it when the cap raised, and its own finally
+        # closed the response first: a failing close became an "Exception ignored"
+        # warning and _close_quietly found the response already closed.
+        body = response.iter_bytes() if decoder is None else response.iter_raw()
         try:
             if decoder is None:
-                for chunk in response.iter_bytes():
+                for chunk in body:
                     budget.add(response, chunk)
             else:
                 # Decoded in pieces the cap bounds; see _BoundedDecoder.
                 try:
-                    for raw in response.iter_raw():
+                    for raw in body:
                         for piece in decoder.decode(raw, budget.room):
                             budget.add(response, piece)
                     budget.add(response, decoder.flush())
                 except zlib.error as exc:
-                    raise httpx.DecodingError(str(exc), request=request) from exc
+                    raise httpx2.DecodingError(str(exc), request=request) from exc
         finally:
             _close_quietly(response)
         _attach_body(response, budget.body())
@@ -2148,15 +2171,15 @@ class RetryingClient(_RetryingMixin, httpx.Client):
             time.sleep(delay)
 
     def request(
-        self, method: str, url: str | httpx.URL, *args: Any, **kwargs: Any
-    ) -> httpx.Response:
+        self, method: str, url: str | httpx2.URL, *args: Any, **kwargs: Any
+    ) -> httpx2.Response:
         """Send a request with retry/backoff behavior for configured failures.
 
         Args:
             method: HTTP method to send.
             url: Relative or absolute request URL.
-            *args: Positional arguments forwarded to ``httpx.Client.request``.
-            **kwargs: Keyword arguments forwarded to ``httpx.Client.request``.
+            *args: Positional arguments forwarded to ``httpx2.Client.request``.
+            **kwargs: Keyword arguments forwarded to ``httpx2.Client.request``.
 
         Returns:
             The final HTTP response after any retry attempts.
@@ -2192,7 +2215,9 @@ class RetryingClient(_RetryingMixin, httpx.Client):
             _ACTIVE_DEADLINE.reset(token)
 
     @contextmanager
-    def stream(self, method: str, url: str | httpx.URL, **kwargs: Any) -> Iterator[httpx.Response]:
+    def stream(
+        self, method: str, url: str | httpx2.URL, **kwargs: Any
+    ) -> Generator[httpx2.Response, None, None]:
         """Send a request and yield its response with the body unread.
 
         A stream is sent once: the retry loop and the response budget do not
@@ -2201,7 +2226,7 @@ class RetryingClient(_RetryingMixin, httpx.Client):
         Args:
             method: HTTP method to send.
             url: Relative or absolute request URL.
-            **kwargs: Keyword arguments forwarded to ``httpx.Client.stream``.
+            **kwargs: Keyword arguments forwarded to ``httpx2.Client.stream``.
 
         Yields:
             The response, open until the block ends.
@@ -2215,11 +2240,11 @@ class RetryingClient(_RetryingMixin, httpx.Client):
     def _request_within_deadline(
         self,
         method: str,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         *args: Any,
         deadline: float | None,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Run the retry loop for one request under an absolute deadline."""
         # Decided once per request. The headers do not change per attempt.
         state: dict[str, Any] = {
@@ -2240,7 +2265,7 @@ class RetryingClient(_RetryingMixin, httpx.Client):
                 prior_uncertain=state["prior_uncertain"],
             )
             started = time.perf_counter()
-            response: httpx.Response | None = None
+            response: httpx2.Response | None = None
             try:
                 response = super().request(method, url, *args, **attempt_kwargs)
             except (TimeoutError, DeadlineExceededError) as cut_short:
@@ -2252,7 +2277,7 @@ class RetryingClient(_RetryingMixin, httpx.Client):
                 if error is cut_short:
                     raise
                 raise error from cut_short
-            except (httpx.HTTPError, httpx.InvalidURL, NetworkError) as raw_exc:
+            except (httpx2.HTTPError, httpx2.InvalidURL, NetworkError) as raw_exc:
                 decision = self._settle_attempt(
                     method, url, attempt=attempt, started=started, exc=raw_exc, **state
                 )
@@ -2262,7 +2287,7 @@ class RetryingClient(_RetryingMixin, httpx.Client):
                 )
             if isinstance(decision, _Return):
                 # Only a response produces _Return, so one is always present.
-                return cast(httpx.Response, response)
+                return cast(httpx2.Response, response)
             if response is not None:
                 _close_quietly(response)
             if isinstance(decision, _Raise):
@@ -2277,7 +2302,7 @@ class RetryingClient(_RetryingMixin, httpx.Client):
         raise SVIError("retry loop exited unexpectedly")
 
 
-class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
+class RetryingAsyncClient(_RetryingMixin, httpx2.AsyncClient):
     """Async HTTPX client with retry handling for retryable SDK requests.
 
     Backoff is exponential with proportional jitter, and a ``Retry-After``
@@ -2291,7 +2316,7 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
             sleeps between attempts.
         max_response_bytes: Optional cap on the response body, in bytes. A
             body that passes it raises ResponseTooLargeError.
-        **kwargs: Additional arguments forwarded to ``httpx.AsyncClient``.
+        **kwargs: Additional arguments forwarded to ``httpx2.AsyncClient``.
     """
 
     # See RetryingClient.
@@ -2301,11 +2326,11 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
 
     async def send(
         self,
-        request: httpx.Request,
+        request: httpx2.Request,
         *,
         stream: bool = False,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Asynchronously send a request, bounding the body read.
 
         With a cap configured the body is read in chunks and counted, so an
@@ -2351,19 +2376,21 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
             await _aclose_quietly(response)
             raise declared
         decoder = _bounded_decoder(response, budget)
+        # Held until the finally below, as in the sync send.
+        body = response.aiter_bytes() if decoder is None else response.aiter_raw()
         try:
             if decoder is None:
-                async for chunk in response.aiter_bytes():
+                async for chunk in body:
                     budget.add(response, chunk)
             else:
                 # Decoded in pieces the cap bounds; see _BoundedDecoder.
                 try:
-                    async for raw in response.aiter_raw():
+                    async for raw in body:
                         for piece in decoder.decode(raw, budget.room):
                             budget.add(response, piece)
                     budget.add(response, decoder.flush())
                 except zlib.error as exc:
-                    raise httpx.DecodingError(str(exc), request=request) from exc
+                    raise httpx2.DecodingError(str(exc), request=request) from exc
         finally:
             await _aclose_quietly(response)
         _attach_body(response, budget.body())
@@ -2374,16 +2401,16 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
             await asyncio.sleep(delay)
 
     async def request(
-        self, method: str, url: str | httpx.URL, *args: Any, **kwargs: Any
-    ) -> httpx.Response:
+        self, method: str, url: str | httpx2.URL, *args: Any, **kwargs: Any
+    ) -> httpx2.Response:
         """Send a request asynchronously with retry/backoff behavior.
 
         Args:
             method: HTTP method to send.
             url: Relative or absolute request URL.
-            *args: Positional arguments forwarded to ``httpx.AsyncClient.request``.
+            *args: Positional arguments forwarded to ``httpx2.AsyncClient.request``.
             **kwargs: Keyword arguments forwarded to
-                ``httpx.AsyncClient.request``.
+                ``httpx2.AsyncClient.request``.
 
         Returns:
             The final HTTP response after any retry attempts.
@@ -2421,14 +2448,14 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
 
     @asynccontextmanager
     async def stream(
-        self, method: str, url: str | httpx.URL, **kwargs: Any
-    ) -> AsyncIterator[httpx.Response]:
+        self, method: str, url: str | httpx2.URL, **kwargs: Any
+    ) -> AsyncGenerator[httpx2.Response, None]:
         """Send a request asynchronously and yield its response with the body unread.
 
         Args:
             method: HTTP method to send.
             url: Relative or absolute request URL.
-            **kwargs: Keyword arguments forwarded to ``httpx.AsyncClient.stream``.
+            **kwargs: Keyword arguments forwarded to ``httpx2.AsyncClient.stream``.
 
         Yields:
             The response, open until the block ends.
@@ -2440,11 +2467,11 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
     async def _request_within_deadline(
         self,
         method: str,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         *args: Any,
         deadline: float | None,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Run the async retry loop for one request under an absolute deadline."""
         # Decided once per request. The headers do not change per attempt.
         state: dict[str, Any] = {
@@ -2465,7 +2492,7 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
                 prior_uncertain=state["prior_uncertain"],
             )
             started = time.perf_counter()
-            response: httpx.Response | None = None
+            response: httpx2.Response | None = None
             try:
                 # Async can hold a real wall-clock cap: the attempt is
                 # cancelled when the budget runs out, whatever phase it is in.
@@ -2481,7 +2508,7 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
                 if error is cut_short:
                     raise
                 raise error from cut_short
-            except (httpx.HTTPError, httpx.InvalidURL, NetworkError) as raw_exc:
+            except (httpx2.HTTPError, httpx2.InvalidURL, NetworkError) as raw_exc:
                 decision = self._settle_attempt(
                     method, url, attempt=attempt, started=started, exc=raw_exc, **state
                 )
@@ -2491,7 +2518,7 @@ class RetryingAsyncClient(_RetryingMixin, httpx.AsyncClient):
                 )
             if isinstance(decision, _Return):
                 # Only a response produces _Return, so one is always present.
-                return cast(httpx.Response, response)
+                return cast(httpx2.Response, response)
             if response is not None:
                 await _aclose_quietly(response)
             if isinstance(decision, _Raise):
@@ -2513,10 +2540,11 @@ def resolve_ssl_context(
 ) -> ssl.SSLContext:
     """Turn a ``verify_ssl`` setting into the one TLS context a client shares.
 
-    ``True`` and ``False`` go through :func:`httpx.create_ssl_context`, so the
-    result is the context HTTPX would have built itself: certifi, the
-    ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` variables, certificate and hostname
-    checks on for ``True``. No default is weakened.
+    ``True`` and ``False`` go through :func:`httpx2.create_ssl_context`, so the
+    result is the context httpx2 would have built itself. For ``True`` that is
+    the operating system's trust store (through ``truststore``), the
+    ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` variables, and certificate and
+    hostname checks on. No default is weakened.
 
     Args:
         verify: ``True`` to verify against the default trust store, ``False`` to
@@ -2536,7 +2564,7 @@ def resolve_ssl_context(
         if os.path.isdir(verify):
             return ssl.create_default_context(capath=verify)
         return ssl.create_default_context(cafile=verify)
-    return httpx.create_ssl_context(verify=verify, trust_env=trust_env)
+    return httpx2.create_ssl_context(verify=verify, trust_env=trust_env)
 
 
 def _takes_shared_context(httpx_args: Mapping[str, Any]) -> bool:
@@ -2619,7 +2647,7 @@ def _unshared_reason(httpx_args: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _effective_limits(config: SVIConfig, httpx_args: Mapping[str, Any]) -> httpx.Limits:
+def _effective_limits(config: SVIConfig, httpx_args: Mapping[str, Any]) -> httpx2.Limits:
     """Return the pool limits: ``SVIConfig.limits``, else the HTTPX argument, else HTTPX's own."""
     if config.limits is not None:
         return config.limits
@@ -2628,7 +2656,7 @@ def _effective_limits(config: SVIConfig, httpx_args: Mapping[str, Any]) -> httpx
     return (
         limits
         if limits is not None
-        else httpx.Limits(max_connections=100, max_keepalive_connections=20)
+        else httpx2.Limits(max_connections=100, max_keepalive_connections=20)
     )
 
 
@@ -2658,8 +2686,8 @@ def build_shared_pool(
     # caller's ``limits=`` capped each pool, eight times what they asked for.
     sides: dict[str, Any] = {}
     for side, httpx_args, transport_cls in (
-        ("sync", config.sync_httpx_args, httpx.HTTPTransport),
-        ("async", config.async_httpx_args, httpx.AsyncHTTPTransport),
+        ("sync", config.sync_httpx_args, httpx2.HTTPTransport),
+        ("async", config.async_httpx_args, httpx2.AsyncHTTPTransport),
     ):
         reason = _unshared_reason(httpx_args)
         if reason is not None:
@@ -2686,7 +2714,7 @@ def _client_args(
     config: SVIConfig,
     httpx_args: Mapping[str, Any],
     ssl_context: ssl.SSLContext | None,
-    shared_transport: httpx.BaseTransport | httpx.AsyncBaseTransport | None,
+    shared_transport: httpx2.BaseTransport | httpx2.AsyncBaseTransport | None,
 ) -> dict[str, Any]:
     """Return the HTTPX constructor arguments for one client, on the shared pool if there is one.
 

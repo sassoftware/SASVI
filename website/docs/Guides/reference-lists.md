@@ -68,7 +68,7 @@ record = svi.admin.reference_lists.create_from_values(
     ["Confirmed Fraud", "False Positive", "Needs More Info"],
     code_strategy="upper_slug",
 )
-print(record.to_lookup())      # {"CONFIRMED_FRAUD": "Confirmed Fraud", ...}
+print(record.to_lookup())  # {"CONFIRMED_FRAUD": "Confirmed Fraud", ...}
 ```
 
 ## Add and change items
@@ -81,7 +81,7 @@ built on top of it:
 record = svi.admin.reference_lists.get(name="<your-list-name>")
 if record is not None:
     record.items.append({"code": "urgent", "label": "Urgent"})
-    record.items.upsert({"code": "high", "label": "High Priority"})   # replace-by-code or add
+    record.items.upsert({"code": "high", "label": "High Priority"})  # replace-by-code or add
     record.items.remove(code="low")
     record.items.replace([
         {"code": "open", "label": "Open"},
@@ -104,8 +104,8 @@ if record is not None:
     for item in record.items.list():
         print(item.code, item.label)
 
-    code_to_label = record.to_lookup(by="code")     # {code: label}
-    label_to_code = record.to_lookup(by="label")    # {label: code}
+    code_to_label = record.to_lookup(by="code")  # {code: label}
+    label_to_code = record.to_lookup(by="label")  # {label: code}
 ```
 
 `update_metadata(...)` changes editable list metadata such as `label` and `description`. Assigning
@@ -143,11 +143,11 @@ record that has not loaded its items yet, or whose copy a successful write clear
 the list first, so the call can block on the network:
 
 ```python
-incoming = ["HIGH", "MEDIUM", "URGENT", "LOW", "HIGH"]   # one typo, one duplicate
+incoming = ["HIGH", "MEDIUM", "URGENT", "LOW", "HIGH"]  # one typo, one duplicate
 
 result = record.validate_values(incoming, by="code", case_sensitive=True)
 
-if not result:                       # bool(result) is False when validation failed
+if not result:  # bool(result) is False when validation failed
     print("missing:", result.missing_values)
     print("duplicates:", result.duplicate_values)
 ```
@@ -170,7 +170,7 @@ result = record.validate_values(incoming, by="code")
 try:
     result.raise_for_invalid()
 except errors.ReferenceListValidationError as exc:
-    for line in exc.details:         # ("missing: 'URGENT'", "duplicate: 'HIGH'", ...)
+    for line in exc.details:  # ("missing: 'URGENT'", "duplicate: 'HIGH'", ...)
         print(line)
     raise
 ```
@@ -224,9 +224,7 @@ async def load_codes(svi, name, codes):
         return None
     result = await record.validate_values_async(codes)
     if result:
-        await record.items.replace_async(
-            [{"code": c, "label": c.title()} for c in codes]
-        )
+        await record.items.replace_async([{"code": c, "label": c.title()} for c in codes])
     return record
 ```
 

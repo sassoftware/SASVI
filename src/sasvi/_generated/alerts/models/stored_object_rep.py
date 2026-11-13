@@ -364,15 +364,11 @@ class StoredObjectRep:
         from ..models.localized_label import LocalizedLabel  # noqa: PLC0415
         from ..models.relationship import Relationship  # noqa: PLC0415
         from ..models.sortable_name_reference import SortableNameReference  # noqa: PLC0415
-        from ..models.stored_object_rep_default_map_icon import (
-            StoredObjectRepDefaultMapIcon,  # noqa: PLC0415
-        )
+        from ..models.stored_object_rep_default_map_icon import StoredObjectRepDefaultMapIcon  # noqa: PLC0415
         from ..models.stored_object_rep_default_regular_icon import (
             StoredObjectRepDefaultRegularIcon,  # noqa: PLC0415
         )
-        from ..models.stored_object_rep_node_decoration import (
-            StoredObjectRepNodeDecoration,  # noqa: PLC0415
-        )
+        from ..models.stored_object_rep_node_decoration import StoredObjectRepNodeDecoration  # noqa: PLC0415
 
         d = dict(src_dict)
         data_store_name = d.pop("dataStoreName", UNSET)

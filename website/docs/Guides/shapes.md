@@ -96,7 +96,7 @@ overwrite each other.
 
 ```python
 shape = svi.admin.shapes.get(shape_id=colorado.id)
-print(shape.version)   # ETag captured on get()
+print(shape.version)  # ETag captured on get()
 shape.raw.name = "Colorado (verified)"
 updated = svi.admin.shapes.update(shape)
 print(updated.name)

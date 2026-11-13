@@ -6,7 +6,7 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -39,14 +39,14 @@ from sasvi.errors import (
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response] | None = None,
+    handler: Callable[[httpx2.Request], httpx2.Response] | None = None,
 ) -> SVIClient:
-    handler = handler or (lambda r: httpx.Response(500))
+    handler = handler or (lambda r: httpx2.Response(500))
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
@@ -91,7 +91,7 @@ def test_bulk_upsert_documents_round_trips_inputs_and_surfaces_partial_errors() 
 
 def _transport_client(handler: Any) -> SVIClient:
     """Client whose datahub calls go through a real generated-parser path."""
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
@@ -119,9 +119,9 @@ def test_bulk_upsert_documents_accepts_both_documented_and_real_success_codes(
         "version": 2,
     }
 
-    def _handler(request: httpx.Request) -> httpx.Response:
+    def _handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path.endswith("/documents/bulk")
-        return httpx.Response(status_code, json=payload)
+        return httpx2.Response(status_code, json=payload)
 
     client = _transport_client(_handler)
 
@@ -139,8 +139,8 @@ def test_bulk_upsert_documents_accepts_both_documented_and_real_success_codes(
 def test_bulk_upsert_documents_surfaces_per_item_errors_on_a_200() -> None:
     """A 200 carrying per-item errors reaches the caller as failed rows."""
 
-    def _handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def _handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             json={
                 "name": "entities",
@@ -197,7 +197,7 @@ def _link_item(from_id: str = "1", to_id: str = "2") -> dict[str, Any]:
 
 def _link_bulk_recorder(
     rows_for: Callable[[list[dict[str, Any]]], list[dict[str, Any]]] | None = None,
-) -> tuple[list[httpx.Request], Callable[[httpx.Request], httpx.Response]]:
+) -> tuple[list[httpx2.Request], Callable[[httpx2.Request], httpx2.Response]]:
     """Record POSTs to /links/bulk and answer with one row per posted item.
 
     Args:
@@ -206,11 +206,11 @@ def _link_bulk_recorder(
     Returns:
         The list every recorded request lands in, and the handler.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if not request.url.path.endswith("/links/bulk"):
-            return httpx.Response(500)
+            return httpx2.Response(500)
         seen.append(request)
         items = json.loads(request.content)["items"]
         rows = (
@@ -218,7 +218,7 @@ def _link_bulk_recorder(
             if rows_for is not None
             else [{"id": item["toObjectId"], "operation": "CREATE"} for item in items]
         )
-        return httpx.Response(200, json={"items": rows})
+        return httpx2.Response(200, json={"items": rows})
 
     return seen, handler
 
@@ -229,9 +229,9 @@ def test_an_empty_bulk_input_sends_no_request(operation: str, chunk_size: int | 
     """An empty unchunked input used to send one empty POST."""
     posts: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request.url.path)
-        return httpx.Response(200, json={"name": "x", "items": []})
+        return httpx2.Response(200, json={"name": "x", "items": []})
 
     with _client(handler) as client:
         assert getattr(client.documents, operation)([], chunk_size=chunk_size) == []
@@ -275,7 +275,7 @@ def test_bulk_upsert_links_sends_the_media_type_the_service_accepts() -> None:
 def test_bulk_upsert_links_failure_keeps_the_status_for_outcome_unknown() -> None:
     # A 5xx may still have been applied, so the status must reach
     # _outcome_unknown rather than being flattened into a message.
-    client = _client(lambda r: httpx.Response(503, text="upstream down"))
+    client = _client(lambda r: httpx2.Response(503, text="upstream down"))
     with pytest.raises(BulkRequestError) as raised:
         client.documents.bulk_upsert_links([_link_item()])
     assert raised.value.outcome_unknown is True
@@ -288,7 +288,7 @@ def test_raw_write_rejections_keep_the_typed_error_contract() -> None:
     # A bulk chunk failure is wrapped in BulkRequestError, which carries the
     # resume offset, so the typed rejection travels as its cause.
     not_found = _client(
-        lambda r: httpx.Response(404, json={"errorCode": "DH404", "message": "no such link"})
+        lambda r: httpx2.Response(404, json={"errorCode": "DH404", "message": "no such link"})
     )
     with pytest.raises(BulkRequestError) as missing:
         not_found.documents.bulk_upsert_links([_link_item()])
@@ -299,14 +299,14 @@ def test_raw_write_rejections_keep_the_typed_error_contract() -> None:
     assert missing.value.outcome_unknown is False
 
     conflict = _client(
-        lambda r: httpx.Response(409, json={"errorCode": "DH409", "message": "version moved on"})
+        lambda r: httpx2.Response(409, json={"errorCode": "DH409", "message": "version moved on"})
     )
     with pytest.raises(BulkRequestError) as clash:
         conflict.documents.bulk_upsert_links([_link_item()])
     assert isinstance(clash.value.__cause__, DocumentConflictError)
 
     rejected = _client(
-        lambda r: httpx.Response(400, json={"errorCode": "DH400", "message": "bad job"})
+        lambda r: httpx2.Response(400, json={"errorCode": "DH400", "message": "bad job"})
     )
     with pytest.raises(DocumentOperationError) as bad_job:
         rejected.documents.submit_async_job(parameters={"type": "SEARCH_INDEX_LOADER"})
@@ -314,20 +314,22 @@ def test_raw_write_rejections_keep_the_typed_error_contract() -> None:
     assert bad_job.value.error_code == "DH400"
 
 
-def _async_job_recorder() -> tuple[list[httpx.Request], Callable[[httpx.Request], httpx.Response]]:
+def _async_job_recorder() -> tuple[
+    list[httpx2.Request], Callable[[httpx2.Request], httpx2.Response]
+]:
     """Record POSTs to /admin/asyncJobs and echo the submitted job back.
 
     Returns:
         The list every recorded request lands in, and the handler.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if not request.url.path.endswith("/admin/asyncJobs"):
-            return httpx.Response(500)
+            return httpx2.Response(500)
         seen.append(request)
         body = json.loads(request.content)
-        return httpx.Response(201, json={**body, "id": "job-1", "status": "pending"})
+        return httpx2.Response(201, json={**body, "id": "job-1", "status": "pending"})
 
     return seen, handler
 
@@ -370,7 +372,7 @@ def test_submit_async_job_sends_tasks_and_reads_back_a_job_that_carries_them() -
 
 
 def test_submit_async_job_reports_a_rejected_submission() -> None:
-    client = _client(lambda r: httpx.Response(400, text="bad job"))
+    client = _client(lambda r: httpx2.Response(400, text="bad job"))
     with pytest.raises(DocumentOperationError, match="HTTP 400"):
         client.documents.submit_async_job(parameters={"type": "SEARCH_INDEX_LOADER"})
 
@@ -550,15 +552,15 @@ def _chunk_failure_client(failure: Any, *, rows_per_chunk: int = 1) -> tuple[Any
     """Build a client whose second bulk request fails."""
     posts: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         items = body["items"]
         posts.append(len(items))
         if len(posts) == 2:
-            if isinstance(failure, httpx.Response):
+            if isinstance(failure, httpx2.Response):
                 return failure
             raise failure
-        return httpx.Response(
+        return httpx2.Response(
             201,
             json={
                 "name": "documents",
@@ -572,7 +574,7 @@ def _chunk_failure_client(failure: Any, *, rows_per_chunk: int = 1) -> tuple[Any
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t")), posts
 
@@ -580,9 +582,9 @@ def _chunk_failure_client(failure: Any, *, rows_per_chunk: int = 1) -> tuple[Any
 @pytest.mark.parametrize(
     ("label", "failure", "outcome_unknown", "status"),
     [
-        ("timeout", httpx.ReadTimeout("response lost"), True, None),
-        ("server error", httpx.Response(503, json={"message": "unavailable"}), True, 503),
-        ("rejected", httpx.Response(400, json={"message": "bad row"}), False, 400),
+        ("timeout", httpx2.ReadTimeout("response lost"), True, None),
+        ("server error", httpx2.Response(503, json={"message": "unavailable"}), True, 503),
+        ("rejected", httpx2.Response(400, json={"message": "bad row"}), False, 400),
     ],
 )
 def test_a_failed_chunk_keeps_the_rows_already_written(
@@ -610,13 +612,13 @@ def test_a_failed_chunk_keeps_the_rows_already_written(
 
 
 def test_a_short_response_is_reported_instead_of_silently_accepted() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(201, json={"name": "documents", "items": []})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(201, json={"name": "documents", "items": []})
 
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     with sasvi.SVIClient(config=config, auth=StaticTokenProvider("t")) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -629,7 +631,7 @@ def test_a_short_response_is_reported_instead_of_silently_accepted() -> None:
 
 def test_a_bad_row_in_a_later_chunk_keeps_the_earlier_ones() -> None:
     client, posts = _chunk_failure_client(
-        httpx.Response(201, json={"name": "documents", "items": []})
+        httpx2.Response(201, json={"name": "documents", "items": []})
     )
     rows: list[Any] = [
         {"objectTypeName": "person"},
@@ -649,11 +651,11 @@ def test_a_bad_row_in_a_later_chunk_keeps_the_earlier_ones() -> None:
 
 
 def test_link_upserts_report_the_same_way() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         if len(body["items"]) and body["items"][0].get("fromObjectId") == "bad":
-            return httpx.Response(500, json={"message": "boom"})
-        return httpx.Response(
+            return httpx2.Response(500, json={"message": "boom"})
+        return httpx2.Response(
             200,
             json={"name": "links", "items": [{"id": "link-1"}]},
         )
@@ -661,7 +663,7 @@ def test_link_upserts_report_the_same_way() -> None:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     with sasvi.SVIClient(config=config, auth=StaticTokenProvider("t")) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -676,12 +678,12 @@ def test_link_upserts_report_the_same_way() -> None:
 def test_unreadable_success_body_after_a_link_write_is_uncertain() -> None:
     """A 200 the SDK cannot read is not proof that nothing was written."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         if body["items"] and body["items"][0].get("fromObjectId") == "bad":
             # A proxy rewrote the body; the server still accepted the write.
-            return httpx.Response(200, text="<html>gateway error page</html>")
-        return httpx.Response(200, json={"name": "links", "items": [{"id": "link-1"}]})
+            return httpx2.Response(200, text="<html>gateway error page</html>")
+        return httpx2.Response(200, json={"name": "links", "items": [{"id": "link-1"}]})
 
     with _client(handler) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -704,8 +706,8 @@ def test_unreadable_success_body_after_a_link_write_is_uncertain() -> None:
 def test_unreadable_success_body_after_a_job_submit_is_uncertain() -> None:
     """An unreadable 201 means the job may be running, not that it never started."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(201, text="not json")
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(201, text="not json")
 
     with _client(handler) as client:
         with pytest.raises(MalformedResponseError) as raised:

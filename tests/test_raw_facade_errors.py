@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -37,7 +37,7 @@ BASE_URL = "https://viya.example.test"
 
 
 def _client(handler: Any, **overrides: Any) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -50,12 +50,12 @@ def _client(handler: Any, **overrides: Any) -> SVIClient:
 
 
 def _responder(status: int, *, body: Any = None, content_type: str = "application/json") -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if body is None:
-            return httpx.Response(status)
+            return httpx2.Response(status)
         if isinstance(body, (dict, list)):
-            return httpx.Response(status, json=body)
-        return httpx.Response(status, text=body, headers={"Content-Type": content_type})
+            return httpx2.Response(status, json=body)
+        return httpx2.Response(status, text=body, headers={"Content-Type": content_type})
 
     return handler
 

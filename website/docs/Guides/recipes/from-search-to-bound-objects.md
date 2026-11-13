@@ -14,7 +14,7 @@ results = client.search.types("alerts").text("invoice").summary(limit=20)
 for hit in results:
     bound = hit.hydrate()
     if bound is None:
-        continue   # hit referenced a deleted document
+        continue  # hit referenced a deleted document
     bound.update_fields(reviewed_by="analyst.alpha")
 ```
 
@@ -29,8 +29,13 @@ order with `None` for a deleted object, and raises the first failure only after 
 read has finished:
 
 ```python
-results = await client.search.types("alerts", "Customer").text("invoice").summary_async(
-    limit=200,
+results = (
+    await client.search
+    .types("alerts", "Customer")
+    .text("invoice")
+    .summary_async(
+        limit=200,
+    )
 )
 
 bounds = await results.hydrate_all_async()
@@ -46,10 +51,18 @@ For a different bound or per-hit error handling, run your own fan-out. See
 If you only need the projected fields, work directly with the `SearchHit`:
 
 ```python
-results = client.search.types("alerts").text("invoice").fields(
-    "display_label", "current_score", "queue_id",
-    entity_name="alerts",
-).summary(limit=200)
+results = (
+    client.search
+    .types("alerts")
+    .text("invoice")
+    .fields(
+        "display_label",
+        "current_score",
+        "queue_id",
+        entity_name="alerts",
+    )
+    .summary(limit=200)
+)
 
 for hit in results:
     print(hit["display_label"], hit["current_score"], hit["queue_id"])

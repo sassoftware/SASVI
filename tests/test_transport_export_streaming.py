@@ -20,7 +20,7 @@ from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, TransportArchive
@@ -47,7 +47,7 @@ ARCHIVE = _transport_zip(5 * MIB)
 SMALL = _transport_zip(1024)
 
 
-class _Body(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _Body(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """Serve ``payload`` in 64 KiB chunks, to a sync or an async client."""
 
     def __init__(self, payload: bytes, *, fail_after: int | None = None) -> None:
@@ -57,7 +57,7 @@ class _Body(httpx.SyncByteStream, httpx.AsyncByteStream):
     def _chunks(self) -> Iterator[bytes]:
         for index, start in enumerate(range(0, len(self._payload), CHUNK)):
             if self._fail_after is not None and index >= self._fail_after:
-                raise httpx.ReadError("connection reset")
+                raise httpx2.ReadError("connection reset")
             yield self._payload[start : start + CHUNK]
 
     def __iter__(self) -> Iterator[bytes]:
@@ -69,17 +69,17 @@ class _Body(httpx.SyncByteStream, httpx.AsyncByteStream):
 
 
 def _client(response: Any, **config: Any) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/solution/exportAll"):
             return response()
         if request.url.path.endswith("/solution/importAll"):
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"numberComponentServicesInvoked": 1, "numberComponentServicesSuccessful": 1},
             )
-        return httpx.Response(404, json={})
+        return httpx2.Response(404, json={})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url=BASE,
@@ -92,7 +92,7 @@ def _client(response: Any, **config: Any) -> SVIClient:
 
 
 def _chunked(payload: bytes, **kwargs: Any) -> Any:
-    return lambda: httpx.Response(
+    return lambda: httpx2.Response(
         200, stream=_Body(payload, **kwargs), headers={"Content-Type": "application/zip"}
     )
 
@@ -114,7 +114,7 @@ def test_the_streamed_export_sends_accept_zip_under_its_timeout(mode: str, tmp_p
 
     The timeout reaches it through _call_timeout, which a stream once ignored.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     client = _client(_chunked(SMALL))
     transport = client.admin.transport
     client.api.transport._client.get_httpx_client().event_hooks["request"].append(seen.append)
@@ -132,8 +132,8 @@ def test_the_streamed_export_sends_accept_zip_under_its_timeout(mode: str, tmp_p
     assert request.extensions["timeout"]["read"] == 42.0
 
 
-def _async_recorder(seen: list[httpx.Request]) -> Any:
-    async def record(request: httpx.Request) -> None:
+def _async_recorder(seen: list[httpx2.Request]) -> Any:
+    async def record(request: httpx2.Request) -> None:
         seen.append(request)
 
     return record
@@ -182,7 +182,7 @@ def test_the_buffered_export_is_what_the_streamed_one_is_measured_against(tmp_pa
 def test_a_body_that_is_not_a_transport_archive_never_reaches_the_destination(
     mode: str, tmp_path: Path
 ) -> None:
-    client = _client(lambda: httpx.Response(200, content=b"<html>sign in</html>"))
+    client = _client(lambda: httpx2.Response(200, content=b"<html>sign in</html>"))
     target = tmp_path / "full.zip"
     target.write_bytes(b"previous export")
 
@@ -197,7 +197,7 @@ def test_a_body_that_is_not_a_transport_archive_never_reaches_the_destination(
 def test_a_rejected_export_raises_the_admin_error_and_writes_nothing(
     mode: str, tmp_path: Path
 ) -> None:
-    client = _client(lambda: httpx.Response(403, json={"message": "no export for you"}))
+    client = _client(lambda: httpx2.Response(403, json={"message": "no export for you"}))
 
     with pytest.raises(AdminOperationError, match="no export for you") as caught:
         _export(mode, client, to_path=tmp_path / "full.zip")
@@ -211,7 +211,7 @@ def test_a_rejected_export_raises_the_admin_error_and_writes_nothing(
 def test_the_streamed_export_stays_under_the_response_byte_budget(
     mode: str, declared: bool, tmp_path: Path
 ) -> None:
-    response = (lambda: httpx.Response(200, content=ARCHIVE)) if declared else _chunked(ARCHIVE)
+    response = (lambda: httpx2.Response(200, content=ARCHIVE)) if declared else _chunked(ARCHIVE)
     client = _client(response, max_response_bytes=MIB)
 
     with pytest.raises(ResponseTooLargeError, match="max_response_bytes=1048576"):
@@ -229,7 +229,7 @@ def test_a_connection_lost_mid_stream_is_a_network_error_and_leaves_no_file(
     with pytest.raises(NetworkError) as caught:
         _export(mode, client, to_path=tmp_path / "full.zip")
 
-    assert isinstance(caught.value.__cause__, httpx.ReadError)
+    assert isinstance(caught.value.__cause__, httpx2.ReadError)
     assert _leftovers(tmp_path) == []
 
 
@@ -366,7 +366,7 @@ def test_the_expansion_budgets_still_apply_when_the_source_cap_is_raised(
 @pytest.mark.parametrize("mode", MODES)
 def test_a_refused_export_creates_no_destination_directory(mode: str, tmp_path: Path) -> None:
     """The parent directory is created after the server answers 200, not before."""
-    client = _client(lambda: httpx.Response(403, json={"message": "no export for you"}))
+    client = _client(lambda: httpx2.Response(403, json={"message": "no export for you"}))
     target = tmp_path / "nested" / "dir" / "full.zip"
 
     with pytest.raises(AdminOperationError):
@@ -383,9 +383,9 @@ def test_a_previewed_export_sends_nothing_and_creates_no_directory(
     """Under ``preview_next`` the export is captured and the disk is untouched."""
     sent: list[str] = []
 
-    def never() -> httpx.Response:
+    def never() -> httpx2.Response:
         sent.append("export")
-        return httpx.Response(200, content=SMALL)
+        return httpx2.Response(200, content=SMALL)
 
     client = _client(never)
     target = tmp_path / "nested" / "dir" / "full.zip"

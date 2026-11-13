@@ -145,12 +145,12 @@ def test_max_response_bytes_validation_and_snapshot() -> None:
 
 
 def test_default_user_agent_includes_versions() -> None:
-    """The default UA must include python and httpx versions."""
+    """The default UA must include python and httpx2 versions."""
 
     ua = SVIConfig(base_url="https://viya.example").user_agent
     assert ua.startswith("sasvi/")
     assert "python/" in ua
-    assert "httpx/" in ua
+    assert "httpx2/" in ua
 
 
 def test_user_agent_override_via_constructor() -> None:

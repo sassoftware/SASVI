@@ -12,12 +12,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
-import httpx
+import httpx2
 
 from sasvi import SVIClient, SVIConfig
 from sasvi.auth import StaticTokenProvider
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 _CANCELLED = {
     "errorCode": 95232,
@@ -50,14 +50,14 @@ _PARTIAL_GRAPH = {
 
 
 def _client(status: int, payload: dict[str, object]) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             status,
             json=payload,
             headers={"Content-Type": "application/vnd.sas.sand.graph+json;version=2"},
         )
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",

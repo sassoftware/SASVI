@@ -11,7 +11,7 @@ went to the authorize host.
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import AuthorizationCodeTokenProvider
@@ -56,13 +56,13 @@ def test_a_safe_url_is_opened_and_prompted() -> None:
 
 
 def test_the_token_exchange_goes_to_the_token_url_host() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={"access_token": "t", "expires_in": 60})
+        return httpx2.Response(200, json={"access_token": "t", "expires_in": 60})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     provider = AuthorizationCodeTokenProvider(
         client_id="sasvi",
         authorize_url="https://login.example/SASLogon/oauth/authorize",

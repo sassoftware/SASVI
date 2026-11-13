@@ -8,7 +8,7 @@ required `action_type`, and `admin.transaction_types.reconstruct(body=)` called
 raised `TypeError` on every call against the real facade. The older tests passed
 because their fakes accept `**kwargs`.
 
-These tests run the real facade over `httpx.MockTransport` and assert the path
+These tests run the real facade over `httpx2.MockTransport` and assert the path
 and the body that reach the wire.
 """
 
@@ -19,7 +19,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -31,24 +31,24 @@ _ALERT_ID = "924988ff-bdc3-466b-af16-1bb4a91937de"
 _ACTION_BODY = {"items": [{"alertIds": [_ALERT_ID], "actionType": "CHECKOUT", "user": "analyst"}]}
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
 
 def _recording(
     payload: dict[str, Any],
-) -> tuple[list[httpx.Request], Callable[[httpx.Request], httpx.Response]]:
-    seen: list[httpx.Request] = []
+) -> tuple[list[httpx2.Request], Callable[[httpx2.Request], httpx2.Response]]:
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=payload)
+        return httpx2.Response(200, json=payload)
 
     return seen, handler
 
@@ -71,7 +71,7 @@ def test_perform_posts_the_body_to_the_action_type_path(body: Any) -> None:
 
 
 def test_perform_requires_the_action_type() -> None:
-    client = _client(lambda request: httpx.Response(500))
+    client = _client(lambda request: httpx2.Response(500))
     with pytest.raises(TypeError, match="action_type"):
         client.admin.alert_actions.perform(body=_ACTION_BODY)  # type: ignore[call-arg]
 

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-import httpx
+import httpx2
 
 _LEVEL_NAMES: Final[dict[str, int]] = {
     "CRITICAL": logging.CRITICAL,
@@ -276,7 +276,7 @@ def safe_url(
     record.
 
     Args:
-        value: The URL, as a string, an ``httpx.URL`` or anything whose
+        value: The URL, as a string, an ``httpx2.URL`` or anything whose
             ``str()`` is a URL. A value without a scheme and host is treated
             as a path and returned without its query and fragment.
         include_query: Keep the query string, with the values of
@@ -344,14 +344,14 @@ def safe_httpx_args(
     *,
     redacted_headers: frozenset[str] = DEFAULT_REDACTED_HEADERS,
 ) -> dict[str, object]:
-    """Return httpx client kwargs with every credential-bearing value redacted.
+    """Return httpx2 client kwargs with every credential-bearing value redacted.
 
     Headers are redacted by name. Cookies and an ``auth`` value are replaced
     whole, and a proxy URL loses its userinfo.
 
     Args:
-        args: Keyword arguments meant for an ``httpx.Client`` or
-            ``httpx.AsyncClient``.
+        args: Keyword arguments meant for an ``httpx2.Client`` or
+            ``httpx2.AsyncClient``.
         redacted_headers: Lower-case header names whose values are hidden.
 
     Returns:
@@ -368,7 +368,7 @@ def safe_httpx_args(
         if snapshot.get(key) is not None:
             snapshot[key] = "<redacted>"
     proxy = snapshot.get("proxy")
-    if isinstance(proxy, httpx.Proxy):
+    if isinstance(proxy, httpx2.Proxy):
         snapshot["proxy"] = safe_url(proxy.url)
     elif proxy is not None:
         snapshot["proxy"] = safe_url(proxy)
@@ -531,7 +531,7 @@ def render_request_body(
 
 
 def render_response_body(
-    response: httpx.Response,
+    response: httpx2.Response,
     *,
     limit: int,
     service_name: str | None = None,
@@ -675,7 +675,7 @@ def log_http_response(
     method: str,
     url: object,
     attempt: int,
-    response: httpx.Response,
+    response: httpx2.Response,
     duration_ms: float,
     outcome: str,
 ) -> None:

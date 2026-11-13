@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_write import (
@@ -53,14 +53,14 @@ class _Headers:
 
 
 class _GeneratedClient:
-    def __init__(self, handler: Callable[[httpx.Request], httpx.Response]) -> None:
-        self._sync = httpx.Client(transport=httpx.MockTransport(handler), base_url=BASE)
-        self._async = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url=BASE)
+    def __init__(self, handler: Callable[[httpx2.Request], httpx2.Response]) -> None:
+        self._sync = httpx2.Client(transport=httpx2.MockTransport(handler), base_url=BASE)
+        self._async = httpx2.AsyncClient(transport=httpx2.MockTransport(handler), base_url=BASE)
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return self._sync
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return self._async
 
 
@@ -76,7 +76,7 @@ class FakeDatahub:
         unlock_result: Any = None,
         unlock_raises: BaseException | None = None,
         patch_results: list[Any] | None = None,
-        handler: Callable[[httpx.Request], httpx.Response] | None = None,
+        handler: Callable[[httpx2.Request], httpx2.Response] | None = None,
         patch_hangs: bool = False,
         unlock_checkpoints: int = 0,
     ) -> None:
@@ -91,7 +91,7 @@ class FakeDatahub:
         self._unlock_checkpoints = unlock_checkpoints
         if handler is not None:
 
-            def recording(request: httpx.Request) -> httpx.Response:
+            def recording(request: httpx2.Request) -> httpx2.Response:
                 self.log.append((request.method, request.headers.get("If-Match")))
                 return handler(request)
 
@@ -373,7 +373,7 @@ def _raw(sheets: list[dict[str, Any]]) -> RawJsonPatchWrite:
 
 @KINDS
 def test_a_raw_patch_carries_the_precondition_and_parses_the_document(kind: str) -> None:
-    api = FakeDatahub(handler=lambda _request: httpx.Response(200, json=DOC))
+    api = FakeDatahub(handler=lambda _request: httpx2.Response(200, json=DOC))
 
     result = _run(kind, api, build=lambda _s, _m: _raw([{"id": 1}]))
 
@@ -384,7 +384,7 @@ def test_a_raw_patch_carries_the_precondition_and_parses_the_document(kind: str)
 
 @KINDS
 def test_a_raw_put_carries_the_precondition(kind: str) -> None:
-    api = FakeDatahub(handler=lambda _request: httpx.Response(200, json=DOC))
+    api = FakeDatahub(handler=lambda _request: httpx2.Response(200, json=DOC))
 
     _run(kind, api, build=lambda _s, _m: PutDocumentWrite(_document()))
 
@@ -399,7 +399,7 @@ def test_a_raw_put_carries_the_precondition(kind: str) -> None:
 def test_raw_writes_type_412_and_428_the_same_way(
     kind: str, status: int, error: type[Exception], is_conflict: bool
 ) -> None:
-    api = FakeDatahub(handler=lambda _request: httpx.Response(status, json={"message": "no"}))
+    api = FakeDatahub(handler=lambda _request: httpx2.Response(status, json={"message": "no"}))
 
     with pytest.raises(error) as caught:
         _run(kind, api, build=lambda _s, _m: PutDocumentWrite(_document()))
@@ -411,7 +411,7 @@ def test_raw_writes_type_412_and_428_the_same_way(
 
 @KINDS
 def test_a_raw_retry_without_the_precondition_shares_the_lock_window(kind: str) -> None:
-    answers = [httpx.Response(412, json={"message": "stale"}), httpx.Response(200, json=DOC)]
+    answers = [httpx2.Response(412, json={"message": "stale"}), httpx2.Response(200, json=DOC)]
     api = FakeDatahub(etag=None, handler=lambda _request: answers.pop(0))
 
     _run(
@@ -428,7 +428,7 @@ def test_a_raw_retry_without_the_precondition_shares_the_lock_window(kind: str) 
 
 @KINDS
 def test_an_unreadable_success_body_is_not_reported_as_a_failed_write(kind: str) -> None:
-    api = FakeDatahub(handler=lambda _request: httpx.Response(200, content=b"<html>ok</html>"))
+    api = FakeDatahub(handler=lambda _request: httpx2.Response(200, content=b"<html>ok</html>"))
 
     with pytest.raises(MalformedResponseError):
         _run(kind, api, build=lambda _s, _m: _raw([{"id": 1}]))
@@ -618,7 +618,7 @@ def test_a_success_body_that_is_not_a_document_is_a_malformed_response(
     kind: str, write: str, body: bytes
 ) -> None:
     api = FakeDatahub(
-        handler=lambda _request: httpx.Response(
+        handler=lambda _request: httpx2.Response(
             200, content=body, headers={"Content-Type": "application/json"}
         )
     )

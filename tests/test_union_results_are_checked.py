@@ -21,7 +21,7 @@ import asyncio
 import re
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -52,10 +52,10 @@ _FALLTHROUGH_BODY = {
 
 
 def _client(body: dict[str, object]) -> sasvi.SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=body, headers={"ETag": '"v1"'})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json=body, headers={"ETag": '"v1"'})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,

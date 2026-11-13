@@ -509,9 +509,7 @@ class ScenarioFiredEventFlatRep:
         from ..models.scenario_fired_event_rep_message_values_json import (
             ScenarioFiredEventRepMessageValuesJson,  # noqa: PLC0415
         )
-        from ..models.scenario_fired_event_rep_value import (
-            ScenarioFiredEventRepValue,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_rep_value import ScenarioFiredEventRepValue  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

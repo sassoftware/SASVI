@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -34,10 +34,10 @@ class LockServer:
         self.unlock_status = unlock_status
         self.wire: list[str] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if method == "GET" and path == "/svi-datahub/documents/case/d1":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"id": "d1", "objectTypeName": "case", "fieldValues": {"title": "t"}},
             )
@@ -45,20 +45,20 @@ class LockServer:
             assert dict(request.url.params) == {"type": "case", "id": "d1"}
             self.wire.append(method)
             if method == "GET":
-                return httpx.Response(200, json=self.locked)
+                return httpx2.Response(200, json=self.locked)
             if method == "DELETE":
                 if self.unlock_status != 204:
-                    return httpx.Response(
+                    return httpx2.Response(
                         self.unlock_status,
                         json={"httpStatusCode": self.unlock_status, "message": "refused"},
                     )
                 self.locked = False
-                return httpx.Response(204)
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+                return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client(server: LockServer) -> SVIClient:
-    transport = {"transport": httpx.MockTransport(server.handler)}
+    transport = {"transport": httpx2.MockTransport(server.handler)}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,

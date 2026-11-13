@@ -22,9 +22,9 @@ ids, and values differ by VI deployment. Use
 ```python
 results = svi.search.text("<your-search-text>").summary(limit=10)
 
-print(results.total)                       # total hits across all pages
-print([hit.label for hit in results])      # current-page labels
-print(results[0]["<your-status-field>"])   # SearchHit is a Mapping
+print(results.total)  # total hits across all pages
+print([hit.label for hit in results])  # current-page labels
+print(results[0]["<your-status-field>"])  # SearchHit is a Mapping
 ```
 
 `Search.text(...)` is **safe by default**. It escapes Lucene metacharacters through
@@ -73,9 +73,7 @@ from sasvi.search import F, Q, field
 search = (
     svi.search
     .types("<your-entity-type>", "alerts")
-    .query(
-        Q.safe_text("<your-search-text>") & Q.compound("<your-compound-value>")
-    )
+    .query(Q.safe_text("<your-search-text>") & Q.compound("<your-compound-value>"))
     .filter(
         (field("<your-status-field>") == "<your-status-value>")
         & (field("<your-score-field>") >= 90)
@@ -106,12 +104,11 @@ graph = (
     svi.search
     .types("<your-entity-type>")
     .text("<your-search-text>")
-    .select(lambda s: s
-        .include(
+    .select(
+        lambda s: s.include(
             ids=[("<your-entity-type>", "<your-document-id>")],
             compound_values=["<your-compound-value>"],
-        )
-        .deselect(ids=[("<your-entity-type>", "<another-document-id>")])
+        ).deselect(ids=[("<your-entity-type>", "<another-document-id>")])
     )
     .around_graph()
 )
@@ -306,7 +303,8 @@ paths = svi.search.paths_from(("<your-entity-type>", "<your-document-id>"))
 ```python
 paths = (
     svi.search
-    .text("<your-start-search-text>").types("<your-entity-type>")
+    .text("<your-start-search-text>")
+    .types("<your-entity-type>")
     .connect_to(
         svi.search.text("<your-end-search-text>").types("<your-entity-type>"),
         hops=2,
@@ -317,13 +315,9 @@ paths = (
 ### Explain one match
 
 ```python
-highlighting = (
-    svi.search
-    .text("<your-search-text>")
-    .explain_match(
-        ("<your-entity-type>", "<your-document-id>"),
-        include_field_highlighting=True,
-    )
+highlighting = svi.search.text("<your-search-text>").explain_match(
+    ("<your-entity-type>", "<your-document-id>"),
+    include_field_highlighting=True,
 )
 print(highlighting.id, highlighting.type_name)
 ```
@@ -335,7 +329,7 @@ It returns a `HighlightingResult` wrapper. Drop down to `.raw` for the full gene
 
 ```python
 vertex = svi.search.vertex(type_name="<your-entity-type>", identifier="<your-document-id>")
-if vertex is not None:            # None when the object is not indexed
+if vertex is not None:  # None when the object is not indexed
     print(vertex.label, vertex.degree, vertex.degree_by_type)
 ```
 
@@ -381,10 +375,13 @@ Use `pattern()` for path-shaped questions. Build per-node scopes with
 
 ```python
 paths = (
-    svi.search.pattern()
-    .start("<your-start-entity-type>").query(Q.text("<your-start-search-text>"))
+    svi.search
+    .pattern()
+    .start("<your-start-entity-type>")
+    .query(Q.text("<your-start-search-text>"))
     .within_hops(3)
-    .to("<your-end-entity-type>").filter(F.range("<your-numeric-field>", lt=500_000))
+    .to("<your-end-entity-type>")
+    .filter(F.range("<your-numeric-field>", lt=500_000))
     .find_paths()
 )
 ```
@@ -409,13 +406,9 @@ Notes:
 ```python
 from sasvi.search import SearchVisualization
 
-response = (
-    svi.search
-    .text("<your-search-text>")
-    .execute(
-        SearchVisualization.summary(limit=10),
-        SearchVisualization.facets(),
-    )
+response = svi.search.text("<your-search-text>").execute(
+    SearchVisualization.summary(limit=10),
+    SearchVisualization.facets(),
 )
 ```
 
@@ -434,11 +427,11 @@ command.
 ```python
 preview = svi.search.types("alerts").text("foo").preview()
 
-print(preview.method)             # "POST"
-print(preview.url)                # "https://svi.example.com/svi-sand/searches"
-print(preview.headers)            # {Accept, Content-Type}
-print(preview.body_dict)          # the JSON body as plain Python
-print(preview.body_model)         # typed SearchRequest model
+print(preview.method)  # "POST"
+print(preview.url)  # "https://svi.example.com/svi-sand/searches"
+print(preview.headers)  # {Accept, Content-Type}
+print(preview.body_dict)  # the JSON body as plain Python
+print(preview.body_model)  # typed SearchRequest model
 ```
 
 A bare `preview()` shows the request `summary()` would send at its default `start` and `limit`.
@@ -488,7 +481,7 @@ and the command runs as is. To substitute a literal token, for a one-off paste i
 ticket say, pass `token=`:
 
 ```python
-preview.to_curl(token=svi.auth.get_token())   # literal Bearer abc.def.ghi
+preview.to_curl(token=svi.auth.get_token())  # literal Bearer abc.def.ghi
 ```
 
 `preview.to_curl(multiline=False)` produces a single-line variant.

@@ -16,7 +16,7 @@ import asyncio
 import logging
 from collections.abc import Callable
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -33,30 +33,30 @@ _TASK = {
 _PROCESS = {"id": "process-1", "workflowName": "wf", "state": "RUNNING", "isSuspended": False}
 
 
-def _handler(readback_status: int) -> Callable[[httpx.Request], httpx.Response]:
+def _handler(readback_status: int) -> Callable[[httpx2.Request], httpx2.Response]:
     gets = 0
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         nonlocal gets
         if request.method == "GET" and request.url.path.endswith("/processes/process-1"):
-            return httpx.Response(200, json=_PROCESS)
+            return httpx2.Response(200, json=_PROCESS)
         if request.method == "GET" and "/tasks/" in request.url.path:
             gets += 1
             if gets == 1:
-                return httpx.Response(200, json=_TASK)
-            return httpx.Response(
+                return httpx2.Response(200, json=_TASK)
+            return httpx2.Response(
                 readback_status,
                 json={"message": "backend down", "httpStatusCode": readback_status},
             )
         if request.method == "PUT" and request.url.path.endswith("/completed"):
-            return httpx.Response(204)
-        return httpx.Response(404, json={"message": "missing", "httpStatusCode": 404})
+            return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": "missing", "httpStatusCode": 404})
 
     return handler
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
@@ -106,12 +106,12 @@ def test_task_and_instance_refresh_raise_the_not_found_subclass(mode: str) -> No
     """C7-10: every handle's refresh raises ``WorkflowNotFoundError`` for a missing resource."""
     gone = False
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if gone:
-            return httpx.Response(404, json={"message": "gone", "httpStatusCode": 404})
+            return httpx2.Response(404, json={"message": "gone", "httpStatusCode": 404})
         if request.url.path.endswith("/processes/process-1"):
-            return httpx.Response(200, json=_PROCESS)
-        return httpx.Response(200, json=_TASK)
+            return httpx2.Response(200, json=_PROCESS)
+        return httpx2.Response(200, json=_TASK)
 
     with _client(handler) as client:
         task = client.workflows.tasks.get(task_id="task-1")

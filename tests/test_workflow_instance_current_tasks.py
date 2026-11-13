@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -30,28 +30,28 @@ class _Tenant:
         self.task_pages: list[tuple[int, int]] = []
         self.claims: list[str] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path.endswith("/processes/process-1"):
-            return httpx.Response(200, json=_PROCESS)
+            return httpx2.Response(200, json=_PROCESS)
         if request.method == "GET" and path.endswith("/tasks"):
             start = int(request.url.params.get("start", 0))
             limit = int(request.url.params.get("limit", 20))
             self.task_pages.append((start, limit))
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"items": _TASKS[start : start + limit], "count": len(_TASKS), "start": start},
             )
         if request.method == "GET" and "/tasks/" in path:
-            return httpx.Response(200, json=_TASKS[0])
+            return httpx2.Response(200, json=_TASKS[0])
         if request.method == "PUT" and "/tasks/" in path:
             self.claims.append(path)
-            return httpx.Response(204)
-        return httpx.Response(404, json={"message": "missing", "httpStatusCode": 404})
+            return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": "missing", "httpStatusCode": 404})
 
 
 def _service(tenant: _Tenant) -> tuple[SVIClient, WorkflowsService]:
-    transport = httpx.MockTransport(tenant)
+    transport = httpx2.MockTransport(tenant)
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,

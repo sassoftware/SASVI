@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -94,20 +94,20 @@ def test_a_body_with_nothing_to_redact_keeps_raw_identical() -> None:
     assert str(error).endswith("Not allowed")
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIClient:
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_document_read_error_is_redacted_end_to_end(mode: str) -> None:
     client = _client(
-        lambda request: httpx.Response(
+        lambda request: httpx2.Response(
             400, content=_JSON_BODY, headers={"content-type": "application/json"}
         )
     )

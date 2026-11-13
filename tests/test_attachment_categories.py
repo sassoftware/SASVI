@@ -21,7 +21,7 @@ import io
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.errors import DocumentOperationError
@@ -42,10 +42,10 @@ PDF_EVIDENCE = "22222222-0000-0000-0000-000000000004"
 class _TextTenant(_Tenant):
     """The tenant, but the Files service stores a text file, not an image."""
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         response = super().handler(request)
         if request.url.path == "/files/files" and request.method == "POST":
-            return httpx.Response(
+            return httpx2.Response(
                 201,
                 json={"id": NEW_ID, "name": "notes.txt", "contentType": "text/plain", "size": 5},
             )

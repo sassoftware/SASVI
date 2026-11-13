@@ -20,7 +20,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any, BinaryIO, cast
 from urllib.parse import quote, urlsplit
 
-import httpx
+import httpx2
 
 from ._document_runtime_base import AttachmentId
 from ._document_runtime_files import (
@@ -245,8 +245,8 @@ class DocumentAttachmentOperations(DocumentRuntimeState):
             raise DocumentRuntimeError("Document operations require an underlying generated client")
         return client
 
-    def _httpx_client(self) -> httpx.Client:
-        return cast(httpx.Client, self._generated_client().get_httpx_client())
+    def _httpx_client(self) -> httpx2.Client:
+        return cast(httpx2.Client, self._generated_client().get_httpx_client())
 
     def _files_api_required(self) -> FilesAPI:
         if self.files_api is None:

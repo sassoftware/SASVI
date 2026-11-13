@@ -352,7 +352,7 @@ class RawBackedHandle:
 
     @property
     def raw(self) -> object:
-        """Return the underlying generated or mapping payload."""
+        """The underlying generated or mapping payload."""
         return object.__getattribute__(self, self._raw_attr)
 
     def raw_dict(self) -> PythonValue:

@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 from urllib.parse import urlsplit
 
-import httpx
+import httpx2
 
 from ._logging import DEFAULT_REDACTED_HEADERS, safe_url
 from ._runtime import (
@@ -37,7 +37,7 @@ _ALLOWED_TARGET_SCHEMES = frozenset({"https", "http"})
 """Schemes a custom endpoint request may target, matching ``normalize_base_url``."""
 
 
-def _origin(url: str | httpx.URL) -> tuple[str, str | None, int | None]:
+def _origin(url: str | httpx2.URL) -> tuple[str, str | None, int | None]:
     parts = urlsplit(str(url))
     port = parts.port
     if port is None:
@@ -70,7 +70,7 @@ def _credential_header_names(
 
     Args:
         headers: Anything HTTPX accepts as headers (a mapping, a sequence of
-            pairs, or an ``httpx.Headers``), or ``None``.
+            pairs, or an ``httpx2.Headers``), or ``None``.
         vocabulary: Lowercased header names that count as credentials.
 
     Returns:
@@ -78,17 +78,17 @@ def _credential_header_names(
     """
     if not headers:
         return frozenset()
-    # HTTPX accepts a mapping, a sequence of pairs, or an httpx.Headers.
+    # HTTPX accepts a mapping, a sequence of pairs, or an httpx2.Headers.
     # Iterating the raw object assumed a mapping, so `headers=[("X-Api-Key",
     # "k")]` -- input HTTPX sends happily -- raised AttributeError from inside
     # the security check. Normalize first, then scan. Genuinely malformed input
     # still raises HTTPX's own error, which building the request would have
     # raised a moment later anyway.
-    normalized = httpx.Headers(headers)
+    normalized = httpx2.Headers(headers)
     return frozenset(name for name in normalized.keys() if name in vocabulary)
 
 
-def _validate_absolute_target(url: str | httpx.URL) -> None:
+def _validate_absolute_target(url: str | httpx2.URL) -> None:
     """Apply the base-URL scheme and userinfo rules to an absolute request URL.
 
     A relative ``path`` is resolved through :func:`normalize_base_url`,
@@ -218,20 +218,20 @@ class CustomEndpointClient:
 
     def _resolve_url(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         allow_external_auth: bool = False,
         headers: Mapping[str, str] | None = None,
         cookies: Any = None,
-    ) -> str | httpx.URL:
+    ) -> str | httpx2.URL:
         rendered_path = str(path)
         if urlsplit(rendered_path).scheme:
             # A relative path goes through normalize_base_url's scheme
             # allowlist and userinfo refusal; an absolute one used to go
             # through nothing at all.
             _validate_absolute_target(path)
-            resolved: str | httpx.URL = path
+            resolved: str | httpx2.URL = path
         else:
             root = normalize_base_url(base_url) if base_url is not None else self._config.base_url
             if not root:
@@ -249,7 +249,7 @@ class CustomEndpointClient:
 
     def _validate_auth_target(
         self,
-        url: str | httpx.URL,
+        url: str | httpx2.URL,
         *,
         allow_external_auth: bool,
         headers: Mapping[str, str] | None = None,
@@ -260,9 +260,9 @@ class CustomEndpointClient:
         # could route the authenticated request to another virtual host behind the
         # same address. A Host header must name the URL's own host and port, with
         # or without allow_external_auth: that opt-in names a URL, not a Host.
-        host_header = httpx.Headers(headers or {}).get("host")
+        host_header = httpx2.Headers(headers or {}).get("host")
         if host_header is not None:
-            target_netloc = httpx.URL(str(url)).netloc.decode("ascii").lower()
+            target_netloc = httpx2.URL(str(url)).netloc.decode("ascii").lower()
             if str(host_header).strip().lower() != target_netloc:
                 raise AuthConfigurationError(
                     f"The Host header {host_header!r} does not name the request target "
@@ -357,7 +357,7 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         extra: Mapping[str, Any],
     ) -> dict[str, Any]:
@@ -387,7 +387,7 @@ class CustomEndpointClient:
     def request(
         self,
         method: str,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -398,11 +398,11 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated custom endpoint request.
 
         Args:
@@ -426,17 +426,17 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
                 credentials. Defaults to ``False``, so every request stays locked to
                 the base-URL origin.
             **kwargs: Other keyword arguments passed unchanged to
-                ``httpx.Client.request``.
+                ``httpx2.Client.request``.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -456,7 +456,7 @@ class CustomEndpointClient:
                 ``SVIConfig.max_response_bytes``.
         """
         # A request to another origin carried the SDK's credentials. A transport
-        # failure reached the caller as a bare httpx exception.
+        # failure reached the caller as a bare httpx2 exception.
         url = self._resolve_url(
             path,
             base_url=base_url,
@@ -486,7 +486,7 @@ class CustomEndpointClient:
     async def request_async(
         self,
         method: str,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -497,11 +497,11 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
         **kwargs: Any,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated custom endpoint request asynchronously.
 
         Args:
@@ -525,17 +525,17 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
                 credentials. Defaults to ``False``, so every request stays locked to
                 the base-URL origin.
             **kwargs: Other keyword arguments passed unchanged to
-                ``httpx.AsyncClient.request``.
+                ``httpx2.AsyncClient.request``.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -587,17 +587,17 @@ class CustomEndpointClient:
 
     def get(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
         params: Mapping[str, Any] | None = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated ``GET`` request and return the raw response.
 
         Args:
@@ -616,7 +616,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -624,7 +624,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -658,7 +658,7 @@ class CustomEndpointClient:
 
     def post(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -669,10 +669,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated ``POST`` request and return the raw response.
 
         Use ``json`` for JSON bodies, ``data`` for form or raw data, ``files``
@@ -698,7 +698,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -706,7 +706,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -744,7 +744,7 @@ class CustomEndpointClient:
 
     def put(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -755,10 +755,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated ``PUT`` request and return the raw response.
 
         Use this for full-resource replacement endpoints that expect JSON, form
@@ -784,7 +784,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -792,7 +792,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -830,7 +830,7 @@ class CustomEndpointClient:
 
     def patch(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -841,10 +841,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated ``PATCH`` request and return the raw response.
 
         Use this for partial update endpoints that expect JSON, form data,
@@ -870,7 +870,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -878,7 +878,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -916,7 +916,7 @@ class CustomEndpointClient:
 
     def delete(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -926,10 +926,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated ``DELETE`` request and return the raw response.
 
         ``json``, ``data``, and ``content`` are available for endpoints that
@@ -954,7 +954,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -962,7 +962,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -999,17 +999,17 @@ class CustomEndpointClient:
 
     async def get_async(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
         params: Mapping[str, Any] | None = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated async ``GET`` request and return the raw response.
 
         Args:
@@ -1028,7 +1028,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -1036,7 +1036,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -1070,7 +1070,7 @@ class CustomEndpointClient:
 
     async def post_async(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -1081,10 +1081,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated async ``POST`` request and return the raw response.
 
         Use ``json`` for JSON bodies, ``data`` for form or raw data, ``files``
@@ -1110,7 +1110,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -1118,7 +1118,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -1156,7 +1156,7 @@ class CustomEndpointClient:
 
     async def put_async(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -1167,10 +1167,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated async ``PUT`` request and return the raw response.
 
         Use this for full-resource replacement endpoints that expect JSON, form
@@ -1196,7 +1196,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -1204,7 +1204,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -1242,7 +1242,7 @@ class CustomEndpointClient:
 
     async def patch_async(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -1253,10 +1253,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated async ``PATCH`` request and return the raw response.
 
         Use this for partial update endpoints that expect JSON, form data,
@@ -1282,7 +1282,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -1290,7 +1290,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin
@@ -1328,7 +1328,7 @@ class CustomEndpointClient:
 
     async def delete_async(
         self,
-        path: str | httpx.URL,
+        path: str | httpx2.URL,
         *,
         base_url: str | None = None,
         headers: Mapping[str, str] | None = None,
@@ -1338,10 +1338,10 @@ class CustomEndpointClient:
         content: Any = None,
         cookies: Any = None,
         follow_redirects: bool | None = None,
-        timeout: float | httpx.Timeout | None = None,
+        timeout: float | httpx2.Timeout | None = None,
         extensions: Mapping[str, Any] | None = None,
         allow_external_auth: bool = False,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Send an authenticated async ``DELETE`` request and return the raw response.
 
         ``json``, ``data``, and ``content`` are available for endpoints that
@@ -1366,7 +1366,7 @@ class CustomEndpointClient:
             follow_redirects: Whether to follow redirects for this request.
                 ``None`` keeps ``SVIConfig.follow_redirects``.
             timeout: Timeout for this request, in seconds or as an
-                ``httpx.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
+                ``httpx2.Timeout``. ``None`` keeps ``SVIConfig.timeout``.
             extensions: HTTPX request extensions, passed through unchanged.
             allow_external_auth: When ``True``, permit a request to an origin
                 other than the configured base URL, including one carrying SDK
@@ -1374,7 +1374,7 @@ class CustomEndpointClient:
                 the base-URL origin.
 
         Returns:
-            Raw ``httpx.Response``. Callers own status handling and payload parsing.
+            Raw ``httpx2.Response``. Callers own status handling and payload parsing.
 
         Raises:
             AuthConfigurationError: When the resolved URL targets an origin

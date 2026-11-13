@@ -9,7 +9,7 @@ import zipfile
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -27,11 +27,11 @@ from tests.detailed_fakes import mirror_detailed
 
 
 class _HTTPRecorder:
-    def __init__(self, *responses: httpx.Response) -> None:
+    def __init__(self, *responses: httpx2.Response) -> None:
         self._responses = list(responses)
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         self.calls.append((method, url, kwargs))
         return self._responses.pop(0)
 
@@ -51,9 +51,9 @@ def _client(handler: Any = None) -> SVIClient:
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         sync_httpx_args={
-            "transport": httpx.MockTransport(handler or (lambda request: httpx.Response(500)))
+            "transport": httpx2.MockTransport(handler or (lambda request: httpx2.Response(500)))
         },
-        async_httpx_args={"transport": httpx.MockTransport(lambda request: httpx.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda request: httpx2.Response(500))},
     )
 
 
@@ -172,9 +172,9 @@ def test_config_domain_component_subsets_and_validate_only_skip_alerts() -> None
         return SimpleNamespace(status_code=200, parsed=None)
 
     sand_api.import_configuration_detailed = _validate_sand
-    alerts_api.create_handle_import_detailed = lambda **kwargs: calls.append(
-        "alerts"
-    ) or SimpleNamespace(status_code=200, parsed=None)
+    alerts_api.create_handle_import_detailed = lambda **kwargs: (
+        calls.append("alerts") or SimpleNamespace(status_code=200, parsed=None)
+    )
 
     sand_only = client.admin.config.export_bundle(include=("sand",))
     assert sand_only.components == ("sand",)
@@ -200,10 +200,13 @@ def test_config_domain_alerts_async_import_and_partial_failure() -> None:
     alerts_api = cast(Any, client.api.alerts)
     calls: list[tuple[str, dict[str, Any]]] = []
 
-    sand_api.import_configuration_detailed = lambda **kwargs: calls.append((
-        "sand",
-        kwargs,
-    )) or SimpleNamespace(status_code=200, parsed=None)
+    sand_api.import_configuration_detailed = lambda **kwargs: (
+        calls.append((
+            "sand",
+            kwargs,
+        ))
+        or SimpleNamespace(status_code=200, parsed=None)
+    )
 
     def _async_import(**kwargs: Any) -> SimpleNamespace:
         calls.append(("alerts_async", kwargs))
@@ -279,19 +282,19 @@ def test_admin_entity_relationship_and_search_type_services_cover_binding_and_mi
     # takes went unexercised here.
     search_type_requests: list[tuple[str, dict[str, str]]] = []
 
-    def _sand(request: httpx.Request) -> httpx.Response:
+    def _sand(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         search_type_requests.append((path, dict(request.url.params)))
         if path.endswith("/admin/config/types"):
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"count": 1, "items": [{"name": "account", "label": "Account"}]}
             )
         if "/admin/config/types/" in path:
             name = path.rsplit("/", 1)[-1]
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"name": name, "label": name.title(), "config": _SEARCH_TYPE_CONFIG}
             )
-        return httpx.Response(500)
+        return httpx2.Response(500)
 
     client = _client(_sand)
     datahub_api = cast(Any, client.api.datahub)
@@ -354,7 +357,7 @@ def test_admin_entity_relationship_and_search_type_services_cover_binding_and_mi
     datahub_api.reconstruct_stored_object_async = _reconstruct_async
 
     relationship_http = _HTTPRecorder(
-        httpx.Response(
+        httpx2.Response(
             200,
             json=[
                 {
@@ -367,7 +370,7 @@ def test_admin_entity_relationship_and_search_type_services_cover_binding_and_mi
                 }
             ],
         ),
-        httpx.Response(
+        httpx2.Response(
             200,
             json=[
                 {
@@ -519,7 +522,7 @@ def test_search_types_service_reads_raw_event_field_specs_without_generated_date
     client = _client()
     sand_api = cast(Any, client.api.sand)
     search_http = _HTTPRecorder(
-        httpx.Response(
+        httpx2.Response(
             200,
             json={
                 "items": [
@@ -530,7 +533,7 @@ def test_search_types_service_reads_raw_event_field_specs_without_generated_date
                 ]
             },
         ),
-        httpx.Response(
+        httpx2.Response(
             200,
             json={
                 "name": "investigation",

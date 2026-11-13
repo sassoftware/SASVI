@@ -7,7 +7,7 @@ import logging
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime import ChildDocumentRuntime, DocumentRuntimeError
@@ -524,8 +524,8 @@ class _AsyncFakeHTTPX:
     def __init__(self, sync_client: Any) -> None:
         self._sync = sync_client
 
-    async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
-        return cast(httpx.Response, self._sync.request(method, url, **kwargs))
+    async def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
+        return cast(httpx2.Response, self._sync.request(method, url, **kwargs))
 
 
 def _wire_async_http(api: FakeDatahubAPI) -> None:
@@ -997,8 +997,8 @@ def test_child_collection_create_with_images_cleans_up_on_patch_failure(
     collection = ChildDocumentCollection(runtime, child_type_name="person_address")
 
     deleted: list[str] = []
-    api.delete_detached_file = (
-        lambda **kwargs: deleted.append(  # type: ignore[assignment]
+    api.delete_detached_file = lambda **kwargs: (
+        deleted.append(  # type: ignore[assignment]
             kwargs["file_id"]
         )
         or None
@@ -1259,8 +1259,8 @@ def test_a_rejected_attachment_etag_read_is_logged(
         def get_httpx_client(self) -> Any:
             return self
 
-        def request(self, **kwargs: Any) -> httpx.Response:
-            return httpx.Response(403, json={"message": "denied"})
+        def request(self, **kwargs: Any) -> httpx2.Response:
+            return httpx2.Response(403, json={"message": "denied"})
 
     # The HEAD runs through the generated headersForFileAssociation.
     monkeypatch.setattr(runtime, "_generated_client", lambda: _Client())

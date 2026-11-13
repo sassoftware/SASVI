@@ -20,7 +20,7 @@ import logging
 from collections.abc import Callable
 from typing import Any, Literal
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -91,7 +91,7 @@ class FakeDataHub:
             ]
 
     # -- transport ------------------------------------------------------
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if method == "GET" and path == "/svi-datahub/admin/storedObjects":
             name = request.url.params.get("name")
@@ -102,9 +102,9 @@ class FakeDataHub:
                     {"name": "child_id", "dataType": "STRING"},
                     {"name": "name", "dataType": "STRING"},
                 ]
-            return httpx.Response(200, json=body)
+            return httpx2.Response(200, json=body)
         if method == "GET" and path == "/svi-datahub/admin/storedObjects/all":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json=[
                     {"name": "parent", "type": "MANAGED"},
@@ -117,20 +117,22 @@ class FakeDataHub:
             limit = int(request.url.params.get("limit", 40))
             self.wire.append(f"GET children start={start} limit={limit}")
             page = copy.deepcopy(children[start : start + limit])
-            return httpx.Response(200, json={"items": page, "count": len(children), "start": start})
+            return httpx2.Response(
+                200, json={"items": page, "count": len(children), "start": start}
+            )
         if method == "GET" and path == PARENT_PATH:
             self.wire.append("GET parent")
-            return httpx.Response(200, json=copy.deepcopy(self.state))
+            return httpx2.Response(200, json=copy.deepcopy(self.state))
         if method == "POST" and path == LOCK_PATH:
             if self.before_lock is not None:
                 self.before_lock(self)
                 self.before_lock = None
             self.wire.append("POST lock")
-            return httpx.Response(201)
+            return httpx2.Response(201)
         if method == "HEAD" and path == PARENT_PATH:
             self.wire.append("HEAD parent")
             headers = {"ETag": str(self.state["fieldValues"]["version"])} if self.send_etag else {}
-            return httpx.Response(200, headers=headers)
+            return httpx2.Response(200, headers=headers)
         if method == "PUT" and path == PARENT_PATH:
             if self.before_put is not None:
                 self.before_put(self)
@@ -140,13 +142,13 @@ class FakeDataHub:
             current = int(self.state["fieldValues"]["version"])
             if_match = request.headers.get("If-Match")
             if if_match is not None and if_match != str(current):
-                return httpx.Response(412, json={"message": "If-Match mismatch"})
+                return httpx2.Response(412, json={"message": "If-Match mismatch"})
             if self.mode == "body_version":
                 sent = body.get("fieldValues", {}).get("version")
                 if sent is None:
-                    return httpx.Response(428, json={"message": "no version"})
+                    return httpx2.Response(428, json={"message": "no version"})
                 if sent != current:
-                    return httpx.Response(
+                    return httpx2.Response(
                         412, json={"message": "The document in the request body was out of date"}
                     )
             body["fieldValues"]["version"] = current + 1
@@ -157,24 +159,24 @@ class FakeDataHub:
                     child["id"] = f"server-{self._next_child_id}"
                     child.setdefault("fieldValues", {})["child_id"] = child["id"]
             self.state = body
-            return httpx.Response(200, json=copy.deepcopy(self.state))
+            return httpx2.Response(200, json=copy.deepcopy(self.state))
         if method == "DELETE" and path == LOCK_PATH:
             self.wire.append("DELETE lock")
             if self.unlock_fails:
-                return httpx.Response(500, json={"message": "lock service down"})
-            return httpx.Response(204)
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+                return httpx2.Response(500, json={"message": "lock service down"})
+            return httpx2.Response(204)
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client(server: FakeDataHub, *, every_request: list[str] | None = None) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if every_request is not None:
             name = request.url.params.get("name")
             suffix = f"?name={name}" if name else ""
             every_request.append(f"{request.method} {request.url.path}{suffix}")
         return server.handler(request)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -255,7 +257,7 @@ def test_without_an_etag_the_precondition_is_the_locked_body_version() -> None:
     sent: list[dict[str, Any]] = []
     original_handler = server.handler
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
             sent.append(dict(request.headers))
         return original_handler(request)
@@ -263,7 +265,7 @@ def test_without_an_etag_the_precondition_is_the_locked_body_version() -> None:
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(recording)},
+        sync_httpx_args={"transport": httpx2.MockTransport(recording)},
     )
     with SVIClient(config=config, auth=StaticTokenProvider("t")) as client:
         child = _child(client)
@@ -459,7 +461,7 @@ class _MetadataServer(FakeDataHub):
         super().__init__(mode="if_match")
         self.metadata_reads: list[str] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/svi-datahub/admin/storedObjects":
             name = str(request.url.params.get("name"))
             self.metadata_reads.append(name)
@@ -471,7 +473,7 @@ class _MetadataServer(FakeDataHub):
                     {"name": "name", "dataType": "STRING"},
                     {"name": "created_by", "dataType": "STRING", "readOnly": True},
                 ]
-            return httpx.Response(200, json=body)
+            return httpx2.Response(200, json=body)
         return super().handler(request)
 
 

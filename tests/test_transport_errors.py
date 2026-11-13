@@ -3,7 +3,7 @@
 """Regression tests: every transport failure leaves as an SVIError.
 
 A dead tenant, a proxy hiccup or a bad TLS chain used to surface as a raw
-``httpx`` exception, so callers that wrapped SDK calls in ``except SVIError``
+``httpx2`` exception, so callers that wrapped SDK calls in ``except SVIError``
 saw nothing and the CLI exited 70 ("unexpected error"). These tests pin the
 mapping, the retry rules that follow from it, and the outcome flag a caller
 needs before resending a non-idempotent request.
@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -36,7 +36,7 @@ BASE_URL = "https://viya.example.test"
 
 
 def _client(handler: Any, **overrides: Any) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url=BASE_URL,
         retry_backoff_seconds=0.0,
@@ -49,35 +49,35 @@ def _client(handler: Any, **overrides: Any) -> SVIClient:
 
 
 def _raising_handler(failure: Exception) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
-        if isinstance(failure, httpx.RequestError):
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if isinstance(failure, httpx2.RequestError):
             failure.request = request
         raise failure
 
     return handler
 
 
-def _tls_failure() -> httpx.ConnectError:
+def _tls_failure() -> httpx2.ConnectError:
     import ssl
 
-    error = httpx.ConnectError("tls handshake failed")
+    error = httpx2.ConnectError("tls handshake failed")
     error.__context__ = ssl.SSLError("CERTIFICATE_VERIFY_FAILED")
     return error
 
 
 _MAPPING: list[tuple[str, Exception, type[SVIError], bool | None]] = [
-    ("connect refused", httpx.ConnectError("refused"), ServiceUnreachableError, False),
-    ("connect timeout", httpx.ConnectTimeout("too slow"), ServiceUnreachableError, False),
-    ("proxy", httpx.ProxyError("bad proxy"), ServiceUnreachableError, False),
-    ("pool timeout", httpx.PoolTimeout("no free connection"), NetworkError, False),
-    ("read timeout", httpx.ReadTimeout("no body"), NetworkError, True),
-    ("write timeout", httpx.WriteTimeout("stalled"), NetworkError, True),
-    ("read error", httpx.ReadError("reset"), NetworkError, True),
-    ("remote protocol", httpx.RemoteProtocolError("server disconnected"), NetworkError, True),
-    ("unsupported protocol", httpx.UnsupportedProtocol("gopher"), ValidationError, None),
-    ("local protocol", httpx.LocalProtocolError("bad header"), ValidationError, None),
-    ("decoding", httpx.DecodingError("bad gzip"), MalformedResponseError, None),
-    ("too many redirects", httpx.TooManyRedirects("loop"), MalformedResponseError, None),
+    ("connect refused", httpx2.ConnectError("refused"), ServiceUnreachableError, False),
+    ("connect timeout", httpx2.ConnectTimeout("too slow"), ServiceUnreachableError, False),
+    ("proxy", httpx2.ProxyError("bad proxy"), ServiceUnreachableError, False),
+    ("pool timeout", httpx2.PoolTimeout("no free connection"), NetworkError, False),
+    ("read timeout", httpx2.ReadTimeout("no body"), NetworkError, True),
+    ("write timeout", httpx2.WriteTimeout("stalled"), NetworkError, True),
+    ("read error", httpx2.ReadError("reset"), NetworkError, True),
+    ("remote protocol", httpx2.RemoteProtocolError("server disconnected"), NetworkError, True),
+    ("unsupported protocol", httpx2.UnsupportedProtocol("gopher"), ValidationError, None),
+    ("local protocol", httpx2.LocalProtocolError("bad header"), ValidationError, None),
+    ("decoding", httpx2.DecodingError("bad gzip"), MalformedResponseError, None),
+    ("too many redirects", httpx2.TooManyRedirects("loop"), MalformedResponseError, None),
 ]
 
 
@@ -131,9 +131,9 @@ def test_tls_failure_is_typed_and_never_transient() -> None:
 def test_network_errors_retry_idempotent_methods_then_raise_typed() -> None:
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
-        raise httpx.ConnectError("refused", request=request)
+        raise httpx2.ConnectError("refused", request=request)
 
     with _client(handler, max_retries=2) as client:
         with pytest.raises(ServiceUnreachableError) as raised:
@@ -146,9 +146,9 @@ def test_network_errors_retry_idempotent_methods_then_raise_typed() -> None:
 def test_unsendable_requests_are_not_retried() -> None:
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
-        raise httpx.LocalProtocolError("bad header")
+        raise httpx2.LocalProtocolError("bad header")
 
     with _client(handler, max_retries=3) as client:
         with pytest.raises(ValidationError):
@@ -158,7 +158,7 @@ def test_unsendable_requests_are_not_retried() -> None:
 
 
 def test_custom_endpoint_transport_failures_are_typed() -> None:
-    with _client(_raising_handler(httpx.ConnectError("refused"))) as client:
+    with _client(_raising_handler(httpx2.ConnectError("refused"))) as client:
         with pytest.raises(ServiceUnreachableError):
             client.custom.get("/identities/users/@currentUser")
 
@@ -171,7 +171,7 @@ def test_token_request_transport_failure_is_typed_and_scoped_to_the_call() -> No
         password="fictional",
         base_url=BASE_URL,
         sync_httpx_args={
-            "transport": httpx.MockTransport(_raising_handler(httpx.ConnectError("refused")))
+            "transport": httpx2.MockTransport(_raising_handler(httpx2.ConnectError("refused")))
         },
     )
     config = SVIConfig(
@@ -179,7 +179,7 @@ def test_token_request_transport_failure_is_typed_and_scoped_to_the_call() -> No
         max_retries=0,
         retry_backoff_seconds=0.0,
         sync_httpx_args={
-            "transport": httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+            "transport": httpx2.MockTransport(lambda request: httpx2.Response(200, json=[]))
         },
     )
     with SVIClient(config=config, auth=provider) as client:
@@ -193,24 +193,24 @@ def test_token_request_transport_failure_is_typed_and_scoped_to_the_call() -> No
 def test_token_request_transport_failure_is_retried_under_the_outer_policy() -> None:
     token_attempts = {"count": 0}
 
-    def token_handler(request: httpx.Request) -> httpx.Response:
+    def token_handler(request: httpx2.Request) -> httpx2.Response:
         token_attempts["count"] += 1
         if token_attempts["count"] == 1:
-            raise httpx.ConnectError("refused", request=request)
-        return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+            raise httpx2.ConnectError("refused", request=request)
+        return httpx2.Response(200, json={"access_token": "t", "expires_in": 3600})
 
     provider = UsernamePasswordTokenProvider(
         username="sas",
         password="fictional",
         base_url=BASE_URL,
-        sync_httpx_args={"transport": httpx.MockTransport(token_handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(token_handler)},
     )
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=1,
         retry_backoff_seconds=0.0,
         sync_httpx_args={
-            "transport": httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+            "transport": httpx2.MockTransport(lambda request: httpx2.Response(200, json=[]))
         },
     )
     with SVIClient(config=config, auth=provider) as client:

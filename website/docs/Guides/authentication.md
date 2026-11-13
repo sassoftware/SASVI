@@ -167,7 +167,7 @@ the client secret, the authorization code and the PKCE verifier also render as `
 the SDK's own frames. HTTPX's frames further down still hold the encoded form body for the
 moment the request is in flight. Sentry's default settings, `rich.traceback(show_locals=True)`
 and `traceback.TracebackException(capture_locals=True)` record those frames when a token request
-fails. Turn off local-variable capture in such a reporter, or scrub `sasvi.auth` and `httpx`
+fails. Turn off local-variable capture in such a reporter, or scrub `sasvi.auth` and `httpx2`
 frames, wherever the process holds a password or client secret.
 
 ## Reuse the `sasvi auth login` cache in a long-running process
@@ -221,7 +221,7 @@ also configure the client itself, and `SASVI_TIMEOUT` takes a different default 
 | `SASVI_TOKEN_URL` | Full token endpoint URL, for when SAS Logon is not on the tenant host. The SDK trims it back to the SAS Logon service root and drops any query string, so the token request always goes to `<root>/oauth/token` on that URL's host. | `<SASVI_BASE_URL>/SASLogon` |
 | `SASVI_SCOPES` | Requested scopes, separated by commas or spaces | No scopes requested |
 | `SASVI_TIMEOUT` | Timeout in seconds | `10.0` on the token call, `30.0` on the client |
-| `SASVI_VERIFY_SSL` | TLS verification: `true`, `false`, or the path of a CA bundle file or certificate directory | `true` on both |
+| `SASVI_VERIFY_SSL` | TLS verification: `true` (check against the operating system's trust store), `false`, or the path of a CA bundle file or certificate directory | `true` on both |
 
 Case 3 passes through whichever of `SASVI_CLIENT_ID` and `SASVI_CLIENT_SECRET` is set, and falls back
 to the `sas.cli` client id when `SASVI_CLIENT_ID` is not. Only one of the pair can ever reach case 3,
@@ -257,9 +257,7 @@ To get the CLI's behavior in Python:
 from sasvi import SVIClient
 from sasvi.profiles import active_profile_name
 
-svi = SVIClient.from_env(
-    env_file=".env", profile=active_profile_name(), use_login_cache=True
-)
+svi = SVIClient.from_env(env_file=".env", profile=active_profile_name(), use_login_cache=True)
 print(svi.environment_host)  # check the tenant before you write
 ```
 

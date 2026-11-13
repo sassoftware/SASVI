@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Offline tests for the `sasvi shape` command group.
 
-`upload` runs through the real SDK over `httpx.MockTransport`, so the request
+`upload` runs through the real SDK over `httpx2.MockTransport`, so the request
 bodies below are what `client.admin.shapes.create` puts on the wire.
 """
 
@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from .conftest import CliTransport, error_body
@@ -35,9 +35,9 @@ def _write(tmp_path: Path, document: Any, name: str = "areas.geojson") -> Path:
     return path
 
 
-def _echo_created(request: httpx.Request) -> httpx.Response:
+def _echo_created(request: httpx2.Request) -> httpx2.Response:
     body = json.loads(request.content)
-    return httpx.Response(201, json={**body, "id": f"id-{body['name']}"})
+    return httpx2.Response(201, json={**body, "id": f"id-{body['name']}"})
 
 
 def _invoke(cli_runner: Any, sasvi_app: Any, *args: str) -> Any:
@@ -325,9 +325,9 @@ def test_a_rejected_shape_does_not_hide_the_ones_that_were_stored(
 ) -> None:
     """The run reports every shape that failed, keeps going, and exits non-zero."""
 
-    def _respond(request: httpx.Request) -> httpx.Response:
+    def _respond(request: httpx2.Request) -> httpx2.Response:
         if json.loads(request.content)["name"] == "Bad":
-            return httpx.Response(400, json=error_body(400, "invalid geometry"))
+            return httpx2.Response(400, json=error_body(400, "invalid geometry"))
         return _echo_created(request)
 
     cli_transport.route("POST", "/admin/config/shapes", handler=_respond)

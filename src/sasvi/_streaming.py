@@ -13,12 +13,12 @@ module applies both to a stream:
   64 KiB of the error body;
 - a ``Content-Length`` over the cap is refused before anything is read;
 - every chunk is counted, and the read stops once the cap is passed;
-- an ``httpx`` failure on open or mid-read becomes the SDK's typed error.
+- an ``httpx2`` failure on open or mid-read becomes the SDK's typed error.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Generator, Iterator
 from contextlib import (
     AbstractAsyncContextManager,
     AbstractContextManager,
@@ -27,7 +27,7 @@ from contextlib import (
 )
 from typing import Any
 
-import httpx
+import httpx2
 
 from ._logging import safe_url
 from ._runtime import _declared_size_violation, _too_large, _transport_failure
@@ -59,7 +59,7 @@ def response_cap(generated_client: Any) -> int | None:
 class CheckedStream:
     """A streamed response whose status and declared size have been checked."""
 
-    def __init__(self, response: httpx.Response, max_bytes: int | None) -> None:
+    def __init__(self, response: httpx2.Response, max_bytes: int | None) -> None:
         """Wrap ``response``, counting what is read against ``max_bytes``.
 
         Args:
@@ -71,7 +71,7 @@ class CheckedStream:
         self._read = 0
 
     @property
-    def response(self) -> httpx.Response:
+    def response(self) -> httpx2.Response:
         """The open response, for its headers."""
         return self._response
 
@@ -119,7 +119,7 @@ class CheckedStream:
             yield self._count(chunk)
 
 
-def _check_declared_size(response: httpx.Response, max_bytes: int | None) -> None:
+def _check_declared_size(response: httpx2.Response, max_bytes: int | None) -> None:
     declared = _declared_size_violation(response, max_bytes)
     if declared is not None:
         request = response.request
@@ -130,7 +130,7 @@ def _check_declared_size(response: httpx.Response, max_bytes: int | None) -> Non
         )
 
 
-def _error_body(response: httpx.Response) -> bytes:
+def _error_body(response: httpx2.Response) -> bytes:
     body = b""
     for chunk in response.iter_bytes():
         body += chunk
@@ -139,7 +139,7 @@ def _error_body(response: httpx.Response) -> bytes:
     return body[:ERROR_BODY_BYTES]
 
 
-async def _error_body_async(response: httpx.Response) -> bytes:
+async def _error_body_async(response: httpx2.Response) -> bytes:
     body = b""
     async for chunk in response.aiter_bytes():
         body += chunk
@@ -150,13 +150,13 @@ async def _error_body_async(response: httpx.Response) -> bytes:
 
 @contextmanager
 def checked_stream(
-    opener: Callable[[], AbstractContextManager[httpx.Response]],
+    opener: Callable[[], AbstractContextManager[httpx2.Response]],
     *,
     method: str,
     url: str,
     max_bytes: int | None,
     failure: StatusFailure,
-) -> Iterator[CheckedStream]:
+) -> Generator[CheckedStream, None, None]:
     """Open a generated stream and yield its body once the status is 200.
 
     Args:
@@ -181,7 +181,7 @@ def checked_stream(
                 raise failure(response.status_code, _error_body(response))
             _check_declared_size(response, max_bytes)
             yield CheckedStream(response, max_bytes)
-    except httpx.HTTPError as exc:
+    except httpx2.HTTPError as exc:
         # A stream skips the retry loop that maps transport failures,
         # so they are mapped here. A stream is never retried.
         raise _transport_failure(exc, method=method, url=url, attempts=1) from exc
@@ -189,13 +189,13 @@ def checked_stream(
 
 @asynccontextmanager
 async def checked_stream_async(
-    opener: Callable[[], AbstractAsyncContextManager[httpx.Response]],
+    opener: Callable[[], AbstractAsyncContextManager[httpx2.Response]],
     *,
     method: str,
     url: str,
     max_bytes: int | None,
     failure: StatusFailure,
-) -> AsyncIterator[CheckedStream]:
+) -> AsyncGenerator[CheckedStream, None]:
     """Async variant of :func:`checked_stream`.
 
     Args:
@@ -220,5 +220,5 @@ async def checked_stream_async(
                 raise failure(response.status_code, await _error_body_async(response))
             _check_declared_size(response, max_bytes)
             yield CheckedStream(response, max_bytes)
-    except httpx.HTTPError as exc:
+    except httpx2.HTTPError as exc:
         raise _transport_failure(exc, method=method, url=url, attempts=1) from exc

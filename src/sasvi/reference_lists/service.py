@@ -378,7 +378,7 @@ class ReferenceListItemRecord(RawBackedHandle):
 
     @property
     def label(self) -> str | None:
-        """Return the item label.
+        """The item label.
 
         Returns:
             The item label, or ``None`` when the item is unlabeled.
@@ -387,7 +387,7 @@ class ReferenceListItemRecord(RawBackedHandle):
 
     @property
     def description(self) -> str | None:
-        """Return the item description.
+        """The item description.
 
         Returns:
             The item description, or ``None`` when absent.
@@ -396,7 +396,7 @@ class ReferenceListItemRecord(RawBackedHandle):
 
     @property
     def archived(self) -> bool:
-        """Return whether the item is archived.
+        """Whether the item is archived.
 
         Returns:
             ``True`` when the item is archived.
@@ -931,7 +931,7 @@ class ReferenceListRecord(RawBackedHandle):
 
     @property
     def label(self) -> str | None:
-        """Return the list label.
+        """The list label.
 
         Returns:
             The list label, or ``None`` when unlabeled.
@@ -943,7 +943,7 @@ class ReferenceListRecord(RawBackedHandle):
 
     @property
     def description(self) -> str | None:
-        """Return the list description.
+        """The list description.
 
         Returns:
             The list description, or ``None`` when absent.
@@ -952,7 +952,7 @@ class ReferenceListRecord(RawBackedHandle):
 
     @property
     def archived(self) -> bool:
-        """Return whether the list is archived.
+        """Whether the list is archived.
 
         Returns:
             ``True`` when the list is archived.
@@ -964,7 +964,7 @@ class ReferenceListRecord(RawBackedHandle):
 
     @property
     def max_code_length(self) -> int | None:
-        """Return the maximum allowed code length.
+        """The maximum allowed code length.
 
         Returns:
             The configured maximum code length, or ``None`` when unspecified.
@@ -976,7 +976,7 @@ class ReferenceListRecord(RawBackedHandle):
 
     @property
     def alphabetical_sort(self) -> bool:
-        """Return whether the list sorts alphabetically.
+        """Whether the list sorts alphabetically.
 
         Returns:
             ``True`` when alphabetical sorting is enabled.

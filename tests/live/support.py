@@ -124,7 +124,7 @@ def live_settings_from_env() -> LiveSettings:
 def _warm_client(client: SVIClient, *, attempts: int = 3, delay_seconds: float = 2.0) -> None:
     """Make the first tenant call, retrying a transient network failure.
 
-    The retry caught ``httpx.TimeoutException`` and ``httpx.ReadError``,
+    The retry caught ``httpx2.TimeoutException`` and ``httpx2.ReadError``,
     but the SDK maps every transport failure to a ``sasvi.errors`` type before
     it leaves the client, so the clause never matched and the session-scoped
     client failed on the first blip. ``TLSError`` is not a ``NetworkError`` and
@@ -174,8 +174,8 @@ def build_live_client(settings: LiveSettings) -> SVIClient:
     # On a certificate failure the harness rebuilt the client with
     # verify_ssl=False and resent the password grant with no opt-in, only a
     # WARNING. The branch was dead (the SDK raises TLSError, not
-    # httpx.ConnectError), so it promised a downgrade it never performed and
-    # would have performed one silently had a raw httpx error ever escaped.
+    # httpx2.ConnectError), so it promised a downgrade it never performed and
+    # would have performed one silently had a raw httpx2 error ever escaped.
     # The only way to talk to a self-signed tenant is the explicit knob.
     try:
         _warm_client(client)

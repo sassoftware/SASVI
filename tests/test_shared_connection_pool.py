@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -48,12 +48,12 @@ def _client(**kwargs: Any) -> SVIClient:
     )
 
 
-def _sync_clients(client: SVIClient) -> list[httpx.Client]:
+def _sync_clients(client: SVIClient) -> list[httpx2.Client]:
     found = [generated.get_httpx_client() for generated in client._generated_clients.values()]
     return [*found, client.custom._client]
 
 
-def _async_clients(client: SVIClient) -> list[httpx.AsyncClient]:
+def _async_clients(client: SVIClient) -> list[httpx2.AsyncClient]:
     found = [generated.get_async_httpx_client() for generated in client._generated_clients.values()]
     return [*found, client.custom._async_client]
 
@@ -67,7 +67,7 @@ def _innermost(transport: Any) -> Any:
     return transport
 
 
-def _max_connections(transport: httpx.HTTPTransport | httpx.AsyncHTTPTransport) -> int:
+def _max_connections(transport: httpx2.HTTPTransport | httpx2.AsyncHTTPTransport) -> int:
     return transport._pool._max_connections  # type: ignore[no-any-return]
 
 
@@ -83,15 +83,15 @@ def test_every_sync_and_async_client_sends_through_one_pool() -> None:
     assert len(_sync_clients(client)) == 8
     assert sync_pools == {id(pool._sync)}
     assert async_pools == {id(pool._async)}
-    assert isinstance(pool._sync, httpx.HTTPTransport)
-    assert isinstance(pool._async, httpx.AsyncHTTPTransport)
+    assert isinstance(pool._sync, httpx2.HTTPTransport)
+    assert isinstance(pool._async, httpx2.AsyncHTTPTransport)
     client.close()
 
 
 def test_one_client_builds_one_transport_per_side(monkeypatch: pytest.MonkeyPatch) -> None:
     built: list[str] = []
-    sync_init = httpx.HTTPTransport.__init__
-    async_init = httpx.AsyncHTTPTransport.__init__
+    sync_init = httpx2.HTTPTransport.__init__
+    async_init = httpx2.AsyncHTTPTransport.__init__
 
     def counting_sync(self: Any, *args: Any, **kwargs: Any) -> None:
         built.append("sync")
@@ -101,8 +101,8 @@ def test_one_client_builds_one_transport_per_side(monkeypatch: pytest.MonkeyPatc
         built.append("async")
         async_init(self, *args, **kwargs)
 
-    monkeypatch.setattr(httpx.HTTPTransport, "__init__", counting_sync)
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "__init__", counting_async)
+    monkeypatch.setattr(httpx2.HTTPTransport, "__init__", counting_sync)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "__init__", counting_async)
     client = _client()
     # 16 before, one per HTTPX client.
     assert sorted(built) == ["async", "sync"]
@@ -186,8 +186,8 @@ def test_two_services_reuse_one_connection_async(server: type[_Handler]) -> None
 def test_limits_is_a_cap_across_services(server: type[_Handler]) -> None:
     client = _client(
         base_url=server.base,  # type: ignore[attr-defined]
-        limits=httpx.Limits(max_connections=1),
-        timeout=httpx.Timeout(5.0, pool=0.3),
+        limits=httpx2.Limits(max_connections=1),
+        timeout=httpx2.Timeout(5.0, pool=0.3),
         max_retries=0,
     )
     with client:
@@ -203,8 +203,8 @@ def test_limits_is_a_cap_across_services(server: type[_Handler]) -> None:
 def test_limits_is_a_cap_across_services_async(server: type[_Handler]) -> None:
     client = _client(
         base_url=server.base,  # type: ignore[attr-defined]
-        limits=httpx.Limits(max_connections=1),
-        timeout=httpx.Timeout(5.0, pool=0.3),
+        limits=httpx2.Limits(max_connections=1),
+        timeout=httpx2.Timeout(5.0, pool=0.3),
         max_retries=0,
     )
 
@@ -223,7 +223,7 @@ def test_limits_is_a_cap_across_services_async(server: type[_Handler]) -> None:
 
 
 def test_limits_option_sizes_both_pools() -> None:
-    client = _client(limits=httpx.Limits(max_connections=7))
+    client = _client(limits=httpx2.Limits(max_connections=7))
     assert _max_connections(client._connection_pool._sync) == 7
     assert _max_connections(client._connection_pool._async) == 7
     client.close()
@@ -231,8 +231,8 @@ def test_limits_option_sizes_both_pools() -> None:
 
 def test_httpx_args_limits_size_their_own_side() -> None:
     client = _client(
-        sync_httpx_args={"limits": httpx.Limits(max_connections=3)},
-        async_httpx_args={"limits": httpx.Limits(max_connections=4)},
+        sync_httpx_args={"limits": httpx2.Limits(max_connections=3)},
+        async_httpx_args={"limits": httpx2.Limits(max_connections=4)},
     )
     assert _max_connections(client._connection_pool._sync) == 3
     assert _max_connections(client._connection_pool._async) == 4
@@ -246,7 +246,7 @@ def test_default_limits_are_httpx_defaults() -> None:
 
 
 def test_limits_on_svi_client_reaches_the_config() -> None:
-    limits = httpx.Limits(max_connections=9)
+    limits = httpx2.Limits(max_connections=9)
     client = SVIClient(base_url=BASE, auth=StaticTokenProvider("fictional-token"), limits=limits)
     assert client.runtime_config.limits is limits
     assert _max_connections(client._connection_pool._sync) == 9
@@ -258,13 +258,13 @@ def test_limits_twice_is_refused() -> None:
     with pytest.raises(SVIConfigurationError, match="limits is set together"):
         SVIConfig(
             base_url=BASE,
-            limits=httpx.Limits(max_connections=2),
-            async_httpx_args={"limits": httpx.Limits(max_connections=3)},
+            limits=httpx2.Limits(max_connections=2),
+            async_httpx_args={"limits": httpx2.Limits(max_connections=3)},
         )
 
 
 def test_limits_must_be_httpx_limits() -> None:
-    with pytest.raises(SVIConfigurationError, match="httpx.Limits"):
+    with pytest.raises(SVIConfigurationError, match="httpx2.Limits"):
         SVIConfig(base_url=BASE, limits=10)  # type: ignore[arg-type]
 
 
@@ -315,7 +315,7 @@ def test_close_closes_the_pool_after_every_client(monkeypatch: pytest.MonkeyPatc
 
 def test_pool_closes_are_idempotent() -> None:
     pool = SharedConnectionPool(
-        sync_transport=httpx.HTTPTransport(), async_transport=httpx.AsyncHTTPTransport()
+        sync_transport=httpx2.HTTPTransport(), async_transport=httpx2.AsyncHTTPTransport()
     )
     pool.close()
     pool.close()
@@ -334,14 +334,14 @@ def test_pool_closes_are_idempotent() -> None:
 def test_second_loop_on_another_service_is_still_refused() -> None:
     sent: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(request.url.path)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = _client()
     # Swap the real pool for a mock so nothing leaves the process; the clients
     # still go through the shared async handle and its loop binding.
-    client._connection_pool._async = httpx.MockTransport(handler)  # type: ignore[assignment]
+    client._connection_pool._async = httpx2.MockTransport(handler)  # type: ignore[assignment]
     client._connection_pool._async_handle._inner = client._connection_pool._async  # type: ignore[union-attr]
 
     async def via(service: str) -> int:
@@ -363,11 +363,11 @@ def test_second_loop_on_another_service_is_still_refused() -> None:
 @pytest.mark.parametrize(
     ("side", "args"),
     [
-        ("sync", {"transport": httpx.MockTransport(lambda r: httpx.Response(200))}),
-        ("sync", {"mounts": {"all://": httpx.HTTPTransport()}}),
+        ("sync", {"transport": httpx2.MockTransport(lambda r: httpx2.Response(200))}),
+        ("sync", {"mounts": {"all://": httpx2.HTTPTransport()}}),
         ("sync", {"proxy": "http://proxy.example:3128"}),
-        ("async", {"transport": httpx.MockTransport(lambda r: httpx.Response(200))}),
-        ("async", {"mounts": {"all://": httpx.AsyncHTTPTransport()}}),
+        ("async", {"transport": httpx2.MockTransport(lambda r: httpx2.Response(200))}),
+        ("async", {"mounts": {"all://": httpx2.AsyncHTTPTransport()}}),
         ("async", {"proxy": "http://proxy.example:3128"}),
     ],
 )
@@ -415,7 +415,7 @@ def test_limits_without_a_shared_pool_warns_and_applies_per_client(
 ) -> None:
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
     with caplog.at_level(logging.WARNING, logger="sasvi._runtime"):
-        client = _client(limits=httpx.Limits(max_connections=5))
+        client = _client(limits=httpx2.Limits(max_connections=5))
     messages = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert any("each sync HTTPX client separately" in m for m in messages)
     assert any("each async HTTPX client separately" in m for m in messages)
@@ -426,7 +426,7 @@ def test_limits_without_a_shared_pool_warns_and_applies_per_client(
 
 def test_no_warning_when_the_pool_is_shared(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.WARNING, logger="sasvi._runtime"):
-        client = _client(limits=httpx.Limits(max_connections=5))
+        client = _client(limits=httpx2.Limits(max_connections=5))
     assert not [r for r in caplog.records if "separately" in r.getMessage()]
     client.close()
 
@@ -435,6 +435,6 @@ def test_standalone_custom_client_keeps_its_own_pool() -> None:
     from sasvi import CustomEndpointClient
 
     custom = CustomEndpointClient(config=SVIConfig(base_url=BASE))
-    assert isinstance(_innermost(custom._client._transport), httpx.HTTPTransport)
+    assert isinstance(_innermost(custom._client._transport), httpx2.HTTPTransport)
     assert not isinstance(custom._client._transport._inner, _SharedTransport)  # type: ignore[attr-defined]
     custom.close()

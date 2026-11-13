@@ -17,7 +17,7 @@ a change to them shows up in the schema diff.
 from __future__ import annotations
 
 from functools import cache
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
 
@@ -342,18 +342,21 @@ def envelope_model(command: str) -> type[BaseModel]:
         KeyError: When the command has no registered payload type.
     """
     name = schema_name(command)
+    # A Literal built from a runtime string is valid for pydantic, but mypy 2
+    # types the expression as a bare special form that create_model's stubs reject.
+    schema_type = cast("Any", Literal[name])
     if command == ERROR_COMMAND:
         return create_model(
             "ErrorEnvelope",
             __config__=ConfigDict(extra="forbid", title=name),
-            schema_=(Literal[name], Field(alias="schema")),
+            schema_=(schema_type, Field(alias="schema")),
             error=(ErrorData, ...),
         )
     data_type = DATA_TYPES[command]
     return create_model(
         f"{_model_name(command)}Envelope",
         __config__=ConfigDict(extra="forbid", title=name),
-        schema_=(Literal[name], Field(alias="schema")),
+        schema_=(schema_type, Field(alias="schema")),
         data=(data_type, ...),
     )
 

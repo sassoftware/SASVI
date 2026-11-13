@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """``sasvi doc unlock`` releases a lock left on a document.
 
-Driven through the real SDK over ``httpx.MockTransport`` so the assertions are
+Driven through the real SDK over ``httpx2.MockTransport`` so the assertions are
 on the requests the command sends.
 """
 

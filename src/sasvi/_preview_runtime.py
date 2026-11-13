@@ -41,13 +41,13 @@ import inspect
 import json as _json
 import logging
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from contextvars import Token
 from typing import Any
 from urllib.parse import urlparse
 
-import httpx
+import httpx2
 
 from ._preview import RequestPreview
 from ._runtime import _REQUEST_INTERCEPTOR, RequestInterceptor
@@ -92,7 +92,7 @@ _READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 class _CapturedRequest(BaseException):
-    """Sentinel raised by the preview httpx client to short-circuit the call.
+    """Sentinel raised by the preview httpx2 client to short-circuit the call.
 
     Inherits from ``BaseException`` (not ``Exception``) so handwritten
     try/except blocks for ``Exception`` don't swallow it before it
@@ -160,7 +160,7 @@ class PreviewCapture:
         json: Any,
         base_url: str,
         content: Any = None,
-    ) -> httpx.Response:
+    ) -> httpx2.Response:
         """Record the first request of the block and answer it with a stand-in.
 
         The first request is recorded and a stand-in response is returned
@@ -225,7 +225,7 @@ class PreviewCapture:
                 self._extra_calls += 1
                 raise _MultiCallDetected()
             self.captured = preview
-        return _stub_response(httpx.Request(method.upper(), f"{base_url}{path}"))
+        return _stub_response(httpx2.Request(method.upper(), f"{base_url}{path}"))
 
 
 def _captured_query(url: str, base_url: str, params: Any) -> dict[str, Any]:
@@ -246,7 +246,7 @@ def _captured_query(url: str, base_url: str, params: Any) -> dict[str, Any]:
         url if urlparse(url).scheme else f"{base_url}{url if url.startswith('/') else '/' + url}"
     )
     try:
-        built = httpx.Request("GET", absolute, params=params if params else None)
+        built = httpx2.Request("GET", absolute, params=params if params else None)
     except (TypeError, ValueError):
         return dict(params) if isinstance(params, Mapping) else {}
     query: dict[str, Any] = {}
@@ -306,7 +306,7 @@ def _captured_body(json: Any, content: Any, headers: Mapping[str, Any]) -> tuple
     return None, raw
 
 
-def _stub_response(request: httpx.Request) -> httpx.Response:
+def _stub_response(request: httpx2.Request) -> httpx2.Response:
     """Return a benign stand-in response for a captured request.
 
     The previewed method must keep running after its first request
@@ -323,9 +323,9 @@ def _stub_response(request: httpx.Request) -> httpx.Response:
         request: The request the stand-in answers.
 
     Returns:
-        An empty ``httpx.Response`` with an unhandled status code.
+        An empty ``httpx2.Response`` with an unhandled status code.
     """
-    return httpx.Response(
+    return httpx2.Response(
         status_code=418, request=request, extensions={PREVIEW_STUB_EXTENSION: True}
     )
 
@@ -355,7 +355,7 @@ def _leave(capture: PreviewCapture, token: Token[RequestInterceptor | None]) -> 
 
 
 @contextmanager
-def preview_session(api_namespace: Any = None) -> Iterator[PreviewCapture]:
+def preview_session(api_namespace: Any = None) -> Generator[PreviewCapture, None, None]:
     """Context manager: capture the first request made in the calling context.
 
     The capture is installed in a ``ContextVar``, so it is scoped to the

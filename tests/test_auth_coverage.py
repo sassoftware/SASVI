@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Behavioral coverage for the token-provider refresh flows in sasvi.auth.
 
-Exercises the sync/async token acquisition paths with httpx.MockTransport
+Exercises the sync/async token acquisition paths with httpx2.MockTransport
 fakes: BearerTokenAuth 401 re-auth, ClientCredentials refresh,
 UsernamePassword refresh-fallback, and AuthorizationCode
 authorize/refresh/get_token_async. Every error-path assertion also proves no
@@ -17,7 +17,7 @@ import threading
 from typing import Any
 from urllib.parse import parse_qs
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import (
@@ -37,30 +37,30 @@ from sasvi.errors import AuthConfigurationError
 class _FakeSasLogonClient:
     """Stands in for the generated SASLogon client.
 
-    Exposes both the sync and async httpx clients backed by the same
+    Exposes both the sync and async httpx2 clients backed by the same
     MockTransport handler so a single fake covers every provider path
     (ClientCredentials.get_token_async posts directly; the to_thread
     providers reach the sync client).
     """
 
     def __init__(self, handler: Any) -> None:
-        self._sync = httpx.Client(
+        self._sync = httpx2.Client(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
-        self._async = httpx.AsyncClient(
+        self._async = httpx2.AsyncClient(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return self._sync
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return self._async
 
 
-def _form(request: httpx.Request) -> dict[str, str]:
+def _form(request: httpx2.Request) -> dict[str, str]:
     """Decode a form-urlencoded token request body into a flat dict."""
 
     parsed = parse_qs(request.content.decode("utf-8"))
@@ -105,14 +105,14 @@ def test_bearer_auth_reauth_on_401_uses_fresh_token_after_invalidate() -> None:
     provider = _RecordingProvider(["token-old", "token-new"])
     seen: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers.get("Authorization"))
-        return httpx.Response(401) if len(seen) == 1 else httpx.Response(200)
+        return httpx2.Response(401) if len(seen) == 1 else httpx2.Response(200)
 
-    client = httpx.Client(
+    client = httpx2.Client(
         base_url="https://api.example.test",
         auth=BearerTokenAuth(provider),
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
     )
     response = client.get("/resource")
 
@@ -125,14 +125,14 @@ def test_bearer_auth_no_retry_when_provider_has_no_invalidate() -> None:
     provider = StaticTokenProvider("static-token")
     seen: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers.get("Authorization"))
-        return httpx.Response(401)
+        return httpx2.Response(401)
 
-    client = httpx.Client(
+    client = httpx2.Client(
         base_url="https://api.example.test",
         auth=BearerTokenAuth(provider),
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
     )
     response = client.get("/resource")
 
@@ -145,14 +145,14 @@ def test_bearer_auth_success_response_does_not_retry() -> None:
     provider = _RecordingProvider(["token-a", "token-b"])
     seen: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers.get("Authorization"))
-        return httpx.Response(200)
+        return httpx2.Response(200)
 
-    client = httpx.Client(
+    client = httpx2.Client(
         base_url="https://api.example.test",
         auth=BearerTokenAuth(provider),
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
     )
     client.get("/resource")
 
@@ -164,15 +164,15 @@ def test_bearer_auth_async_reauth_on_401() -> None:
     provider = _RecordingProvider(["token-old", "token-new"])
     seen: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers.get("Authorization"))
-        return httpx.Response(401) if len(seen) == 1 else httpx.Response(200)
+        return httpx2.Response(401) if len(seen) == 1 else httpx2.Response(200)
 
-    async def run() -> httpx.Response:
-        async with httpx.AsyncClient(
+    async def run() -> httpx2.Response:
+        async with httpx2.AsyncClient(
             base_url="https://api.example.test",
             auth=BearerTokenAuth(provider),
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         ) as client:
             return await client.get("/resource")
 
@@ -187,15 +187,15 @@ def test_bearer_auth_async_no_retry_without_invalidate() -> None:
     provider = _RecordingProvider(["only-token"], with_invalidate=False)
     seen: list[str | None] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers.get("Authorization"))
-        return httpx.Response(401)
+        return httpx2.Response(401)
 
-    async def run() -> httpx.Response:
-        async with httpx.AsyncClient(
+    async def run() -> httpx2.Response:
+        async with httpx2.AsyncClient(
             base_url="https://api.example.test",
             auth=BearerTokenAuth(provider),
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         ) as client:
             return await client.get("/resource")
 
@@ -224,9 +224,9 @@ def _client_credentials(**overrides: Any) -> ClientCredentialsTokenProvider:
 def test_client_credentials_get_token_fetches_and_caches() -> None:
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(_form(request))
-        return httpx.Response(200, json={"access_token": "cc-access", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": "cc-access", "expires_in": 3600})
 
     provider = _client_credentials()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -241,9 +241,9 @@ def test_client_credentials_get_token_fetches_and_caches() -> None:
 
 
 def test_client_credentials_get_token_async_fetches_token() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert _form(request)["grant_type"] == "client_credentials"
-        return httpx.Response(200, json={"access_token": "cc-async", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": "cc-async", "expires_in": 3600})
 
     provider = _client_credentials()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -253,9 +253,9 @@ def test_client_credentials_get_token_async_fetches_token() -> None:
 
 
 def test_client_credentials_get_token_missing_access_token_raises_redacted() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         # 2xx but no access_token — must surface AuthConfigurationError.
-        return httpx.Response(200, json={"token_type": "bearer", "expires_in": 60})
+        return httpx2.Response(200, json={"token_type": "bearer", "expires_in": 60})
 
     provider = _client_credentials()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -267,8 +267,8 @@ def test_client_credentials_get_token_missing_access_token_raises_redacted() -> 
 def test_client_credentials_get_token_non_2xx_raises_without_leaking(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             401,
             json={"error": "unauthorized", "access_token": "leaked-cc-token"},
         )
@@ -292,8 +292,8 @@ def test_client_credentials_get_token_non_2xx_raises_without_leaking(
 
 
 def test_client_credentials_get_token_async_non_2xx_raises() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(500, json={"access_token": "leaked-async-token"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(500, json={"access_token": "leaked-async-token"})
 
     provider = _client_credentials()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -324,11 +324,11 @@ def _password_provider(**overrides: Any) -> UsernamePasswordTokenProvider:
 def test_password_grant_then_refresh_reuses_refresh_token() -> None:
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         data = _form(request)
         requests.append(data)
         if data["grant_type"] == "password":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "access_token": "pw-access-1",
@@ -336,7 +336,7 @@ def test_password_grant_then_refresh_reuses_refresh_token() -> None:
                     "expires_in": 3600,
                 },
             )
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"access_token": "pw-access-2", "expires_in": 3600},
         )
@@ -362,12 +362,12 @@ def test_password_expired_refresh_falls_back_to_full_grant() -> None:
 
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         data = _form(request)
         requests.append(data)
         if data["grant_type"] == "refresh_token":
-            return httpx.Response(401, json={"error": "invalid_grant"})
-        return httpx.Response(
+            return httpx2.Response(401, json={"error": "invalid_grant"})
+        return httpx2.Response(
             200,
             json={
                 "access_token": "recovered-access",
@@ -391,10 +391,10 @@ def test_password_get_token_async_uses_thread_path() -> None:
     # ran directly on the event-loop thread, so record the thread it ran on.
     grant_threads: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert _form(request)["grant_type"] == "password"
         grant_threads.append(threading.get_ident())
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"access_token": "pw-async", "expires_in": 3600},
         )
@@ -412,8 +412,8 @@ def test_password_get_token_async_uses_thread_path() -> None:
 
 
 def test_password_grant_non_2xx_raises_without_leaking_credentials() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(403, json={"access_token": "leaked-pw-token"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(403, json={"access_token": "leaked-pw-token"})
 
     provider = _password_provider()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -449,10 +449,10 @@ def _authcode_provider(**overrides: Any) -> AuthorizationCodeTokenProvider:
 def test_authorization_code_authorize_exchanges_code_for_token() -> None:
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         data = _form(request)
         requests.append(data)
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "access_token": "ac-access",
@@ -477,9 +477,9 @@ def test_authorization_code_authorize_exchanges_code_for_token() -> None:
 
 
 def test_authorization_code_get_token_uses_refresh_when_available() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert _form(request)["grant_type"] == "refresh_token"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"access_token": "ac-refreshed", "expires_in": 3600},
         )
@@ -497,12 +497,12 @@ def test_authorization_code_expired_refresh_falls_back_to_authorize() -> None:
 
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         data = _form(request)
         requests.append(data)
         if data["grant_type"] == "refresh_token":
-            return httpx.Response(400, json={"error": "invalid_grant"})
-        return httpx.Response(
+            return httpx2.Response(400, json={"error": "invalid_grant"})
+        return httpx2.Response(
             200,
             json={"access_token": "ac-recovered", "expires_in": 3600},
         )
@@ -523,8 +523,8 @@ def test_authorization_code_expired_refresh_falls_back_to_authorize() -> None:
 
 
 def test_authorization_code_get_token_async_delegates_to_sync() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             json={"access_token": "ac-async", "expires_in": 3600},
         )
@@ -543,8 +543,8 @@ def test_authorization_code_non_default_browser_opener_logs_info(
 
     opened: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"access_token": "ac-open", "expires_in": 3600})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"access_token": "ac-open", "expires_in": 3600})
 
     provider = _authcode_provider(
         open_browser=True,
@@ -561,8 +561,8 @@ def test_authorization_code_non_default_browser_opener_logs_info(
 
 
 def test_authorization_code_authorize_missing_access_token_raises() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"token_type": "bearer"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"token_type": "bearer"})
 
     provider = _authcode_provider()
     provider._saslogon_client = _FakeSasLogonClient(handler)
@@ -577,7 +577,7 @@ def test_cached_tokens_short_circuit_without_hitting_the_network() -> None:
 
     import time
 
-    def boom(request: httpx.Request) -> httpx.Response:  # pragma: no cover - must not run
+    def boom(request: httpx2.Request) -> httpx2.Response:  # pragma: no cover - must not run
         raise AssertionError("no token request should be made when cache is warm")
 
     for provider in (
@@ -593,7 +593,7 @@ def test_cached_tokens_short_circuit_without_hitting_the_network() -> None:
 
 
 def test_authorize_with_blank_code_raises_before_any_request() -> None:
-    def boom(request: httpx.Request) -> httpx.Response:  # pragma: no cover - must not run
+    def boom(request: httpx2.Request) -> httpx2.Response:  # pragma: no cover - must not run
         raise AssertionError("no token request should be made for a blank code")
 
     provider = _authcode_provider()
@@ -615,9 +615,9 @@ def test_client_secret_refresh_body_omits_client_id() -> None:
 
     requests: list[dict[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(_form(request))
-        return httpx.Response(200, json={"access_token": "confidential", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": "confidential", "expires_in": 3600})
 
     provider = _authcode_provider(client_secret="ac-secret")
     provider._saslogon_client = _FakeSasLogonClient(handler)

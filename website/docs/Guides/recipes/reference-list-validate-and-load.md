@@ -13,16 +13,15 @@ record = client.admin.reference_lists.get(name="<list-name>")
 if record is None:
     raise SystemExit("reference list does not exist on this tenant")
 
-incoming = ["HIGH", "MEDIUM", "URGENT", "LOW", "HIGH"]   # one typo, one duplicate
+incoming = ["HIGH", "MEDIUM", "URGENT", "LOW", "HIGH"]  # one typo, one duplicate
 
 result = record.validate_values(incoming, by="code", case_sensitive=True)
 
-if not result:                       # bool(result) is False when validation failed
-    print(f"Validation failed: {len(result.missing)} missing, "
-          f"{len(result.duplicates)} duplicate.")
+if not result:  # bool(result) is False when validation failed
+    print(f"Validation failed: {len(result.missing)} missing, {len(result.duplicates)} duplicate.")
     print("missing:", result.missing_values)
     print("duplicates:", result.duplicate_values)
-    result.raise_for_invalid()        # raises ReferenceListValidationError
+    result.raise_for_invalid()  # raises ReferenceListValidationError
 ```
 
 `bool(result)` returns `valid`, and the `missing_values` and `duplicate_values`
@@ -35,7 +34,7 @@ when you want an inline pipeline to abort on any failure.
 valid_codes = [v for v in incoming if v not in result.missing_values]
 record.items.replace([
     {"code": code, "label": code.title()}
-    for code in dict.fromkeys(valid_codes)   # dedupe, keep input order
+    for code in dict.fromkeys(valid_codes)  # dedupe, keep input order
 ])
 ```
 
@@ -56,7 +55,7 @@ result = record.validate_values(codes, by="code")
 try:
     result.raise_for_invalid()
 except errors.ReferenceListValidationError as exc:
-    log_failure(exc.details)        # the structured details list
+    log_failure(exc.details)  # the structured details list
     raise
 
 record.items.replace([{"code": c, "label": c.title()} for c in codes])

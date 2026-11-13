@@ -154,9 +154,7 @@ class Selection:
         from ..models.filter_type_shape import FilterTypeShape  # noqa: PLC0415
         from ..models.filter_type_terms import FilterTypeTerms  # noqa: PLC0415
         from ..models.filter_type_type import FilterTypeType  # noqa: PLC0415
-        from ..models.selection_query_and_object_references import (
-            SelectionQueryAndObjectReferences,  # noqa: PLC0415
-        )
+        from ..models.selection_query_and_object_references import SelectionQueryAndObjectReferences  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

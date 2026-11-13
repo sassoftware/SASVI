@@ -10515,7 +10515,7 @@ The solution scope the shape belongs to.
 def geometry() -> JsonObject | None
 ```
 
-Return the GeoJSON geometry as a plain dict, or ``None`` when unset.
+The GeoJSON geometry as a plain dict, or ``None`` when unset.
 
 #### version
 

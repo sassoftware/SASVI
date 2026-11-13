@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -36,20 +36,20 @@ from tools.generate_sdk import SERVICE_SPECS, request_content_type_winners
 _SNAPSHOT = Path(__file__).resolve().parent / "snapshots" / "request_content_types.json"
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
 
-def _recorder(seen: list[httpx.Request], status: int = 201) -> Callable[..., httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _recorder(seen: list[httpx2.Request], status: int = 201) -> Callable[..., httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(status, json={"queueId": "q1", "queueName": "Ops"})
+        return httpx2.Response(status, json={"queueId": "q1", "queueName": "Ops"})
 
     return handler
 
@@ -58,7 +58,7 @@ def _recorder(seen: list[httpx.Request], status: int = 201) -> Callable[..., htt
 @pytest.mark.parametrize("form", ["spec", "body"])
 def test_a_queue_is_created_as_one_json_object_not_a_collection(form: str, mode: str) -> None:
     """The last of three identical branches labelled the body a collection."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     kwargs: dict[str, Any] = (
         {"spec": QueueInput(queue_name="Ops", domain_id="d1", strategy_id="s1")}
         if form == "spec"
@@ -91,15 +91,15 @@ def _strategy(strategy_id: str, *, user_created: bool) -> dict[str, Any]:
 
 
 def _queue_service(
-    seen: list[httpx.Request], strategies: list[dict[str, Any]]
-) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+    seen: list[httpx2.Request], strategies: list[dict[str, Any]]
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         if request.method == "GET":
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"items": strategies, "count": len(strategies), "start": 0}
             )
-        return httpx.Response(201, json={"queueId": "q1", **json.loads(request.content)})
+        return httpx2.Response(201, json={"queueId": "q1", **json.loads(request.content)})
 
     return handler
 
@@ -115,7 +115,7 @@ def _create(client: sasvi.SVIClient, spec: QueueInput, mode: str) -> Any:
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_queue_without_a_strategy_joins_its_domains_default(mode: str) -> None:
     """The service answered 400 "strategyId is required" to a typed create."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     strategies = [_strategy("custom", user_created=True), _strategy("dflt", user_created=False)]
     spec = QueueInput(queue_name="Ops", domain_id="d1", queue_sticky=True, queue_status="INACTIVE")
     with _client(_queue_service(seen, strategies)) as client:
@@ -136,7 +136,7 @@ def test_a_queue_without_a_strategy_joins_its_domains_default(mode: str) -> None
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_domain_with_one_user_strategy_uses_it(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_queue_service(seen, [_strategy("only", user_created=True)])) as client:
         _create(client, QueueInput(queue_name="Ops", domain_id="d1"), mode)
     assert json.loads(seen[-1].content)["strategyId"] == "only"
@@ -151,7 +151,7 @@ def test_a_domain_with_one_user_strategy_uses_it(mode: str) -> None:
 def test_no_single_default_strategy_fails_before_the_post(
     mode: str, strategies: list[dict[str, Any]]
 ) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_queue_service(seen, strategies)) as client:
         with pytest.raises(AdminOperationError, match="no single default strategy") as raised:
             _create(client, QueueInput(queue_name="Ops", domain_id="d1"), mode)
@@ -161,19 +161,19 @@ def test_no_single_default_strategy_fails_before_the_post(
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_queue_with_neither_strategy_nor_domain_is_refused_unsent(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_queue_service(seen, [])) as client:
         with pytest.raises(AdminOperationError, match="needs a strategy_id"):
             _create(client, QueueInput(queue_name="Ops"), mode)
     assert seen == []
 
 
-def _disposition_service(seen: list[httpx.Request]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _disposition_service(seen: list[httpx2.Request]) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
         # The service answers a create with 201 and the created disposition.
         body = json.loads(request.content)
-        return httpx.Response(201, json={**body, "logicalDeleteFlag": False})
+        return httpx2.Response(201, json={**body, "logicalDeleteFlag": False})
 
     return handler
 
@@ -190,7 +190,7 @@ def _create_disposition(client: sasvi.SVIClient, mode: str, **kwargs: Any) -> An
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_disposition_create_answered_201_returns_the_record(mode: str) -> None:
     """The spec documents 200, the service answers 201."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     spec = AlertDispositionInput(
         alert_disposition_name="Close",
         alert_disposition_id="d1",
@@ -204,7 +204,7 @@ def test_a_disposition_create_answered_201_returns_the_record(mode: str) -> None
 
 
 def test_the_raw_disposition_create_parses_a_201() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_disposition_service(seen)) as client:
         rep = client.api.alerts.create_disposition(
             body=AlertDispositionRep(
@@ -218,7 +218,7 @@ def test_the_raw_disposition_create_parses_a_201() -> None:
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_typed_disposition_without_a_resolution_code_is_refused_unsent(mode: str) -> None:
     """The service requires the code; the SDK names it instead of inventing one."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_disposition_service(seen)) as client:
         with pytest.raises(
             AdminOperationError, match="alert_disposition_resolution_code"
@@ -232,14 +232,14 @@ def test_a_typed_disposition_without_a_resolution_code_is_refused_unsent(mode: s
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_raw_disposition_body_is_sent_as_is(mode: str) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_disposition_service(seen)) as client:
         _create_disposition(client, mode, body={"alertDispositionName": "X"})
     assert json.loads(seen[0].content) == {"alertDispositionName": "X"}
 
 
 def test_the_raw_queue_create_sends_application_json() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_recorder(seen)) as client:
         client.api.alerts.create_queue(body=QueueRep(queue_name="Ops"))
     assert seen[0].headers["Content-Type"] == "application/json"
@@ -258,7 +258,7 @@ def test_the_raw_queue_create_sends_application_json() -> None:
 )
 def test_report_queries_send_a_valid_media_type(operation: str, body: Any) -> None:
     """The spec's ``.../user.date.query/json`` is not a media type."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_recorder(seen, status=200)) as client:
         getattr(client.api.alerts, operation)(body=body)
     assert seen[0].headers["Content-Type"] == "application/json"

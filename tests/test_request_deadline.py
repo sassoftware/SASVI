@@ -7,7 +7,7 @@ response ignored it completely: a 20 ms "deadline" happily returned a 100 ms
 call, and the docs called it a hard per-call cap. It now bounds every attempt.
 
 Async gets a real wall-clock cap. Sync caps each timeout phase at the budget
-left when the attempt starts, which `httpx.MockTransport` cannot demonstrate by
+left when the attempt starts, which `httpx2.MockTransport` cannot demonstrate by
 waiting (it never enforces timeouts), so these tests assert the timeout actually
 handed to the transport.
 """
@@ -18,7 +18,7 @@ import asyncio
 import time
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -34,8 +34,8 @@ def _client(handler: Any, *, async_handler: Any = None, **config: Any) -> SVICli
         base_url=BASE_URL,
         max_retries=config.pop("max_retries", 0),
         retry_backoff_seconds=config.pop("retry_backoff_seconds", 0.0),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(async_handler or handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(async_handler or handler)},
         **config,
     )
     return SVIClient(config=settings, auth=StaticTokenProvider("fictional-token"))
@@ -46,8 +46,8 @@ def _timeouts(handler_calls: list[dict[str, Any]]) -> dict[str, float | None]:
     return handler_calls[-1]
 
 
-def _recording_handler(calls: list[dict[str, Any]], response: httpx.Response) -> Any:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _recording_handler(calls: list[dict[str, Any]], response: httpx2.Response) -> Any:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append(dict(request.extensions.get("timeout", {})))
         return response
 
@@ -56,7 +56,7 @@ def _recording_handler(calls: list[dict[str, Any]], response: httpx.Response) ->
 
 def test_sync_attempts_are_capped_at_the_remaining_budget() -> None:
     calls: list[dict[str, Any]] = []
-    handler = _recording_handler(calls, httpx.Response(200, json=[]))
+    handler = _recording_handler(calls, httpx2.Response(200, json=[]))
 
     with _client(handler, request_deadline_seconds=0.5, timeout=30.0) as client:
         client.documents.list(entity_type_name="person")
@@ -68,7 +68,7 @@ def test_sync_attempts_are_capped_at_the_remaining_budget() -> None:
 
 def test_a_per_call_timeout_cannot_extend_the_budget() -> None:
     calls: list[dict[str, Any]] = []
-    handler = _recording_handler(calls, httpx.Response(200, json={}))
+    handler = _recording_handler(calls, httpx2.Response(200, json={}))
 
     with _client(handler, request_deadline_seconds=0.5) as client:
         # admin.transport passes timeouts like this for long server-side work.
@@ -80,7 +80,7 @@ def test_a_per_call_timeout_cannot_extend_the_budget() -> None:
 
 def test_a_caller_supplied_extensions_timeout_is_capped_too() -> None:
     calls: list[dict[str, Any]] = []
-    handler = _recording_handler(calls, httpx.Response(200, json={}))
+    handler = _recording_handler(calls, httpx2.Response(200, json={}))
 
     with _client(handler, request_deadline_seconds=0.5) as client:
         client.custom.get(
@@ -94,7 +94,7 @@ def test_a_caller_supplied_extensions_timeout_is_capped_too() -> None:
 
 def test_without_a_deadline_the_client_timeout_is_untouched() -> None:
     calls: list[dict[str, Any]] = []
-    handler = _recording_handler(calls, httpx.Response(200, json=[]))
+    handler = _recording_handler(calls, httpx2.Response(200, json=[]))
 
     with _client(handler, timeout=7.0) as client:
         client.documents.list(entity_type_name="person")
@@ -103,13 +103,13 @@ def test_without_a_deadline_the_client_timeout_is_untouched() -> None:
 
 
 def test_async_enforces_a_hard_wall_clock_cap() -> None:
-    async def slow(request: httpx.Request) -> httpx.Response:
+    async def slow(request: httpx2.Request) -> httpx2.Response:
         await asyncio.sleep(1.0)
-        return httpx.Response(200, json=[])
+        return httpx2.Response(200, json=[])
 
     async def run() -> float:
         with _client(
-            lambda r: httpx.Response(200), async_handler=slow, request_deadline_seconds=0.05
+            lambda r: httpx2.Response(200), async_handler=slow, request_deadline_seconds=0.05
         ) as client:
             started = time.monotonic()
             with pytest.raises(DeadlineExceededError) as raised:
@@ -125,10 +125,10 @@ def test_async_enforces_a_hard_wall_clock_cap() -> None:
 def test_no_attempt_starts_once_the_budget_is_spent() -> None:
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         time.sleep(0.06)
-        return httpx.Response(503, json={"message": "unavailable"})
+        return httpx2.Response(503, json={"message": "unavailable"})
 
     with _client(handler, request_deadline_seconds=0.05, max_retries=3) as client:
         with pytest.raises(DeadlineExceededError):
@@ -139,8 +139,8 @@ def test_no_attempt_starts_once_the_budget_is_spent() -> None:
 
 
 def test_retry_after_past_the_budget_fails_fast_with_the_status() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(503, headers={"Retry-After": "30"}, json={"message": "slow down"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(503, headers={"Retry-After": "30"}, json={"message": "slow down"})
 
     with _client(handler, request_deadline_seconds=1.0, max_retries=2) as client:
         with pytest.raises(DeadlineExceededError) as raised:
@@ -153,23 +153,23 @@ def test_retry_after_past_the_budget_fails_fast_with_the_status() -> None:
 def test_token_acquisition_inherits_the_calling_budget() -> None:
     token_timeouts: list[dict[str, Any]] = []
 
-    def token_handler(request: httpx.Request) -> httpx.Response:
+    def token_handler(request: httpx2.Request) -> httpx2.Response:
         token_timeouts.append(dict(request.extensions.get("timeout", {})))
-        return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+        return httpx2.Response(200, json={"access_token": "t", "expires_in": 3600})
 
     provider = UsernamePasswordTokenProvider(
         username="sas",
         password="fictional",
         base_url=BASE_URL,
         timeout=30.0,
-        sync_httpx_args={"transport": httpx.MockTransport(token_handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(token_handler)},
     )
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
         request_deadline_seconds=0.5,
         sync_httpx_args={
-            "transport": httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+            "transport": httpx2.MockTransport(lambda request: httpx2.Response(200, json=[]))
         },
     )
     with SVIClient(config=config, auth=provider) as client:
@@ -184,7 +184,7 @@ def test_token_acquisition_inherits_the_calling_budget() -> None:
 
 def test_the_active_deadline_is_cleared_after_the_call() -> None:
     with _client(
-        lambda request: httpx.Response(200, json=[]), request_deadline_seconds=0.5
+        lambda request: httpx2.Response(200, json=[]), request_deadline_seconds=0.5
     ) as client:
         client.documents.list(entity_type_name="person")
 

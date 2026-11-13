@@ -24,7 +24,7 @@ any handwritten method anywhere in the SDK is a 5-line wrapper around
 
 The factory works for any generated endpoint because every generated
 endpoint file exposes a stable ``_get_kwargs(client=..., body=..., **kw)``
-function. That's the canonical "what would httpx send?" contract from
+function. That's the canonical "what would httpx2 send?" contract from
 the openapi-python-client generator.
 """
 
@@ -51,7 +51,7 @@ class OpModule(Protocol):
 
     Every endpoint module produced by the openapi-python-client generator
     exposes a module-level ``_get_kwargs(...)`` function that returns the
-    httpx request kwargs (``method``, ``url``, ``params``, ``headers``,
+    httpx2 request kwargs (``method``, ``url``, ``params``, ``headers``,
     ``json``) the endpoint would fire, plus the module ``__name__`` used
     for diagnostics. :func:`build_preview` uses nothing else the module
     exposes, and nothing domain-specific, so any generated endpoint module
@@ -65,7 +65,7 @@ class OpModule(Protocol):
 
     Attributes:
         __name__: Fully-qualified module name, used only for error text.
-        _get_kwargs: Returns the httpx request kwargs the endpoint would
+        _get_kwargs: Returns the httpx2 request kwargs the endpoint would
             send for the given call arguments.
     """
 
@@ -187,12 +187,12 @@ class RequestPreview:
         env_var: str = "SASVI_ACCESS_TOKEN",
         include_imports: bool = True,
     ) -> str:
-        """Render the request as runnable Python httpx code.
+        """Render the request as runnable Python httpx2 code.
 
         Args:
             async_: When ``True``, emit an ``async def`` wrapper using
-                ``httpx.AsyncClient``. When ``False`` (default), emit a
-                sync ``httpx.<method>(...)`` call.
+                ``httpx2.AsyncClient``. When ``False`` (default), emit a
+                sync ``httpx2.<method>(...)`` call.
             token: An explicit bearer token literal. When supplied, the
                 ``Authorization`` header substitutes this exact value
                 (Python-escaped). When omitted, the output reads the
@@ -205,11 +205,11 @@ class RequestPreview:
                 statements and ``response.raise_for_status()`` /
                 ``response.json()`` boilerplate so the snippet is
                 paste-and-run. ``False`` returns only the inline
-                ``httpx.<method>(...)`` call for use inside an existing
+                ``httpx2.<method>(...)`` call for use inside an existing
                 script.
 
         Returns:
-            A runnable Python httpx snippet string. The renderer writes the
+            A runnable Python httpx2 snippet string. The renderer writes the
             JSON body and the header dicts as Python literals, so no shell
             quoting is involved.
         """
@@ -474,14 +474,14 @@ def _render_httpx(
     env_var: str,
     include_imports: bool,
 ) -> str:
-    """Render a :class:`RequestPreview` as runnable Python httpx code.
+    """Render a :class:`RequestPreview` as runnable Python httpx2 code.
 
     Sync default form:
 
         import os
-        import httpx
+        import httpx2
 
-        response = httpx.post(
+        response = httpx2.post(
             "https://...",
             params={...},     # omitted if empty
             headers={...},
@@ -491,7 +491,7 @@ def _render_httpx(
         data = response.json()
 
     Async form (``async_=True``) wraps the call in an ``async def`` plus
-    ``async with httpx.AsyncClient() as client:`` and uses ``await
+    ``async with httpx2.AsyncClient() as client:`` and uses ``await
     client.post(...)``.
     """
     import json
@@ -537,12 +537,12 @@ def _render_httpx(
     if include_imports:
         if needs_os_import:
             imports.append("import os")
-        imports.append("import httpx")
+        imports.append("import httpx2")
 
     if async_:
         body = [
             "async def fetch():",
-            f"{indent}async with httpx.AsyncClient() as client:",
+            f"{indent}async with httpx2.AsyncClient() as client:",
             f"{indent * 2}response = await client.{verb}(",
             f"{indent * 3}{url_lit},",
             *kwarg_lines,
@@ -556,7 +556,7 @@ def _render_httpx(
         snippet = "\n".join(body)
     else:
         body = [
-            f"response = httpx.{verb}(",
+            f"response = httpx2.{verb}(",
             f"{indent}{url_lit},",
             *kwarg_lines,
             ")",

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -26,26 +26,26 @@ class _Tenant:
     def __init__(self) -> None:
         self.task_pages: list[tuple[int, int]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path.endswith("/workflows/processes/tasks"):
             start = int(request.url.params.get("start", 0))
             limit = int(request.url.params.get("limit", 20))
             self.task_pages.append((start, limit))
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"items": _TASKS[start : start + limit], "count": len(_TASKS), "start": start},
             )
         if request.method == "GET" and path.startswith("/svi-datahub/documents/"):
             tail = path.rsplit("/", 1)[-1]
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"id": tail, "objectTypeName": "person", "fieldValues": {}}
             )
-        return httpx.Response(404, json={"message": "missing", "httpStatusCode": 404})
+        return httpx2.Response(404, json={"message": "missing", "httpStatusCode": 404})
 
 
 def _client(tenant: _Tenant) -> SVIClient:
-    transport = httpx.MockTransport(tenant)
+    transport = httpx2.MockTransport(tenant)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",

@@ -9,14 +9,14 @@ scenario-event read raised ``AlertNotFoundError``. The docstring promised
 ``None``, ``events.get`` returned ``None`` for the same state, and the svi-mcp
 ``svi_get_alert`` tool reported ``found: true`` for a hollow handle.
 
-Every case drives the real client over ``httpx.MockTransport``.
+Every case drives the real client over ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -33,26 +33,26 @@ _ALERT_DOC = {
 
 
 def _handler(*, alerts_status: int, datahub_status: int) -> Any:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if path == "/svi-alert/alerts/A1" and method == "GET":
             if alerts_status == 200:
-                return httpx.Response(
+                return httpx2.Response(
                     200, json={"alertId": "A1", "id": "A1", "queueId": "q-alert", "version": 1}
                 )
-            return httpx.Response(alerts_status, json={"message": "Alert not found"})
+            return httpx2.Response(alerts_status, json={"message": "Alert not found"})
         if path == "/svi-datahub/documents/alerts/A1" and method == "GET":
             if datahub_status == 200:
-                return httpx.Response(200, json=_ALERT_DOC, headers={"ETag": '"1"'})
-            return httpx.Response(datahub_status, json={"message": "Document not found"})
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+                return httpx2.Response(200, json=_ALERT_DOC, headers={"ETag": '"1"'})
+            return httpx2.Response(datahub_status, json={"message": "Document not found"})
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
     return handle
 
 
 def _client(*, alerts_status: int, datahub_status: int) -> SVIClient:
     transport = {
-        "transport": httpx.MockTransport(
+        "transport": httpx2.MockTransport(
             _handler(alerts_status=alerts_status, datahub_status=datahub_status)
         )
     }

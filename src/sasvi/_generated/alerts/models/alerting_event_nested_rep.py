@@ -96,9 +96,7 @@ class AlertingEventNestedRep:
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.extended_scenario_fired_event_rep import (
-            ExtendedScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.extended_scenario_fired_event_rep import ExtendedScenarioFiredEventRep  # noqa: PLC0415
         from ..models.scenario_fired_event_rep import ScenarioFiredEventRep  # noqa: PLC0415
 
         scenario_fired_events: list[dict[str, Any]] | Unset = UNSET
@@ -254,17 +252,11 @@ class AlertingEventNestedRep:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.alerting_event_nested_rep_enrichment import (
-            AlertingEventNestedRepEnrichment,  # noqa: PLC0415
-        )
+        from ..models.alerting_event_nested_rep_enrichment import AlertingEventNestedRepEnrichment  # noqa: PLC0415
         from ..models.contributing_object_rep import ContributingObjectRep  # noqa: PLC0415
-        from ..models.extended_scenario_fired_event_rep import (
-            ExtendedScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.extended_scenario_fired_event_rep import ExtendedScenarioFiredEventRep  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
-        from ..models.scenario_fired_event_flat_rep import (
-            ScenarioFiredEventFlatRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_flat_rep import ScenarioFiredEventFlatRep  # noqa: PLC0415
         from ..models.scenario_fired_event_rep import ScenarioFiredEventRep  # noqa: PLC0415
         from ..models.workspace_nested_rep import WorkspaceNestedRep  # noqa: PLC0415
 

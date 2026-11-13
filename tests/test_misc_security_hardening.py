@@ -33,11 +33,11 @@ from sasvi.errors import InsightsError, SVIError
 def test_render_response_body_blanket_redacts_saslogon() -> None:
     """SASLogon response bodies must always render as ``<redacted auth body>``."""
 
-    import httpx
+    import httpx2
 
     from sasvi._logging import render_response_body
 
-    response = httpx.Response(
+    response = httpx2.Response(
         200,
         json={
             "access_token": "ACCESS_SENTINEL",
@@ -59,11 +59,11 @@ def test_render_response_body_blanket_redacts_saslogon() -> None:
 def test_render_response_body_redacts_by_url_when_service_unknown() -> None:
     """Even without ``service_name``, ``/oauth/token`` URLs must blanket-redact."""
 
-    import httpx
+    import httpx2
 
     from sasvi._logging import render_response_body
 
-    response = httpx.Response(200, json={"id_token": "X"})
+    response = httpx2.Response(200, json={"id_token": "X"})
     body = render_response_body(
         response,
         limit=4096,
@@ -134,17 +134,17 @@ def _type_list_members(node: object) -> list[object]:
 def _search_with_capture() -> tuple[Any, list[dict[str, object]]]:
     import json
 
-    import httpx
+    import httpx2
 
     from sasvi import SVIClient, SVIConfig
     from sasvi.auth import StaticTokenProvider
 
     bodies: list[dict[str, object]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         bodies.append(json.loads(request.content or b"{}"))
         if request.url.path.endswith("/searches"):
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "visualizations": {
@@ -152,9 +152,9 @@ def _search_with_capture() -> tuple[Any, list[dict[str, object]]]:
                     }
                 },
             )
-        return httpx.Response(200, json={"count": 0, "items": [], "start": 0, "limit": 20})
+        return httpx2.Response(200, json={"count": 0, "items": [], "start": 0, "limit": 20})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",
@@ -280,12 +280,12 @@ def test_validate_href_caps_length() -> None:
 def test_retrying_client_runtime_guard_raises_svi_error() -> None:
     """The fall-through ``retry loop exited unexpectedly`` path must raise ``SVIError``."""
 
-    import httpx
+    import httpx2
 
     from sasvi._runtime import RetryingClient
 
     client = RetryingClient(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, request=request)),
+        transport=httpx2.MockTransport(lambda request: httpx2.Response(200, request=request)),
         max_retries=-1,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"GET"}),
@@ -362,19 +362,19 @@ def test_an_explicitly_empty_retry_set_is_not_replaced_by_the_default() -> None:
 def test_an_empty_retry_status_set_stops_the_client_retrying_a_408() -> None:
     # The config assertions above describe intent; this one describes behavior.
     # A 408 with retries disabled must cost exactly one request.
-    import httpx
+    import httpx2
 
     from sasvi._runtime import RetryingClient
 
     attempts = {"n": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["n"] += 1
-        return httpx.Response(408, json={})
+        return httpx2.Response(408, json={})
 
     config = _client_retry_config(retry_statuses=frozenset())
     client = RetryingClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=config.max_retries,
         retry_statuses=config.retry_statuses,
         retry_methods=config.retry_methods,
@@ -390,7 +390,7 @@ def test_an_empty_retry_status_set_stops_the_client_retrying_a_408() -> None:
     attempts["n"] = 0
     default_config = _client_retry_config()
     retrying = RetryingClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=2,
         retry_statuses=default_config.retry_statuses,
         retry_methods=default_config.retry_methods,

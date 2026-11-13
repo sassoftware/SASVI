@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import (
@@ -287,7 +287,7 @@ def test_async_lock_map_garbage_collected_for_to_thread_providers(monkeypatch) -
 
 def test_bearer_auth_does_not_claim_response_body_buffering() -> None:
     """BearerTokenAuth overrides the auth flows directly, so the
-    inherited httpx flags must stay at their (inert) base-class defaults."""
+    inherited httpx2 flags must stay at their (inert) base-class defaults."""
 
     from sasvi.auth import BearerTokenAuth
 
@@ -300,23 +300,23 @@ def test_bearer_auth_does_not_claim_response_body_buffering() -> None:
 
 class _FakeSyncSasLogonClient:
     def __init__(self, handler: Any) -> None:
-        self._client = httpx.Client(
+        self._client = httpx2.Client(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return self._client
 
 
 class _FakeAsyncSasLogonClient:
     def __init__(self, handler: Any) -> None:
-        self._client = httpx.AsyncClient(
+        self._client = httpx2.AsyncClient(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return self._client
 
 
@@ -331,8 +331,8 @@ def test_post_token_request_raises_typed_error_on_non_2xx_without_leaking_token(
         "refresh_token": "leaked-refresh-value",
     }
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(401, json=leaky_body)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(401, json=leaky_body)
 
     body = _RefreshTokenBody(refresh_token="super-secret-refresh")
 
@@ -355,8 +355,8 @@ def test_post_token_request_raises_typed_error_on_non_2xx_without_leaking_token(
 def test_post_token_request_async_raises_typed_error_on_non_2xx() -> None:
     """The async token POST mirrors the sync redaction contract."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(500, json={"access_token": "leaked-token-value"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(500, json={"access_token": "leaked-token-value"})
 
     async def run() -> AuthConfigurationError:
         with pytest.raises(AuthConfigurationError) as excinfo:
@@ -376,8 +376,8 @@ def test_post_token_request_raises_typed_error_on_non_dict_payload() -> None:
     """A 2xx response with a non-object body is a configuration error, not a
     raw ValueError leaking to the caller."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=["not", "an", "object"])
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json=["not", "an", "object"])
 
     with pytest.raises(AuthConfigurationError, match="unexpected token response"):
         _post_token_request(

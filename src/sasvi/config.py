@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 from urllib.parse import urlsplit
 
-import httpx
+import httpx2
 
 from ._logging import (
     DEFAULT_REDACTED_HEADERS,
@@ -40,22 +40,22 @@ from .errors import InvalidBaseURLError, SVIConfigurationError
 def _default_user_agent() -> str:
     """Build a diagnostically-rich User-Agent.
 
-    Format: ``sasvi/<sdk-version> python/<python-version> httpx/<httpx-version>``.
+    Format: ``sasvi/<sdk-version> python/<python-version> httpx2/<httpx2-version>``.
     Operators triaging traffic can identify the SDK version, Python runtime,
-    and httpx version at a glance.
+    and httpx2 version at a glance.
     """
     import platform
     import sys
 
     try:
-        import httpx as _httpx  # noqa: WPS433 - intentional inline import
+        import httpx2 as _httpx  # noqa: WPS433 - intentional inline import
 
         httpx_version = _httpx.__version__
-    except Exception:  # pragma: no cover - httpx is a hard dep
+    except Exception:  # pragma: no cover - httpx2 is a hard dep
         httpx_version = "unknown"
     py_version = ".".join(str(part) for part in sys.version_info[:3])
     plat = platform.system().lower() or "unknown"
-    return f"sasvi/{__version__} python/{py_version} httpx/{httpx_version} ({plat})"
+    return f"sasvi/{__version__} python/{py_version} httpx2/{httpx_version} ({plat})"
 
 
 _ALLOWED_BASE_URL_SCHEMES: frozenset[str] = frozenset({"https", "http"})
@@ -402,7 +402,7 @@ class SVIConfig:
             Each one goes through :func:`normalize_base_url`; a path-only value
             is refused.
         timeout: Per-request timeout: a scalar applied to every phase, or an
-            ``httpx.Timeout`` for per-phase control. ``None`` and a disabled
+            ``httpx2.Timeout`` for per-phase control. ``None`` and a disabled
             phase are refused.
         request_deadline_seconds: Wall-clock budget for one logical request
             across its retries, or ``None`` for no cap. Each attempt's timeout
@@ -453,10 +453,10 @@ class SVIConfig:
     base_url: str | None = None
     service_urls: Mapping[str, str] = field(default_factory=dict)
     # ``timeout`` accepts either a scalar (applied uniformly) or an
-    # ``httpx.Timeout`` for per-phase tuning (connect / read / write / pool).
+    # ``httpx2.Timeout`` for per-phase tuning (connect / read / write / pool).
     # Reject ``None`` and non-positive values so a misconfiguration cannot
     # silently produce an indefinite hang.
-    timeout: float | httpx.Timeout = 30.0
+    timeout: float | httpx2.Timeout = 30.0
     # Total wall-clock cap across retries for a single logical request.
     # ``None`` (the default) preserves the legacy "no cap" behavior so adopters
     # opt in. When set, it bounds the whole call — each attempt's timeout
@@ -515,7 +515,7 @@ class SVIConfig:
     # every one of the 16 HTTPX clients received, so it capped each pool and the
     # client as a whole could open eight times as many connections. Last, so a
     # positional construction written before it keeps its meaning.
-    limits: httpx.Limits | None = None
+    limits: httpx2.Limits | None = None
 
     def __post_init__(self) -> None:
         """Normalize URLs and validate transport settings after init.
@@ -573,15 +573,15 @@ class SVIConfig:
         if timeout is None:
             raise SVIConfigurationError(
                 "timeout must not be None; use a positive float for a uniform "
-                "timeout or httpx.Timeout(...) for per-phase control."
+                "timeout or httpx2.Timeout(...) for per-phase control."
             )
-        if not isinstance(timeout, httpx.Timeout):
+        if not isinstance(timeout, httpx2.Timeout):
             _check_seconds("timeout", timeout)
-        # An httpx.Timeout with a None sub-phase is the same indefinite
-        # hang the check above rejects for a scalar None — httpx treats a None phase as "no
+        # An httpx2.Timeout with a None sub-phase is the same indefinite
+        # hang the check above rejects for a scalar None — httpx2 treats a None phase as "no
         # timeout". A server that accepts the connection but never sends a body
         # would hang read forever. Reject any None phase explicitly.
-        if isinstance(timeout, httpx.Timeout):
+        if isinstance(timeout, httpx2.Timeout):
             none_phases = [
                 phase
                 for phase in ("connect", "read", "write", "pool")
@@ -590,7 +590,7 @@ class SVIConfig:
             if none_phases:
                 raise SVIConfigurationError(
                     "timeout must not disable any phase; "
-                    f"httpx.Timeout has None for: {', '.join(none_phases)}. "
+                    f"httpx2.Timeout has None for: {', '.join(none_phases)}. "
                     "Set a finite value for every phase (connect/read/write/pool)."
                 )
             for phase in ("connect", "read", "write", "pool"):
@@ -618,17 +618,17 @@ class SVIConfig:
         )
 
     def _check_limits(self) -> None:
-        """Refuse a ``limits`` that is not an ``httpx.Limits`` or that a second setting contradicts.
+        """Refuse a ``limits`` that is not ``httpx2.Limits`` or that a second setting contradicts.
 
         Raises:
-            SVIConfigurationError: When ``limits`` is not an ``httpx.Limits``, or
+            SVIConfigurationError: When ``limits`` is not an ``httpx2.Limits``, or
                 is set together with a ``limits`` entry in the HTTPX arguments.
         """
         if self.limits is None:
             return
-        if not isinstance(self.limits, httpx.Limits):
+        if not isinstance(self.limits, httpx2.Limits):
             raise SVIConfigurationError(
-                f"limits must be an httpx.Limits, not {type(self.limits).__name__}."
+                f"limits must be an httpx2.Limits, not {type(self.limits).__name__}."
             )
         # Two limits for one pool leave no obvious winner; say it once.
         doubled = [
@@ -738,7 +738,7 @@ class SVIConfig:
         return redact_headers(self.default_headers, redacted_headers=redacted)
 
     def _safe_httpx_args(self, args: Mapping[str, Any]) -> dict[str, Any]:
-        """Redact credentials from httpx kwargs: headers, cookies, auth and proxy URLs."""
+        """Redact credentials from httpx2 kwargs: headers, cookies, auth and proxy URLs."""
         # Only headers were redacted. Cookies, an auth tuple and the
         # password in a proxy URL reached repr() and to_dict() as given.
         return safe_httpx_args(
@@ -764,7 +764,7 @@ class SVIConfig:
         else:
             verify_ssl = self.verify_ssl
         timeout_value: PythonValue
-        if isinstance(self.timeout, httpx.Timeout):
+        if isinstance(self.timeout, httpx2.Timeout):
             timeout_value = repr(self.timeout)
         else:
             timeout_value = self.timeout

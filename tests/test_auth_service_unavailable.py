@@ -14,7 +14,7 @@ from __future__ import annotations
 import pickle
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -46,24 +46,24 @@ class _Logon:
         self.api_calls = 0
         self.grants: list[str] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if not request.url.path.endswith("/oauth/token"):
             self.api_calls += 1
-            return httpx.Response(200, json={})
+            return httpx2.Response(200, json={})
         self.token_calls += 1
         form = dict(item.split("=", 1) for item in request.content.decode().split("&"))
         self.grants.append(form["grant_type"])
         status = self.statuses.pop(0) if self.statuses else 200
         if status == 200:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"access_token": "T1", "refresh_token": "R1", "expires_in": 3600},
             )
         headers = {"Retry-After": self.retry_after} if self.retry_after is not None else {}
-        return httpx.Response(status, headers=headers, text=SECRET_BODY)
+        return httpx2.Response(status, headers=headers, text=SECRET_BODY)
 
     def args(self) -> dict[str, Any]:
-        return {"transport": httpx.MockTransport(self)}
+        return {"transport": httpx2.MockTransport(self)}
 
 
 @pytest.fixture(autouse=True)
@@ -81,12 +81,12 @@ def _client(logon: _Logon, provider: Any) -> sasvi.SVIClient:
     )
 
 
-def _get(client: sasvi.SVIClient, mode: str) -> httpx.Response:
+def _get(client: sasvi.SVIClient, mode: str) -> httpx2.Response:
     generated = client.api.datahub._client
     if mode == "sync":
         return generated.get_httpx_client().get("/x")
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         return await generated.get_async_httpx_client().get("/x")
 
     # Several calls share one client, so they share one event loop.
@@ -229,19 +229,19 @@ def test_a_refresh_answering_503_is_sent_once_and_keeps_the_refresh_token(
 def test_a_refresh_whose_response_was_lost_is_not_resent() -> None:
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.content.decode().split("grant_type=")[1].split("&")[0])
         if len(seen) == 1:
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"access_token": "T1", "refresh_token": "R1", "expires_in": 3600}
             )
-        raise httpx.ReadTimeout("response lost", request=request)
+        raise httpx2.ReadTimeout("response lost", request=request)
 
     provider = UsernamePasswordTokenProvider(
         username="u",
         password="p",
         base_url=BASE,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     assert provider.get_token() == "T1"
     provider._expires_at = 0.0

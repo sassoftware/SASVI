@@ -133,10 +133,12 @@ what they read opt into raising instead.
 import asyncio
 import sasvi
 
+
 async def main():
     async with sasvi.SVIClient.from_env() as client:
         async for hit in client.search.text("foo").iter_async(page_size=200):
             process(hit)
+
 
 asyncio.run(main())
 ```

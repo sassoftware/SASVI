@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
-import httpx
+import httpx2
 
 from sasvi.errors import (
     AuthConfigurationError,
@@ -210,7 +210,7 @@ def _classify(exc: BaseException) -> Classified:
     # "re-run with --verbose to see the HTTP trace" although nothing was sent.
     if isinstance(exc, SVIConfigurationError):
         return Classified(EXIT_USAGE, str(exc), _CONFIG_HINT)
-    known = isinstance(exc, SVIError | httpx.HTTPStatusError)
+    known = isinstance(exc, SVIError | httpx2.HTTPStatusError)
     status = _status_of(exc) if known else None
     if status in _STATUS_TABLE:
         exit_code, hint = _STATUS_TABLE[status]

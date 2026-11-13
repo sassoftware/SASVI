@@ -73,9 +73,7 @@ class VisualizationRequestOrder:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.visualization_request_order_field import (
-            VisualizationRequestOrderField,  # noqa: PLC0415
-        )
+        from ..models.visualization_request_order_field import VisualizationRequestOrderField  # noqa: PLC0415
 
         d = dict(src_dict)
         _type_ = d.pop("type", UNSET)

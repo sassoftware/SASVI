@@ -13,11 +13,13 @@ client = sasvi.SVIClient.from_env()
 results = (
     client.search
     .types("Incident")
-    .text("flood")                          # safe-by-default; escapes Lucene
-    .filter(F.geo_radius(
-        center=(-74.0060, 40.7128),         # NYC: (lng, lat)
-        radius="10km",
-    ))
+    .text("flood")  # safe-by-default; escapes Lucene
+    .filter(
+        F.geo_radius(
+            center=(-74.0060, 40.7128),  # NYC: (lng, lat)
+            radius="10km",
+        )
+    )
     .summary(limit=50)
 )
 

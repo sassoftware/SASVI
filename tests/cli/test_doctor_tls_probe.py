@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """`sasvi doctor` probes TLS through the SDK's own client construction.
 
-The probe called `httpx.head(base_url, verify=...)` directly. It read
+The probe called `httpx2.head(base_url, verify=...)` directly. It read
 `SASVI_VERIFY_SSL` and nothing else, so a CA bundle, a proxy or any other HTTPX
 argument the SDK client was built with did not apply, and the `tls` row could
 fail, or pass, where the SDK did the opposite.
@@ -14,7 +14,7 @@ import json
 import ssl
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from .conftest import CLI_TRANSPORT_TOKEN
@@ -22,10 +22,10 @@ from .conftest import CLI_TRANSPORT_TOKEN
 
 @pytest.fixture(autouse=True)
 def _no_bare_httpx(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _refuse(*_args: Any, **_kwargs: Any) -> httpx.Response:
-        raise AssertionError("sasvi doctor must not call httpx.head on the bare module")
+    def _refuse(*_args: Any, **_kwargs: Any) -> httpx2.Response:
+        raise AssertionError("sasvi doctor must not call httpx2.head on the bare module")
 
-    monkeypatch.setattr(httpx, "head", _refuse)
+    monkeypatch.setattr(httpx2, "head", _refuse)
 
 
 def _row(result: Any, name: str) -> dict[str, Any]:
@@ -33,7 +33,7 @@ def _row(result: Any, name: str) -> dict[str, Any]:
     return next(row for row in rows if row["name"] == name)
 
 
-def _heads(cli_transport: Any) -> list[httpx.Request]:
+def _heads(cli_transport: Any) -> list[httpx2.Request]:
     return [request for request in cli_transport.requests if request.method == "HEAD"]
 
 
@@ -55,13 +55,13 @@ def test_the_probe_uses_the_transport_the_sdk_client_was_built_with(
 
 
 def test_a_tls_failure_is_reported_after_one_attempt(cli_runner, sasvi_app, cli_transport) -> None:
-    def _handler(request: httpx.Request) -> httpx.Response:
+    def _handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "HEAD":
             try:
                 raise ssl.SSLCertVerificationError("self-signed certificate in certificate chain")
             except ssl.SSLError:
-                raise httpx.ConnectError("handshake failed", request=request)  # noqa: B904
-        return httpx.Response(404)
+                raise httpx2.ConnectError("handshake failed", request=request)  # noqa: B904
+        return httpx2.Response(404)
 
     cli_transport.handler = _handler
 

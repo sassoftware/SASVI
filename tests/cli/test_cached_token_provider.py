@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -199,19 +199,19 @@ def test_a_client_sends_the_new_token_after_a_401(tmp_path: Path, mode: str) -> 
     _save(path, _FIRST, expires_in=3600)
     seen: list[str] = []
 
-    def _handler(request: httpx.Request) -> httpx.Response:
+    def _handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.headers["Authorization"])
         if request.headers["Authorization"] == f"Bearer {_FIRST}":
             # The tenant revoked the first token; a new login is on disk.
             _save(path, _SECOND, expires_in=3600)
-            return httpx.Response(401, json={"message": "expired"})
-        return httpx.Response(200, json={"ok": True})
+            return httpx2.Response(401, json={"message": "expired"})
+        return httpx2.Response(200, json={"ok": True})
 
     client = SVIClient(
         base_url=_BASE_URL,
         auth=cached_token_provider(path, base_url=_BASE_URL),
-        sync_httpx_args={"transport": httpx.MockTransport(_handler)},
-        async_httpx_args={"transport": httpx.MockTransport(_handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(_handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(_handler)},
     )
     if mode == "sync":
         response = client.custom.get("/probe")
@@ -238,7 +238,7 @@ def test_the_origin_must_be_known_before_any_token_is_read(
 
 @pytest.mark.parametrize("mode", ["sync", "async"])
 def test_a_client_for_another_tenant_never_gets_the_cached_token(tmp_path: Path, mode: str) -> None:
-    import httpx
+    import httpx2
 
     from sasvi import SVIClient
     from sasvi.cli import cached_token_provider
@@ -247,11 +247,11 @@ def test_a_client_for_another_tenant_never_gets_the_cached_token(tmp_path: Path,
     _save(path, _FIRST, expires_in=3600)
     sent: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(request.headers.get("Authorization", ""))
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     client = SVIClient(
         base_url="https://tenant-b.example.com",
         auth=cached_token_provider(path, base_url="https://tenant-b.example.com"),

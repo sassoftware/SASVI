@@ -15,7 +15,7 @@ import asyncio
 import json
 import logging
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -34,22 +34,22 @@ _LIST = {
 Wire = list[tuple[str, str | None]]
 
 
-def _tenant(wire: Wire, *, create_etag: str | None = '"v1"') -> httpx.MockTransport:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _tenant(wire: Wire, *, create_etag: str | None = '"v1"') -> httpx2.MockTransport:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         wire.append((request.method, request.headers.get("If-Match")))
         if request.method == "GET":
-            return httpx.Response(200, json=_LIST, headers={"ETag": '"v1"'})
+            return httpx2.Response(200, json=_LIST, headers={"ETag": '"v1"'})
         if request.method == "POST":
             headers = {"ETag": create_etag} if create_etag is not None else {}
-            return httpx.Response(201, json=_LIST, headers=headers)
+            return httpx2.Response(201, json=_LIST, headers=headers)
         if request.method == "PUT":
-            return httpx.Response(200, json=json.loads(request.content), headers={"ETag": '"v2"'})
-        return httpx.Response(404)
+            return httpx2.Response(200, json=json.loads(request.content), headers={"ETag": '"v2"'})
+        return httpx2.Response(404)
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
-def _client(transport: httpx.MockTransport) -> sasvi.SVIClient:
+def _client(transport: httpx2.MockTransport) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
@@ -126,13 +126,13 @@ def test_a_write_without_an_etag_logs_a_warning(caplog: pytest.LogCaptureFixture
     """A tenant that sends no ETag leaves the write unguarded, and the log says so."""
     wire: Wire = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         wire.append((request.method, request.headers.get("If-Match")))
         if request.method == "GET":
-            return httpx.Response(200, json=_LIST)
-        return httpx.Response(200, json=json.loads(request.content))
+            return httpx2.Response(200, json=_LIST)
+        return httpx2.Response(200, json=json.loads(request.content))
 
-    record = _client(httpx.MockTransport(handler)).admin.reference_lists.get(name="colors")
+    record = _client(httpx2.MockTransport(handler)).admin.reference_lists.get(name="colors")
     assert record is not None
     with caplog.at_level(logging.WARNING, logger="sasvi"):
         record.items.append({"code": "G", "label": "Green"})

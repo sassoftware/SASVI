@@ -13,7 +13,7 @@ import os
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIConfig
@@ -47,12 +47,12 @@ def _cache_login(path: Path) -> None:
     )
 
 
-def _recording_transport(seen: list[httpx.Request]) -> httpx.MockTransport:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _recording_transport(seen: list[httpx2.Request]) -> httpx2.MockTransport:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 def test_the_cache_is_not_injected_for_an_override_host(_redirect_token_store: Path) -> None:
@@ -68,7 +68,7 @@ def test_build_client_for_another_host_gets_no_cached_token(
     _redirect_token_store: Path, override: str
 ) -> None:
     _cache_login(_redirect_token_store)
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     transport = _recording_transport(seen)
     kwargs: dict[str, object] = (
         {"base_url": "https://b.example", "sync_httpx_args": {"transport": transport}}
@@ -98,7 +98,7 @@ def test_the_public_hook_honours_an_explicit_base_url(_redirect_token_store: Pat
 
 def test_a_matching_override_still_uses_the_cache(_redirect_token_store: Path) -> None:
     _cache_login(_redirect_token_store)
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     empty_env = _redirect_token_store.parent / "empty.env"
     empty_env.write_text("")
     with client_mod.build_client(

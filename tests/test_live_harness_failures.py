@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.errors import (
@@ -264,11 +264,11 @@ class _Response:
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
-            request = httpx.Request("GET", "https://viya.example.test")
-            raise httpx.HTTPStatusError(
+            request = httpx2.Request("GET", "https://viya.example.test")
+            raise httpx2.HTTPStatusError(
                 "error",
                 request=request,
-                response=httpx.Response(self.status_code, request=request),
+                response=httpx2.Response(self.status_code, request=request),
             )
 
 
@@ -371,9 +371,9 @@ def test_an_unreadable_search_type_is_unknown_not_empty(monkeypatch: pytest.Monk
     from tests.live_fixtures._provision.admin import events as admin_events
 
     def list_events(client: Any, name: str) -> list[Any]:
-        request = httpx.Request("GET", "https://viya.example.test")
-        cause = httpx.HTTPStatusError(
-            "x", request=request, response=httpx.Response(404, request=request)
+        request = httpx2.Request("GET", "https://viya.example.test")
+        cause = httpx2.HTTPStatusError(
+            "x", request=request, response=httpx2.Response(404, request=request)
         )
         raise RuntimeError("Failed to fetch search-type config") from cause
 
@@ -642,7 +642,7 @@ def _install_fake_client(
     class _FakeSVIClient:
         def __new__(cls, *, base_url: str, verify_ssl: Any, timeout: float, auth: Any) -> Any:
             built.append(verify_ssl)
-            transport = httpx.MockTransport(handler)
+            transport = httpx2.MockTransport(handler)
             return SVIClient(
                 config=SVIConfig(
                     base_url=base_url,
@@ -679,11 +679,11 @@ def test_a_certificate_failure_never_builds_a_second_client(
     from sasvi.errors import TLSError
     from tests.live import support
 
-    def tls_failure(request: httpx.Request) -> httpx.Response:
+    def tls_failure(request: httpx2.Request) -> httpx2.Response:
         cause = ssl.SSLCertVerificationError(
             1, "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed"
         )
-        error = httpx.ConnectError(str(cause), request=request)
+        error = httpx2.ConnectError(str(cause), request=request)
         error.__cause__ = cause
         raise error
 
@@ -700,16 +700,16 @@ def test_a_certificate_failure_never_builds_a_second_client(
 def test_a_transient_network_failure_is_retried_the_promised_number_of_times(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The warm-up retry matches the SDK's NetworkError, not the httpx type it wraps."""
+    """The warm-up retry matches the SDK's NetworkError, not the httpx2 type it wraps."""
     from sasvi.errors import NetworkError
     from tests.live import support
 
     attempts = 0
 
-    def read_timeout(request: httpx.Request) -> httpx.Response:
+    def read_timeout(request: httpx2.Request) -> httpx2.Response:
         nonlocal attempts
         attempts += 1
-        raise httpx.ReadTimeout("read timed out", request=request)
+        raise httpx2.ReadTimeout("read timed out", request=request)
 
     _install_fake_client(monkeypatch, read_timeout)
     slept: list[float] = []
@@ -726,12 +726,12 @@ def test_a_client_whose_first_call_recovers_is_returned(monkeypatch: pytest.Monk
 
     calls = 0
 
-    def flaky(request: httpx.Request) -> httpx.Response:
+    def flaky(request: httpx2.Request) -> httpx2.Response:
         nonlocal calls
         calls += 1
         if calls == 1:
-            raise httpx.ConnectTimeout("connect timed out", request=request)
-        return httpx.Response(200, json=[])
+            raise httpx2.ConnectTimeout("connect timed out", request=request)
+        return httpx2.Response(200, json=[])
 
     built = _install_fake_client(monkeypatch, flaky)
     slept: list[float] = []

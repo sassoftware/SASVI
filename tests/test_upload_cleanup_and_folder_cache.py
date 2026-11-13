@@ -16,7 +16,7 @@ import asyncio
 import logging
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime_children import ChildDocumentRuntime
@@ -50,14 +50,14 @@ class _FoldersAPI:
 
 class _GeneratedClient:
     def __init__(self, handler: Any, base_url: str) -> None:
-        transport = httpx.MockTransport(handler)
-        self._client = httpx.Client(transport=transport, base_url=base_url)
-        self._async_client = httpx.AsyncClient(transport=transport, base_url=base_url)
+        transport = httpx2.MockTransport(handler)
+        self._client = httpx2.Client(transport=transport, base_url=base_url)
+        self._async_client = httpx2.AsyncClient(transport=transport, base_url=base_url)
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return self._client
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return self._async_client
 
 
@@ -73,7 +73,7 @@ class _DatahubAPI:
         self.deleted: list[str] = []
         self._client = _GeneratedClient(self._child_attach, "https://t.example/svi-datahub")
 
-    def _child_attach(self, request: httpx.Request) -> httpx.Response:
+    def _child_attach(self, request: httpx2.Request) -> httpx2.Response:
         raise self.attach_error
 
     def create_document_attachment(self, **kwargs: Any) -> Any:
@@ -96,8 +96,8 @@ class _DatahubAPI:
         self.delete_detached_file(file_id=file_id)
 
 
-def _stored(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(201, json={"id": FILE_ID, "name": "stored"})
+def _stored(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(201, json={"id": FILE_ID, "name": "stored"})
 
 
 def _runtime(kind: str, datahub: _DatahubAPI, files: _FilesAPI, folders: _FoldersAPI) -> Any:
@@ -184,12 +184,12 @@ class _FolderMoved:
         self.accept = accept
         self.seen: list[str] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         folder = request.url.params["parentFolderUri"]
         self.seen.append(folder)
         if folder == self.accept:
-            return httpx.Response(201, json={"id": FILE_ID, "name": "stored"})
-        return httpx.Response(self.status, json={"message": "folder not found"})
+            return httpx2.Response(201, json={"id": FILE_ID, "name": "stored"})
+        return httpx2.Response(self.status, json={"message": "folder not found"})
 
 
 class _AttachOK(_DatahubAPI):

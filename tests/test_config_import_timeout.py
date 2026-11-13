@@ -15,7 +15,7 @@ import zipfile
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -34,21 +34,23 @@ def _zip() -> bytes:
 BUNDLE = ConfigurationBundle(sand={"version": 1, "types": {}}, alerts=_zip())
 
 
-def _recording(seen: list[tuple[str, dict[str, Any]]]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _recording(
+    seen: list[tuple[str, dict[str, Any]]],
+) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append((request.url.path, dict(request.extensions["timeout"])))
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     return handler
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     return sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
         ),
         auth=StaticTokenProvider("t"),
     )

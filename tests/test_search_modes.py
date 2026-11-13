@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Offline tests for SAND text-query modes (synonym and phonetic search).
 
-The wire tests drive a real ``SVIClient`` through ``httpx.MockTransport`` and
+The wire tests drive a real ``SVIClient`` through ``httpx2.MockTransport`` and
 read the body that reached the server, so a ``modes`` list dropped by the
 generated request models fails here.
 """
@@ -14,7 +14,7 @@ import json
 from collections.abc import Callable
 from typing import Any, get_args
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -23,7 +23,7 @@ from sasvi.errors import InvalidSearchInputError
 from sasvi.search import Q, SearchMode, TextQueryExpr, field
 from sasvi.types import SearchMode as TypesSearchMode
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 _SUMMARY = {"visualizations": [{"type": "summary", "hitCount": 1, "results": []}]}
 _HITS = {"visualizations": [{"type": "hits", "hitCount": 1}]}
@@ -31,7 +31,7 @@ _HIGHLIGHT = {"version": 1, "type": "person", "id": "p-1"}
 
 
 def _client(handler: Handler) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",
@@ -44,14 +44,14 @@ def _client(handler: Handler) -> SVIClient:
 
 
 def _recording(bodies: list[dict[str, Any]]) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.content:
             body = json.loads(request.content)
             bodies.append(body)
             if "visualizations" in body:
                 kinds = [item.get("type") for item in body["visualizations"].values()]
-                return httpx.Response(200, json=_HITS if kinds == ["hits"] else _SUMMARY)
-        return httpx.Response(200, json=_HIGHLIGHT)
+                return httpx2.Response(200, json=_HITS if kinds == ["hits"] else _SUMMARY)
+        return httpx2.Response(200, json=_HIGHLIGHT)
 
     return handler
 

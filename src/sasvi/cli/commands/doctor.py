@@ -86,7 +86,7 @@ def run_whoami(ctx: CLIContext) -> None:
     with client_mod.build_client(ctx=ctx) as client:
         response = client.custom.get(_CURRENT_USER_PATH)
     # A 401 or a 404 here exited 1 "could not retrieve", and any other
-    # status left as `httpx.HTTPStatusError` and exited 70. The status decides.
+    # status left as `httpx2.HTTPStatusError` and exited 70. The status decides.
     if response.status_code >= 400:
         raise http_status_abort(
             f"GET {_CURRENT_USER_PATH} -> HTTP {response.status_code}",
@@ -257,7 +257,7 @@ class _ProbeOnlyAuth:
 def _check_tls(base_url: str | None, ctx: CLIContext) -> CheckResult:
     if not base_url:
         return CheckResult("tls", CheckStatus.SKIP, "no base URL")
-    # The probe called `httpx.head(base_url, verify=...)`. It read
+    # The probe called `httpx2.head(base_url, verify=...)`. It read
     # SASVI_VERIFY_SSL and nothing else, so a CA bundle, a proxy or any other
     # HTTPX argument of the SDK client did not apply, and this row could
     # disagree with what the SDK then did. The probe now borrows the

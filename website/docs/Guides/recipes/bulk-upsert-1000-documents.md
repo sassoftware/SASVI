@@ -26,7 +26,7 @@ print(f"total={len(results)} succeeded={len(results) - len(failed)} failed={len(
 if failed:
     for row in failed:
         print(row.id, row.entity_type, row.error)
-    raise_on_errors(results)   # raises BulkOperationError listing every failure
+    raise_on_errors(results)  # raises BulkOperationError listing every failure
 ```
 
 `bulk_upsert` returns a `list[BulkOperationResult]` with one row per input, in input

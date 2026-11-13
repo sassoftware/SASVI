@@ -41,19 +41,19 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           # Do not leave GITHUB_TOKEN in .git/config for downstream steps
           # (any malicious install script during dependency installation could
           # otherwise harvest it).
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install uv
         run: python -m pip install --upgrade pip "uv==0.9.22"
       - name: Cache uv downloads
-        uses: actions/cache@v4.2.0
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/uv
           key: uv-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}
@@ -107,8 +107,8 @@ jobs:
               fi
             done
           }
-          check audit-core.txt httpx pydantic
-          check audit-cli.txt httpx pydantic typer rich
+          check audit-core.txt httpx2 pydantic
+          check audit-cli.txt httpx2 pydantic typer rich
           check audit-dev.txt mypy ruff pytest
       - name: Vulnerability scan
         # A known CVE in any pinned dependency fails the build. Soft-failing on
@@ -170,7 +170,7 @@ jobs:
       - name: Retain the audit inventories
         # The review asked for machine-readable results that outlive the run.
         if: always()
-        uses: actions/upload-artifact@v4.6.0
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dependency-audit-py${{ matrix.python-version }}
           path: |
@@ -189,10 +189,10 @@ jobs:
     # so the install users get is the one that is tested.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
       - name: Install uv
@@ -217,10 +217,10 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.11", "3.14"]
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install uv
@@ -239,10 +239,10 @@ jobs:
         shell: bash
         working-directory: ./website
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5.4.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
       - name: Install docs tooling
@@ -267,7 +267,7 @@ jobs:
           .venv/bin/python -m tools.merge_api_reference website/docs/api/generated
           git diff --exit-code -- website/docs/api/generated \
             || (echo "::error::website/docs/api/generated is stale. Run scripts/build_docs.sh and commit." && exit 1)
-      - uses: actions/setup-node@v4.2.0
+      - uses: actions/setup-node@v7.1.0
         with:
           # The locked mermaid 12 needs Node 22.12 or later, and Node 20
           # reached end of life on 2026-04-30. Matches engines in package.json.

@@ -120,9 +120,7 @@ class AlertingDataFlatRep:
             AlertingEventInFlatAlertingDataRep,  # noqa: PLC0415
         )
         from ..models.contributing_object_flat_rep import ContributingObjectFlatRep  # noqa: PLC0415
-        from ..models.scenario_fired_event_flat_rep import (
-            ScenarioFiredEventFlatRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_flat_rep import ScenarioFiredEventFlatRep  # noqa: PLC0415
         from ..models.workspace_flat_rep import WorkspaceFlatRep  # noqa: PLC0415
         from ..models.workspace_member_flat_rep import WorkspaceMemberFlatRep  # noqa: PLC0415
 

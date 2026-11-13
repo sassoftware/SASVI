@@ -8,14 +8,14 @@ fetch-and-update recipe prints) still showed the old queue. The inverse
 happened after ``disposition()``: the response's ``AlertRep`` replaced the
 record while the document snapshot behind ``alert.fields`` stayed stale.
 
-Every case drives the real client over ``httpx.MockTransport``.
+Every case drives the real client over ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import httpx
+import httpx2
 
 from sasvi import SVIClient, SVIConfig
 from sasvi.auth import StaticTokenProvider
@@ -42,20 +42,20 @@ class _Tenant:
     def _rep(self) -> dict[str, Any]:
         return {"alertId": "A1", "id": "A1", "queueId": self.queue, "alertStatusId": self.status}
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if path == "/svi-alert/alerts/A1" and method == "GET":
             self.alert_reads += 1
-            return httpx.Response(200, json=self._rep())
+            return httpx2.Response(200, json=self._rep())
         if path == "/svi-datahub/documents/alerts/A1":
             if method == "HEAD":
-                return httpx.Response(200, headers={"ETag": '"1"'})
+                return httpx2.Response(200, headers={"ETag": '"1"'})
             if method in {"PUT", "PATCH"}:
                 self.queue = "q-new"
-                return httpx.Response(200, json=self._doc(), headers={"ETag": '"2"'})
-            return httpx.Response(200, json=self._doc(), headers={"ETag": '"1"'})
+                return httpx2.Response(200, json=self._doc(), headers={"ETag": '"2"'})
+            return httpx2.Response(200, json=self._doc(), headers={"ETag": '"1"'})
         if path == "/svi-datahub/admin/storedObjects":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "name": "alerts",
@@ -65,10 +65,10 @@ class _Tenant:
             )
         if path == "/svi-datahub/locks/documents":
             if method == "GET":
-                return httpx.Response(200, json=False)
-            return httpx.Response(201 if method == "POST" else 204)
+                return httpx2.Response(200, json=False)
+            return httpx2.Response(201 if method == "POST" else 204)
         if path == "/svi-alert/alerts/A1/alertDispositions":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "items": [{"alertDispositionId": "D1", "id": "D1", "name": "Close"}],
@@ -76,18 +76,18 @@ class _Tenant:
                 },
             )
         if path.endswith("/alertDispositions/D1/request"):
-            return httpx.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
+            return httpx2.Response(200, json={"alertIds": ["A1"], "dispositionId": "D1"})
         if path == "/svi-alert/alertDecisions/D1" and method == "POST":
             self.status = "CLOSED"
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={"items": [{"success": True, "alertId": "A1", "alert": self._rep()}]},
             )
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
 
 def _client(tenant: _Tenant) -> SVIClient:
-    transport = {"transport": httpx.MockTransport(tenant)}
+    transport = {"transport": httpx2.MockTransport(tenant)}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,

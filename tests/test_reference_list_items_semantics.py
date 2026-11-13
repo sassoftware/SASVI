@@ -13,7 +13,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -42,36 +42,36 @@ class _Tenant:
         self.state = {**_LIST, "items": list(_LIST["items"] if items is None else items)}
         self.puts: list[dict[str, Any]] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json=self.state, headers={"ETag": '"v1"'})
+            return httpx2.Response(200, json=self.state, headers={"ETag": '"v1"'})
         if request.method == "PUT":
             body = json.loads(request.content)
             self.puts.append(body)
             self.state = body
-            return httpx.Response(200, json=body, headers={"ETag": '"v2"'})
-        return httpx.Response(404)
+            return httpx2.Response(200, json=body, headers={"ETag": '"v2"'})
+        return httpx2.Response(404)
 
     def sent(self, *keys: str) -> list[tuple[Any, ...]]:
         """Return ``keys`` of every item in the last PUT body, in order."""
         return [tuple(item.get(key) for key in keys) for item in self.puts[-1]["items"]]
 
 
-def _sync_client_must_not_be_used(request: httpx.Request) -> httpx.Response:
+def _sync_client_must_not_be_used(request: httpx2.Request) -> httpx2.Response:
     raise AssertionError(f"the sync client sent {request.method} {request.url.path}")
 
 
 def _client(
     tenant: _Tenant,
     *,
-    sync_transport: Callable[[httpx.Request], httpx.Response] | None = None,
+    sync_transport: Callable[[httpx2.Request], httpx2.Response] | None = None,
 ) -> sasvi.SVIClient:
     return sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(sync_transport or tenant)},
-            async_httpx_args={"transport": httpx.MockTransport(tenant)},
+            sync_httpx_args={"transport": httpx2.MockTransport(sync_transport or tenant)},
+            async_httpx_args={"transport": httpx2.MockTransport(tenant)},
         ),
         auth=StaticTokenProvider("t"),
     )

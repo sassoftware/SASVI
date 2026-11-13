@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -37,23 +37,23 @@ class Server:
         self.completed = False
         self.puts = 0
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if request.method == "GET" and path.endswith("/tasks/T1"):
-            return httpx.Response(200, json=TASK)
+            return httpx2.Response(200, json=TASK)
         if request.method == "PUT" and path.endswith("/T1/completed"):
             self.puts += 1
             if self.completed:
-                return httpx.Response(404, json={"message": "task T1 not found"})
+                return httpx2.Response(404, json={"message": "task T1 not found"})
             self.completed = True
             if self.fault == "read-timeout":
-                raise httpx.ReadTimeout("read timed out", request=request)
-            return httpx.Response(503, json={"message": "gateway lost the upstream answer"})
-        return httpx.Response(404, json={"message": f"no route for {path}"})
+                raise httpx2.ReadTimeout("read timed out", request=request)
+            return httpx2.Response(503, json={"message": "gateway lost the upstream answer"})
+        return httpx2.Response(404, json={"message": f"no route for {path}"})
 
 
 def _client(server: Server) -> SVIClient:
-    transport = httpx.MockTransport(server)
+    transport = httpx2.MockTransport(server)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",

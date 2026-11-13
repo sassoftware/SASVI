@@ -19,4 +19,8 @@ First public release.
 - Generated bindings for the Data Hub, Alerts, SAND, Workflow, Files, Folders,
   Transport and SAS Logon REST APIs under `svi.api.*`.
 - The optional `sasvi` command-line interface, installed with the `cli` extra.
+- HTTP runs on `httpx2`, the maintained continuation of `httpx`. Pass `httpx2`
+  objects where the SDK takes them (`timeout`, `limits`, and a `transport` or
+  `proxy` in `sync_httpx_args` / `async_httpx_args`). With `verify_ssl=True`, TLS
+  certificates are checked against the operating system's trust store.
 - Built against and live-verified on SAS Viya Stable 2026.10, for Python 3.11 to 3.14.

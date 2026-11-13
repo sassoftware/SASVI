@@ -167,7 +167,7 @@ def keep_declared_content_type(generated_output_path: Path, *, relative_path: st
 def strip_path_fragment(generated_output_path: Path, *, relative_path: str, path: str) -> None:
     """Drop the ``#fragment`` a spec appends to a path to list two operations on it.
 
-    HTTP never sends a fragment, but httpx keeps it on ``request.url``, so it
+    HTTP never sends a fragment, but httpx2 keeps it on ``request.url``, so it
     would reach logs, error messages and anything that compares request paths.
     """
     file_path = generated_output_path / relative_path
@@ -843,7 +843,7 @@ def add_error_response_helper(
             )
         helper = (
             "\n\n"
-            "def _parse_error_response(response: httpx.Response) -> Error2:\n"
+            "def _parse_error_response(response: httpx2.Response) -> Error2:\n"
             "    if not response.content or not response.content.strip():\n"
             "        return Error2(\n"
             "            http_status_code=response.status_code,\n"

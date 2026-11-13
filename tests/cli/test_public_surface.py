@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import (
@@ -36,8 +36,8 @@ _FAKE_REFRESH = "FAKE-REFRESH-bbbbbbbbbbbbbbbbbbbbbbbb"
 _CLI_ROOT = Path(__file__).resolve().parents[2] / "src" / "sasvi" / "cli"
 
 
-def _token_endpoint(*, with_refresh: bool) -> httpx.MockTransport:
-    def _handler(_request: httpx.Request) -> httpx.Response:
+def _token_endpoint(*, with_refresh: bool) -> httpx2.MockTransport:
+    def _handler(_request: httpx2.Request) -> httpx2.Response:
         body: dict[str, Any] = {
             "access_token": _FAKE_ACCESS,
             "token_type": "bearer",
@@ -45,9 +45,9 @@ def _token_endpoint(*, with_refresh: bool) -> httpx.MockTransport:
         }
         if with_refresh:
             body["refresh_token"] = _FAKE_REFRESH
-        return httpx.Response(200, json=body)
+        return httpx2.Response(200, json=body)
 
-    return httpx.MockTransport(_handler)
+    return httpx2.MockTransport(_handler)
 
 
 def _provider(kind: str, *, with_refresh: bool) -> Any:
@@ -163,8 +163,8 @@ def _chained(inner: BaseException) -> BaseException:
         try:
             raise inner
         except BaseException:
-            raise httpx.ConnectError("connect failed")  # noqa: B904 - implicit chaining is the case
-    except httpx.ConnectError as outer:
+            raise httpx2.ConnectError("connect failed")  # noqa: B904 - implicit chaining is the case
+    except httpx2.ConnectError as outer:
         return outer
 
 

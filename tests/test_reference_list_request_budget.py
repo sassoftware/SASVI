@@ -12,7 +12,7 @@ the repository had no request-count budget anywhere.
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -21,14 +21,14 @@ from sasvi.auth import StaticTokenProvider
 _LIST_SIZE = 25
 
 
-def _tenant(requests: list[str]) -> httpx.MockTransport:
+def _tenant(requests: list[str]) -> httpx2.MockTransport:
     """Serve a reference-list listing, and detail reads that record themselves."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(f"{request.method} {request.url.path}")
         name = request.url.params.get("name")
         if name:
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": 1,
@@ -43,7 +43,7 @@ def _tenant(requests: list[str]) -> httpx.MockTransport:
                     ],
                 },
             )
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "count": _LIST_SIZE,
@@ -62,7 +62,7 @@ def _tenant(requests: list[str]) -> httpx.MockTransport:
             },
         )
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 @pytest.fixture

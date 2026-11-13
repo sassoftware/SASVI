@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Regression tests for the final-audit search fixes.
 
-Every test drives a real ``SVIClient`` through ``httpx.MockTransport`` and
+Every test drives a real ``SVIClient`` through ``httpx2.MockTransport`` and
 reads the body that reached the wire, so a defect the service fakes cannot
 see (a body that is not JSON, a clause that was dropped) fails here.
 """
@@ -14,7 +14,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -31,13 +31,13 @@ from sasvi.auth import StaticTokenProvider
 from sasvi.search import F, SelectionSpec
 from sasvi.search._wire import _copy_model
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 _SUMMARY = {"visualizations": [{"type": "summary", "hitCount": 0, "results": []}]}
 
 
 def _client(handler: Handler) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://svi.example.test",
@@ -50,10 +50,10 @@ def _client(handler: Handler) -> SVIClient:
 
 
 def _recording(bodies: list[dict[str, Any]], response: dict[str, Any] = _SUMMARY) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.content:
             bodies.append(json.loads(request.content))
-        return httpx.Response(200, json=response)
+        return httpx2.Response(200, json=response)
 
     return handler
 
@@ -159,7 +159,7 @@ def test_from_request_parsed_model_keeps_the_payload_discriminator() -> None:
 def _path_envelope_client(
     *, echo_limit: bool, echo_start: bool, total: int, requests: list[tuple[int, int]]
 ) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         start = int(request.url.params["start"])
         limit = int(request.url.params["limit"])
         requests.append((start, limit))
@@ -174,7 +174,7 @@ def _path_envelope_client(
             body["limit"] = limit
         if echo_start:
             body["start"] = start
-        return httpx.Response(200, json=body)
+        return httpx2.Response(200, json=body)
 
     return _client(handler)
 
@@ -222,10 +222,10 @@ def test_path_results_echo_wins_over_request() -> None:
     # A server that clamps ``limit`` is believed; the request only fills a gap.
     requests: list[tuple[int, int]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         start = int(request.url.params["start"])
         requests.append((start, int(request.url.params["limit"])))
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "count": 3,
@@ -288,11 +288,11 @@ def test_seeded_graph_and_path_bodies_keep_the_seeded_filter(mode: str) -> None:
     # around_graph and paths_from sent the fluent filter alone.
     bodies: list[dict[str, Any]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         bodies.append(json.loads(request.content))
         if request.url.path.endswith("/paths"):
-            return httpx.Response(200, json={"count": 0, "start": 0, "limit": 20, "items": []})
-        return httpx.Response(200, json={"vertices": [], "edges": []})
+            return httpx2.Response(200, json={"count": 0, "start": 0, "limit": 20, "items": []})
+        return httpx2.Response(200, json={"vertices": [], "edges": []})
 
     search = _client(handler).search.from_request(_SEED).filter(F.term("risk", "HIGH"))
     expected = {"type": "and", "filters": [_SEED["filter"], _RISK]}
@@ -365,7 +365,7 @@ def test_pattern_count_refuses_a_collection_without_count(mode: str) -> None:
 
 
 def _hits_client(total: int | None, requests: list[tuple[int, int]]) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         block = body["visualizations"]["summary"]
         start, limit = int(block["start"]) - 1, int(block["limit"])
@@ -375,7 +375,7 @@ def _hits_client(total: int | None, requests: list[tuple[int, int]]) -> SVIClien
         summary: dict[str, Any] = {"type": "summary", "results": results}
         if total is not None:
             summary["hitCount"] = total
-        return httpx.Response(200, json={"visualizations": [summary]})
+        return httpx2.Response(200, json={"visualizations": [summary]})
 
     return _client(handler)
 
@@ -407,11 +407,11 @@ def test_walk_that_ends_short_warns_with_the_offset_reached(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     # A server that stops serving rows at 70 of 100 still warns.
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         block = json.loads(request.content)["visualizations"]["summary"]
         start = int(block["start"]) - 1
         results = [{"id": f"c-{i}", "type": "cases"} for i in range(start, min(start + 10, 70))]
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"visualizations": [{"type": "summary", "hitCount": 100, "results": results}]}
         )
 
@@ -429,12 +429,12 @@ def test_hits_total_below_rows_returned_falls_back_to_the_page_rule(
     # paginator warns and falls back to the short-page rule on the same input.
     requests: list[tuple[int, int]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         block = json.loads(request.content)["visualizations"]["summary"]
         start = int(block["start"]) - 1
         requests.append((start, int(block["limit"])))
         results = [{"id": f"c-{i}", "type": "cases"} for i in range(start, min(start + 5, 8))]
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"visualizations": [{"type": "summary", "hitCount": 3, "results": results}]}
         )
 
@@ -463,14 +463,14 @@ def test_path_count_below_rows_returned_falls_back_to_the_page_rule(
     # The path twin trusted an implausible count the same way.
     requests: list[tuple[int, int]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         start = int(request.url.params["start"])
         requests.append((start, int(request.url.params["limit"])))
         items = [
             {"endpoints": [{"endpointType": "vertex", "type": "person", "id": f"v{i}"}]}
             for i in range(start, min(start + 5, 8))
         ]
-        return httpx.Response(200, json={"count": 3, "start": start, "limit": 5, "items": items})
+        return httpx2.Response(200, json={"count": 3, "start": start, "limit": 5, "items": items})
 
     with caplog.at_level("WARNING", logger="sasvi.search.results"):
         page = _client(handler).search.text("x").paths_from(("person", "1"), limit=5)

@@ -77,12 +77,8 @@ class MetadataArchive:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.metadata_archive_anchor import MetadataArchiveAnchor  # noqa: PLC0415
-        from ..models.metadata_archive_entities_item import (
-            MetadataArchiveEntitiesItem,  # noqa: PLC0415
-        )
-        from ..models.metadata_archive_relationships_item import (
-            MetadataArchiveRelationshipsItem,  # noqa: PLC0415
-        )
+        from ..models.metadata_archive_entities_item import MetadataArchiveEntitiesItem  # noqa: PLC0415
+        from ..models.metadata_archive_relationships_item import MetadataArchiveRelationshipsItem  # noqa: PLC0415
 
         d = dict(src_dict)
         _anchor = d.pop("anchor", UNSET)

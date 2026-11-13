@@ -5,7 +5,7 @@
 Each twin sends the same requests as its sync method over the async transport,
 splits the input into the same chunks, keeps the rows earlier chunks confirmed
 when a later one fails, and reports the same outcome-unknown verdicts
-Every test runs both modes over one ``httpx.MockTransport``.
+Every test runs both modes over one ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -31,11 +31,11 @@ from tests import shared_loop
 
 MODES = ["sync", "async"]
 
-Handler = Callable[[httpx.Request], httpx.Response]
+Handler = Callable[[httpx2.Request], httpx2.Response]
 
 
 def _client(handler: Handler) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
@@ -66,22 +66,22 @@ def _rows(count: int) -> list[dict[str, Any]]:
     return [{"objectTypeName": "person", "fieldValues": {"name": f"row{n}"}} for n in range(count)]
 
 
-def _echo_documents(posts: list[httpx.Request]) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _echo_documents(posts: list[httpx2.Request]) -> Handler:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request)
         items = json.loads(request.content)["items"]
         rows = [
             {"id": item["fieldValues"]["name"], "entityType": "person", "operation": "CREATE"}
             for item in items
         ]
-        return httpx.Response(201, json={"name": "documents", "items": rows})
+        return httpx2.Response(201, json={"name": "documents", "items": rows})
 
     return handler
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_bulk_upsert_chunks_and_keeps_input_order(mode: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     with _client(_echo_documents(posts)) as client:
         results = _call(client, mode, "bulk_upsert", _rows(5), chunk_size=2)
 
@@ -93,7 +93,7 @@ def test_bulk_upsert_chunks_and_keeps_input_order(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_bulk_upsert_masked_sends_the_content_item_type(mode: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     with _client(_echo_documents(posts)) as client:
         _call(client, mode, "bulk_upsert", _rows(1), masked=True)
 
@@ -104,13 +104,13 @@ def test_bulk_upsert_masked_sends_the_content_item_type(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_bulk_upsert_surfaces_every_per_row_error(mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         rows = [
             {"id": "1", "entityType": "person", "operation": "CREATE"},
             {"id": "2", "entityType": "person", "error": {"message": "bad row 2"}},
             {"id": "3", "entityType": "person", "error": {"message": "bad row 3"}},
         ]
-        return httpx.Response(200, json={"name": "documents", "items": rows})
+        return httpx2.Response(200, json={"name": "documents", "items": rows})
 
     with _client(handler) as client:
         results = _call(client, mode, "bulk_upsert", _rows(3))
@@ -126,11 +126,11 @@ def test_bulk_upsert_surfaces_every_per_row_error(mode: str) -> None:
 @pytest.mark.parametrize("operation", ["bulk_upsert", "bulk_upsert_links"])
 @pytest.mark.parametrize("chunk_size", [None, 3])
 def test_an_empty_input_sends_no_request(mode: str, operation: str, chunk_size: int | None) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request)
-        return httpx.Response(200, json={"name": "x", "items": []})
+        return httpx2.Response(200, json={"name": "x", "items": []})
 
     with _client(handler) as client:
         assert _call(client, mode, operation, [], chunk_size=chunk_size) == []
@@ -140,11 +140,11 @@ def test_an_empty_input_sends_no_request(mode: str, operation: str, chunk_size: 
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("operation", ["bulk_upsert", "bulk_upsert_links"])
 def test_a_non_positive_chunk_size_is_refused_before_any_request(mode: str, operation: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request)
-        return httpx.Response(500)
+        return httpx2.Response(500)
 
     with _client(handler) as client:
         with pytest.raises(DocumentOperationError, match="chunk_size"):
@@ -153,19 +153,19 @@ def test_a_non_positive_chunk_size_is_refused_before_any_request(mode: str, oper
 
 
 def _second_chunk_fails(
-    failure: Callable[[], httpx.Response] | Exception,
+    failure: Callable[[], httpx2.Response] | Exception,
 ) -> tuple[Handler, list[int]]:
     # A response is built per request: a shared one is consumed by the first mode.
     posts: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         items = json.loads(request.content)["items"]
         posts.append(len(items))
         if len(posts) == 2:
             if isinstance(failure, Exception):
                 raise failure
             return failure()
-        return httpx.Response(
+        return httpx2.Response(
             201, json={"name": "documents", "items": [{"id": "created-1", "entityType": "person"}]}
         )
 
@@ -176,9 +176,9 @@ def _second_chunk_fails(
 @pytest.mark.parametrize(
     ("failure", "outcome_unknown", "status"),
     [
-        (httpx.ReadTimeout("response lost"), True, None),
-        (lambda: httpx.Response(503, json={"message": "unavailable"}), True, 503),
-        (lambda: httpx.Response(400, json={"message": "bad row"}), False, 400),
+        (httpx2.ReadTimeout("response lost"), True, None),
+        (lambda: httpx2.Response(503, json={"message": "unavailable"}), True, 503),
+        (lambda: httpx2.Response(400, json={"message": "bad row"}), False, 400),
     ],
     ids=["timeout", "server-error", "rejected"],
 )
@@ -204,12 +204,12 @@ def test_a_failed_chunk_keeps_the_rows_already_written(
 def test_every_failed_row_confirmed_before_a_failed_chunk_is_attached(mode: str) -> None:
     posts: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(1)
         if len(posts) == 3:
-            return httpx.Response(500, json={"message": "boom"})
+            return httpx2.Response(500, json={"message": "boom"})
         row = {"id": f"r{len(posts)}", "entityType": "person", "error": {"message": "dup"}}
-        return httpx.Response(201, json={"name": "documents", "items": [row]})
+        return httpx2.Response(201, json={"name": "documents", "items": [row]})
 
     with _client(handler) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -220,8 +220,8 @@ def test_every_failed_row_confirmed_before_a_failed_chunk_is_attached(mode: str)
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_short_response_is_an_unknown_outcome(mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(201, json={"name": "documents", "items": []})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(201, json={"name": "documents", "items": []})
 
     with _client(handler) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -233,7 +233,7 @@ def test_a_short_response_is_an_unknown_outcome(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_bad_row_in_a_later_chunk_keeps_the_earlier_ones(mode: str) -> None:
-    handler, posts = _second_chunk_fails(lambda: httpx.Response(500))
+    handler, posts = _second_chunk_fails(lambda: httpx2.Response(500))
     rows: list[Any] = [{"objectTypeName": "person"}, "not a mapping"]
     with _client(handler) as client:
         with pytest.raises(BulkRequestError) as raised:
@@ -245,23 +245,23 @@ def test_a_bad_row_in_a_later_chunk_keeps_the_earlier_ones(mode: str) -> None:
     assert raised.value.outcome_unknown is False
 
 
-def _links_handler(posts: list[httpx.Request]) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _links_handler(posts: list[httpx2.Request]) -> Handler:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request)
         items = json.loads(request.content)["items"]
         if items and items[0].get("fromObjectId") == "bad":
-            return httpx.Response(500, json={"message": "boom"})
+            return httpx2.Response(500, json={"message": "boom"})
         if items and items[0].get("fromObjectId") == "garbled":
-            return httpx.Response(200, text="<html>gateway error page</html>")
+            return httpx2.Response(200, text="<html>gateway error page</html>")
         rows = [{"id": f"link-{item['toObjectId']}", "operation": "CREATE"} for item in items]
-        return httpx.Response(200, json={"name": "links", "items": rows})
+        return httpx2.Response(200, json={"name": "links", "items": rows})
 
     return handler
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_bulk_upsert_links_chunks_with_the_accepted_media_type(mode: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     links = [_link(to_id=str(n)) for n in range(3)]
     with _client(_links_handler(posts)) as client:
         results = _call(client, mode, "bulk_upsert_links", links, chunk_size=2)
@@ -280,7 +280,7 @@ def test_bulk_upsert_links_chunks_with_the_accepted_media_type(mode: str) -> Non
     ("second", "status"), [("bad", 500), ("garbled", 200)], ids=["server-error", "unreadable"]
 )
 def test_a_failed_link_chunk_is_an_unknown_outcome(mode: str, second: str, status: int) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     with _client(_links_handler(posts)) as client:
         with pytest.raises(BulkRequestError) as raised:
             _call(
@@ -299,27 +299,27 @@ def test_a_failed_link_chunk_is_an_unknown_outcome(mode: str, second: str, statu
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_link_create_missing_a_field_is_refused_before_sending(mode: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     with _client(_links_handler(posts)) as client:
         with pytest.raises(BulkRequestError, match="missing fromObjectTypeName, fromObjectId"):
             _call(client, mode, "bulk_upsert_links", [{"relationshipTypeName": "knows"}])
     assert posts == []
 
 
-def _jobs_handler(posts: list[httpx.Request], answer: httpx.Response | None = None) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _jobs_handler(posts: list[httpx2.Request], answer: httpx2.Response | None = None) -> Handler:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(request)
         if answer is not None:
             return answer
         body = json.loads(request.content)
-        return httpx.Response(201, json={**body, "id": "job-1", "status": "pending"})
+        return httpx2.Response(201, json={**body, "id": "job-1", "status": "pending"})
 
     return handler
 
 
 @pytest.mark.parametrize("mode", MODES)
 def test_submit_async_job_sends_the_job_and_returns_a_handle(mode: str) -> None:
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     tasks = [{"version": 1, "parameters": {"type": "LOAD_DOCUMENT", "name": "person"}}]
     with _client(_jobs_handler(posts)) as client:
         handle = _call(
@@ -346,8 +346,8 @@ def test_submit_async_job_sends_the_job_and_returns_a_handle(mode: str) -> None:
 
 @pytest.mark.parametrize("mode", MODES)
 def test_submit_async_job_reports_a_rejected_submission(mode: str) -> None:
-    posts: list[httpx.Request] = []
-    with _client(_jobs_handler(posts, httpx.Response(400, text="bad job"))) as client:
+    posts: list[httpx2.Request] = []
+    with _client(_jobs_handler(posts, httpx2.Response(400, text="bad job"))) as client:
         with pytest.raises(DocumentOperationError, match="HTTP 400"):
             _call(client, mode, "submit_async_job", parameters={"type": "SEARCH_INDEX_LOADER"})
 
@@ -355,8 +355,8 @@ def test_submit_async_job_reports_a_rejected_submission(mode: str) -> None:
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("body", ["not json", "[1, 2]"], ids=["unreadable", "not-an-object"])
 def test_an_unreadable_job_answer_is_an_uncertain_outcome(mode: str, body: str) -> None:
-    posts: list[httpx.Request] = []
-    with _client(_jobs_handler(posts, httpx.Response(201, text=body))) as client:
+    posts: list[httpx2.Request] = []
+    with _client(_jobs_handler(posts, httpx2.Response(201, text=body))) as client:
         with pytest.raises(MalformedResponseError) as raised:
             _call(client, mode, "submit_async_job", parameters={"entityTypeName": "alerts"})
 
@@ -367,7 +367,7 @@ def test_an_unreadable_job_answer_is_an_uncertain_outcome(mode: str, body: str) 
 @pytest.mark.parametrize("operation", ["bulk_upsert", "bulk_upsert_links", "submit_async_job"])
 def test_the_async_twins_send_on_the_event_loop_thread(operation: str) -> None:
     threads: list[int] = []
-    posts: list[httpx.Request] = []
+    posts: list[httpx2.Request] = []
     handlers = {
         "bulk_upsert": _echo_documents(posts),
         "bulk_upsert_links": _links_handler(posts),
@@ -375,7 +375,7 @@ def test_the_async_twins_send_on_the_event_loop_thread(operation: str) -> None:
     }
     inner = handlers[operation]
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         threads.append(threading.get_ident())
         return inner(request)
 

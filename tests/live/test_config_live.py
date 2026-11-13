@@ -757,8 +757,9 @@ def test_live_typed_queue_input_creates_reads_and_deletes(
     )
     cleanup_registry.add(
         f"delete-domain:{domain_id}",
-        lambda: admin.domains.get(domain_id=domain_id)
-        and admin.domains.delete(domain_id=domain_id),
+        lambda: (
+            admin.domains.get(domain_id=domain_id) and admin.domains.delete(domain_id=domain_id)
+        ),
     )
     (default_strategy,) = admin.domains.strategies(domain_id=domain_id)
 
@@ -823,8 +824,9 @@ def test_live_typed_disposition_input_creates_reads_and_deletes(
     )
     cleanup_registry.add(
         f"delete-domain:{domain_id}",
-        lambda: admin.domains.get(domain_id=domain_id)
-        and admin.domains.delete(domain_id=domain_id),
+        lambda: (
+            admin.domains.get(domain_id=domain_id) and admin.domains.delete(domain_id=domain_id)
+        ),
     )
     admin.queues.create(
         spec=QueueInput(
@@ -1181,8 +1183,8 @@ def test_live_config_read_breadth(request: pytest.FixtureRequest, live_client: A
         "search_types.list": lambda: live_client.admin.search_types.list(),
     }
     if alert is not None:
-        operations["alert_dispositions.for_alert"] = (
-            lambda: live_client.admin.alert_dispositions.for_alert(alert_id=alert.document_id)
+        operations["alert_dispositions.for_alert"] = lambda: (
+            live_client.admin.alert_dispositions.for_alert(alert_id=alert.document_id)
         )
         domain_id = str(alert.fields.get("domain_id") or "") or None
         if domain_id is not None:

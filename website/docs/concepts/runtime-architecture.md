@@ -21,7 +21,7 @@ flowchart LR
         MODELS[Request / Response models]
     end
     subgraph Wire["Transport"]
-        RT[RetryingClient + httpx]
+        RT[RetryingClient + httpx2]
     end
     subgraph Viya["Viya tenant"]
         SAS[SAS Visual Investigator]

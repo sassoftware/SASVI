@@ -89,9 +89,7 @@ if listed_alerts:
     if alert is not None:
         events = alert.scenario_fired_events.list(limit=5)
         event = (
-            alert.scenario_fired_events.get(
-                scenario_fired_event_id=events[0].id
-            )
+            alert.scenario_fired_events.get(scenario_fired_event_id=events[0].id)
             if events
             else None
         )
@@ -287,6 +285,7 @@ Use the async variant when alert creation is part of a larger async ingestion fl
 
 ```python
 from sasvi.alerts import ScenarioFiredEventInput
+
 
 async def create_alert_for_entity(svi, entity):
     created_event = await svi.alerts.create_async(

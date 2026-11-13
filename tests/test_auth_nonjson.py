@@ -15,7 +15,7 @@ import json
 import logging
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import ClientCredentialsTokenProvider
@@ -23,22 +23,22 @@ from sasvi.errors import AuthConfigurationError
 
 
 class _FakeSasLogonClient:
-    """Stands in for the generated SASLogon client (sync + async httpx)."""
+    """Stands in for the generated SASLogon client (sync + async httpx2)."""
 
     def __init__(self, handler: Any) -> None:
-        self._sync = httpx.Client(
+        self._sync = httpx2.Client(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
-        self._async = httpx.AsyncClient(
+        self._async = httpx2.AsyncClient(
             base_url="https://viya.example.test/SASLogon",
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
         )
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return self._sync
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return self._async
 
 
@@ -59,8 +59,8 @@ _NON_JSON_BODY = (
 )
 
 
-def _non_json_handler(request: httpx.Request) -> httpx.Response:
-    return httpx.Response(200, text=_NON_JSON_BODY, headers={"Content-Type": "text/html"})
+def _non_json_handler(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, text=_NON_JSON_BODY, headers={"Content-Type": "text/html"})
 
 
 def test_client_credentials_non_json_2xx_raises_auth_config_error_sync(

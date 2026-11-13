@@ -78,9 +78,7 @@ class SolutionPublishResultItem:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.solution_publish_result_error import (
-            SolutionPublishResultError,  # noqa: PLC0415
-        )
+        from ..models.solution_publish_result_error import SolutionPublishResultError  # noqa: PLC0415
 
         d = dict(src_dict)
         _type_ = d.pop("type", UNSET)

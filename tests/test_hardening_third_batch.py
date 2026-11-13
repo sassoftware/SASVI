@@ -10,7 +10,7 @@ Covers:
 - ``BearerTokenAuth`` retries once on 401 with a fresh token.
 - ``_request_headers`` defensively pops ``Authorization``.
 - ``_html_to_markdown`` logs at DEBUG on parser failure.
-- SVIConfig User-Agent expanded with python + httpx versions.
+- SVIConfig User-Agent expanded with python + httpx2 versions.
 - ``serialize_user_group_value`` validates JSON-shaped strings.
 - ``AuthorizationCodeTokenProvider`` logs INFO when a non-default
   ``browser_opener`` is in use.
@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.errors import ValidationError
@@ -118,17 +118,17 @@ def test_bearer_token_auth_retries_once_on_401(monkeypatch) -> None:
     provider = _RotatingProvider()
     auth = BearerTokenAuth(provider)
 
-    request = httpx.Request("GET", "https://viya.example/")
+    request = httpx2.Request("GET", "https://viya.example/")
     flow = auth.sync_auth_flow(request)
     first = next(flow)
     assert first.headers["Authorization"] == "Bearer stale-token"
     # Server returned 401 → flow must yield a second request with fresh token.
-    second = flow.send(httpx.Response(401))
+    second = flow.send(httpx2.Response(401))
     assert second.headers["Authorization"] == "Bearer fresh-token"
     assert invalidated == [True]
     # Closing the generator after a 200 response should not re-auth.
     with pytest.raises(StopIteration):
-        flow.send(httpx.Response(200))
+        flow.send(httpx2.Response(200))
 
 
 def test_bearer_token_auth_does_not_retry_on_non_401(monkeypatch) -> None:
@@ -145,11 +145,11 @@ def test_bearer_token_auth_does_not_retry_on_non_401(monkeypatch) -> None:
             raise AssertionError("invalidate should not run on a 2xx response")
 
     auth = BearerTokenAuth(_Provider())
-    request = httpx.Request("GET", "https://viya.example/")
+    request = httpx2.Request("GET", "https://viya.example/")
     flow = auth.sync_auth_flow(request)
     next(flow)
     with pytest.raises(StopIteration):
-        flow.send(httpx.Response(200))
+        flow.send(httpx2.Response(200))
 
 
 # ---------------------------------------------------------------------------
@@ -288,14 +288,14 @@ def test_delete_attachment_sends_if_match_when_etag_available() -> None:
         def __init__(self) -> None:
             self._step = 0
 
-        def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
             sent_requests.append({"method": method.lower(), "url": url, **kwargs})
             method = method.lower()
             if method == "head":
-                return httpx.Response(200, headers={"ETag": '"v3"'})
+                return httpx2.Response(200, headers={"ETag": '"v3"'})
             if method == "delete":
-                return httpx.Response(204)
-            return httpx.Response(404)
+                return httpx2.Response(204)
+            return httpx2.Response(404)
 
     class _StubAPI:
         def __init__(self) -> None:

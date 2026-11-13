@@ -122,9 +122,7 @@ class TransferObject:
         from ..models.file_resource_summary import FileResourceSummary  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
         from ..models.transfer_object_connector import TransferObjectConnector  # noqa: PLC0415
-        from ..models.transfer_object_substitutions import (
-            TransferObjectSubstitutions,  # noqa: PLC0415
-        )
+        from ..models.transfer_object_substitutions import TransferObjectSubstitutions  # noqa: PLC0415
 
         d = dict(src_dict)
         id = d.pop("id", UNSET)

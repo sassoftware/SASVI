@@ -16,7 +16,7 @@ import zlib
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi._runtime as runtime
@@ -28,7 +28,7 @@ CAP = 32 * 1024
 MODES = ["sync", "async"]
 
 
-class _OneChunk(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _OneChunk(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """A raw body handed over in one piece, as one socket read would."""
 
     def __init__(self, raw: bytes, *, pieces: int = 1) -> None:
@@ -47,8 +47,8 @@ class _OneChunk(httpx.SyncByteStream, httpx.AsyncByteStream):
             yield chunk
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response], **config: Any) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+def _client(handler: Callable[[httpx2.Request], httpx2.Response], **config: Any) -> SVIClient:
+    transport = httpx2.MockTransport(handler)
     settings: dict[str, Any] = {"max_retries": 0, "max_response_bytes": CAP}
     settings.update(config)
     return SVIClient(
@@ -63,10 +63,10 @@ def _client(handler: Callable[[httpx.Request], httpx.Response], **config: Any) -
     )
 
 
-def _get(client: SVIClient, mode: str) -> httpx.Response:
+def _get(client: SVIClient, mode: str) -> httpx2.Response:
     if mode == "async":
 
-        async def run() -> httpx.Response:
+        async def run() -> httpx2.Response:
             return await client.custom.get_async("/x")
 
         return asyncio.run(run())
@@ -93,8 +93,8 @@ def test_a_compressed_body_under_the_cap_is_decoded_whole(
     body = bytes(range(256)) * 100
     raw = _encoded(encoding, body)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, headers={"content-encoding": header}, stream=_OneChunk(raw))
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, headers={"content-encoding": header}, stream=_OneChunk(raw))
 
     with _client(handler) as client:
         response = _get(client, mode)
@@ -109,14 +109,14 @@ def test_a_body_that_decodes_past_the_cap_never_allocates_more_than_the_room(
     pieces: list[int] = []
     original = runtime._BodyBudget.add
 
-    def recording(self: Any, response: httpx.Response, chunk: bytes) -> None:
+    def recording(self: Any, response: httpx2.Response, chunk: bytes) -> None:
         pieces.append(len(chunk))
         original(self, response, chunk)
 
     monkeypatch.setattr(runtime._BodyBudget, "add", recording)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, headers={"content-encoding": "gzip"}, stream=_OneChunk(raw))
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, headers={"content-encoding": "gzip"}, stream=_OneChunk(raw))
 
     with _client(handler) as client, pytest.raises(ResponseTooLargeError):
         _get(client, mode)
@@ -127,8 +127,8 @@ def test_a_body_that_decodes_past_the_cap_never_allocates_more_than_the_room(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_a_corrupt_compressed_body_is_a_typed_error(mode: str) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200, headers={"content-encoding": "gzip"}, stream=_OneChunk(b"not gzip at all")
         )
 
@@ -141,8 +141,8 @@ def test_a_compressed_body_split_across_reads_is_reassembled(mode: str) -> None:
     body = b"abcdefghij" * 2000
     raw = gzip.compress(body)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200, headers={"content-encoding": "gzip"}, stream=_OneChunk(raw, pieces=7)
         )
 
@@ -154,8 +154,8 @@ def test_a_compressed_body_split_across_reads_is_reassembled(mode: str) -> None:
 def test_a_pre_read_mock_response_still_decodes_through_httpx() -> None:
     body = b"x" * 1000
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200, headers={"content-encoding": "gzip"}, content=gzip.compress(body)
         )
 
@@ -166,8 +166,8 @@ def test_a_pre_read_mock_response_still_decodes_through_httpx() -> None:
 def test_an_uncapped_body_is_left_to_httpx() -> None:
     body = b"y" * 1000
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200, headers={"content-encoding": "gzip"}, stream=_OneChunk(gzip.compress(body))
         )
 

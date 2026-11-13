@@ -6,7 +6,7 @@ import subprocess
 import sys
 from io import BytesIO
 
-import httpx
+import httpx2
 
 from sasvi import SVIClient, SVIConfig
 from sasvi.auth import StaticTokenProvider
@@ -16,7 +16,7 @@ from sasvi.types.transport import File as TransportFile
 
 
 def build_config(handler) -> SVIConfig:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -26,10 +26,10 @@ def build_config(handler) -> SVIConfig:
 
 
 def test_workflows_read_smoke() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "GET"
         assert request.url.path == "/svi-datahub/workflows/"
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
     client = SVIClient(config=build_config(handler), auth=StaticTokenProvider("token"))
     parsed = client.api.workflows.get_workflows()
@@ -39,10 +39,10 @@ def test_workflows_read_smoke() -> None:
 
 
 def test_sand_read_smoke() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "GET"
         assert request.url.path == "/svi-sand/admin/config/types"
-        return httpx.Response(200, json={"count": 0, "items": []})
+        return httpx2.Response(200, json={"count": 0, "items": []})
 
     client = SVIClient(config=build_config(handler), auth=StaticTokenProvider("token"))
     parsed = client.api.sand.get_types()
@@ -52,10 +52,10 @@ def test_sand_read_smoke() -> None:
 
 
 def test_alerts_read_smoke() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "GET"
         assert request.url.path == "/svi-alert/alerts"
-        return httpx.Response(200, json={"alertId": "alert-1"})
+        return httpx2.Response(200, json={"alertId": "alert-1"})
 
     client = SVIClient(config=build_config(handler), auth=StaticTokenProvider("token"))
     parsed = client.api.alerts.get_alerts()
@@ -67,11 +67,11 @@ def test_alerts_read_smoke() -> None:
 def test_datahub_read_and_write_smoke() -> None:
     recorded_methods: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         recorded_methods.append(request.method)
         if request.method == "GET":
             assert request.url.path == "/svi-datahub/admin/lists"
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "name": "referenceLists",
@@ -87,7 +87,7 @@ def test_datahub_read_and_write_smoke() -> None:
             )
         assert request.method == "POST"
         assert request.url.path == "/svi-datahub/admin/lists"
-        return httpx.Response(
+        return httpx2.Response(
             201,
             json={
                 "name": "Priority",
@@ -117,11 +117,11 @@ def test_datahub_read_and_write_smoke() -> None:
 
 
 def test_datahub_named_reference_list_returns_single_item() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "GET"
         assert request.url.path == "/svi-datahub/admin/lists"
         assert request.url.params["name"] == "Priority"
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "name": "Priority",
@@ -139,14 +139,14 @@ def test_datahub_named_reference_list_returns_single_item() -> None:
 
 
 def test_binary_upload_smoke() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/svi-alert/config/async"
         assert request.url.params["jobId"] == "job-1"
         assert request.url.params["taskId"] == "task-1"
         assert request.headers["Content-Type"] == "application/zip"
         assert request.content == b"zip-bytes"
-        return httpx.Response(202, content=b"")
+        return httpx2.Response(202, content=b"")
 
     client = SVIClient(config=build_config(handler), auth=StaticTokenProvider("token"))
     response = client.api.alerts.create_handle_import_async_detailed(
@@ -160,12 +160,12 @@ def test_binary_upload_smoke() -> None:
 
 
 def test_transport_raw_binary_upload_smoke() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.method == "POST"
         assert request.url.path == "/svi-transport/v1/solution/importAll"
         assert request.headers["Content-Type"] == "application/zip"
         assert request.content == b"zip-bytes"
-        return httpx.Response(200, json={"version": 1, "translatedMessages": [], "warnings": []})
+        return httpx2.Response(200, json={"version": 1, "translatedMessages": [], "warnings": []})
 
     client = SVIClient(config=build_config(handler), auth=StaticTokenProvider("token"))
     response = client.api.transport.import_all_from_zip_detailed(

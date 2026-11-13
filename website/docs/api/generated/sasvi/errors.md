@@ -13,7 +13,7 @@ domain-specific class like `WorkflowNotFoundError`) to branch precisely.
 Transport failures are part of that contract. A request that never produced a
 usable response raises `ServiceUnreachableError`,
 `NetworkError`, `TLSError`, `DeadlineExceededError` or
-`MalformedResponseError`, each keeping the originating ``httpx``
+`MalformedResponseError`, each keeping the originating ``httpx2``
 exception as ``__cause__``. Before resending a write after a
 `NetworkError`, check ``outcome_unknown``: the server may already have
 applied it.
@@ -115,7 +115,7 @@ class NetworkError(_TransportFailure, TransientError)
 
 Raised when a request failed before a complete response arrived.
 
-The originating ``httpx`` exception is kept as ``__cause__``. Inspect
+The originating ``httpx2`` exception is kept as ``__cause__``. Inspect
 `outcome_unknown` before resending a non-idempotent request: a failure
 after the request left the client may still have been applied server-side.
 

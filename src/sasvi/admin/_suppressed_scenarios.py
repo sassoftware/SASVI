@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-import httpx
+import httpx2
 
 from .._errors_build import http_status_error as _http_status_error
 from .._errors_build import malformed_success_error as _malformed_success_error
@@ -228,7 +228,7 @@ def _collection_body(payload: Any) -> SuppressedScenarioCollectionRep:
     return collection
 
 
-def _created_from_collection(response: httpx.Response) -> SuppressedScenarioRep:
+def _created_from_collection(response: httpx2.Response) -> SuppressedScenarioRep:
     action = "creating the suppressed scenario"
     if response.status_code not in {200, 201}:
         # This raised a bare AdminOperationError, so a 409 was

@@ -95,9 +95,7 @@ class ActiveScenarioFiredEventCollectionRep:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.active_scenario_fired_event_rep import (
-            ActiveScenarioFiredEventRep,  # noqa: PLC0415
-        )
+        from ..models.active_scenario_fired_event_rep import ActiveScenarioFiredEventRep  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
 
         d = dict(src_dict)

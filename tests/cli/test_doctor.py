@@ -6,7 +6,7 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 
 from sasvi.auth import StaticTokenProvider
 
@@ -99,7 +99,7 @@ def test_doctor_with_env_and_stubbed_client(cli_runner, sasvi_app, monkeypatch, 
         runtime_config = SVIConfig(
             base_url="https://viya.example.com",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(lambda _r: httpx.Response(200))},
+            sync_httpx_args={"transport": httpx2.MockTransport(lambda _r: httpx2.Response(200))},
         )
 
         def verify_connection(self) -> None:
@@ -131,8 +131,8 @@ def test_doctor_with_env_and_stubbed_client(cli_runner, sasvi_app, monkeypatch, 
 
 
 def test_doctor_with_tls_failure(cli_runner, sasvi_app, cli_transport):
-    def _boom(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("nope", request=request)
+    def _boom(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("nope", request=request)
 
     cli_transport.handler = _boom
 
@@ -271,7 +271,7 @@ def _stub_client_answering(status: int, payload: dict[str, Any] | None = None) -
         runtime_config = SVIConfig(
             base_url="https://viya.example.com",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(lambda _r: httpx.Response(200))},
+            sync_httpx_args={"transport": httpx2.MockTransport(lambda _r: httpx2.Response(200))},
         )
 
         def verify_connection(self) -> None:

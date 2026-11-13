@@ -96,9 +96,7 @@ class ScenarioFiredEventDispositionCollectionRep:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.link import Link  # noqa: PLC0415
-        from ..models.scenario_fired_event_disposition_rep import (
-            ScenarioFiredEventDispositionRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_disposition_rep import ScenarioFiredEventDispositionRep  # noqa: PLC0415
 
         d = dict(src_dict)
         accept = d.pop("accept", UNSET)

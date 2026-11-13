@@ -443,7 +443,7 @@ def test_the_async_guide_does_not_promise_cancellation_it_cannot_give() -> None:
     """The cancellation paragraph must qualify the thread bridges.
 
     ``website/docs/Guides/async.md`` stated "The SDK propagates cancellation
-    through httpx's async client" without qualification. That is true of the
+    through httpx2's async client" without qualification. That is true of the
     natively async methods and false of every ``asyncio.to_thread`` bridge,
     where the worker thread runs to completion. One of those bridges is
     ``Alert.disposition_async``, a write, so the guide described a cancelled

@@ -8,6 +8,7 @@ survives outside a notebook.
 import asyncio
 import sasvi
 
+
 async def hydrate_alerts(client, alert_ids, max_concurrent=20):
     sem = asyncio.Semaphore(max_concurrent)
 
@@ -24,6 +25,7 @@ async def main():
         alerts = await hydrate_alerts(client, alert_ids)
         for a in alerts:
             print(repr(a) if a else "miss")
+
 
 asyncio.run(main())
 ```
@@ -81,7 +83,7 @@ budget.
 | Bulk write or disposition path | Match the tenant's documented limit; 5 to 10 by default |
 
 Every service of one client shares one connection pool, which allows 100 connections by
-default. Raise it with `SVIClient(..., limits=httpx.Limits(max_connections=200))` when you go
+default. Raise it with `SVIClient(..., limits=httpx2.Limits(max_connections=200))` when you go
 higher.
 
 ## Go further

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._generated.alerts.models.error_2 import Error2 as AlertsError2
@@ -83,16 +83,16 @@ EXPRESSIONS = [
 
 
 class _FakeGeneratedClient:
-    """Stands in for the generated Alerts client: only the httpx accessors are used."""
+    """Stands in for the generated Alerts client: only the httpx2 accessors are used."""
 
     def __init__(self, handler: Any) -> None:
-        self._transport = httpx.MockTransport(handler)
+        self._transport = httpx2.MockTransport(handler)
 
-    def get_httpx_client(self) -> httpx.Client:
-        return httpx.Client(base_url="https://example.test/svi-alert", transport=self._transport)
+    def get_httpx_client(self) -> httpx2.Client:
+        return httpx2.Client(base_url="https://example.test/svi-alert", transport=self._transport)
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
             base_url="https://example.test/svi-alert", transport=self._transport
         )
 
@@ -103,24 +103,24 @@ class FakeAlertConfigAPI:
     def __init__(self, *, repeat_pages: bool = False, create_status: int = 200) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.repeat_pages = repeat_pages
-        # POST /suppressedScenarios goes through the generated client's httpx
+        # POST /suppressedScenarios goes through the generated client's httpx2
         # client (collection media type, live-verified 2026-09-13).
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self.create_status = create_status
         self._client = _FakeGeneratedClient(self._handle_create)
 
-    def _handle_create(self, request: httpx.Request) -> httpx.Response:
+    def _handle_create(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         assert request.method == "POST"
         assert request.url.path == "/svi-alert/suppressedScenarios"
         if self.create_status == 415:
-            return httpx.Response(415, json={"message": "unsupported media type"})
+            return httpx2.Response(415, json={"message": "unsupported media type"})
         if self.create_status == 555:
-            return httpx.Response(200, text="<html>not json</html>")
+            return httpx2.Response(200, text="<html>not json</html>")
         payload = json.loads(request.content)
         item = dict(payload["items"][0])
         item["suppressedScenarioId"] = "sup-new"
-        return httpx.Response(self.create_status, json={"version": 2, "count": 1, "items": [item]})
+        return httpx2.Response(self.create_status, json={"version": 2, "count": 1, "items": [item]})
 
     def _page(self, name: str, kwargs: dict[str, Any], rows: list[dict[str, Any]]) -> Any:
         self.calls.append((name, kwargs))

@@ -5,7 +5,7 @@ sidebar_position: 10
 # Custom endpoint requests
 
 Use `client.custom` when you need a low-level authenticated HTTP request but still want the SDK's
-client configuration. It is deliberately generic. It returns a raw `httpx.Response`, and you decide
+client configuration. It is deliberately generic. It returns a raw `httpx2.Response`, and you decide
 how to validate and parse the payload.
 
 This is useful for custom extension endpoints and for SAS REST API operations where you want direct
@@ -23,7 +23,7 @@ Requests sent through `client.custom` use the same transport setup as the rest o
 - sync and async cleanup through `SVIClient.close()` / `SVIClient.close_async()`
 
 `client.custom` adds no generated models, no service-specific parsing, no endpoint discovery and no
-operation-specific exceptions. Treat it as authenticated `httpx` with the SDK's transport
+operation-specific exceptions. Treat it as authenticated `httpx2` with the SDK's transport
 defaults.
 
 ## Basic usage
@@ -216,7 +216,7 @@ cascading reference-data hierarchies are different. They are served by
 typed configuration domain does not expose.
 
 If your deployment needs a low-level cascading-data operation, keep it explicit and local to your
-project code through `client.custom`. The request returns a raw `httpx.Response`, so your code owns
+project code through `client.custom`. The request returns a raw `httpx2.Response`, so your code owns
 the payload shape, validation, parsing and compatibility checks for your Viya release.
 
 Read an existing hierarchy:
@@ -299,7 +299,7 @@ name:
 
 ## Response handling
 
-`client.custom` returns `httpx.Response` directly:
+`client.custom` returns `httpx2.Response` directly:
 
 ```python
 response = client.custom.get("/svi-sand/admin/config")
@@ -315,7 +315,7 @@ That means:
 
 - The SDK does not convert response bodies into generated models.
 - No status raises on its own, documented or not. Every response comes back for you to inspect.
-- A request that never completed raises a typed `sasvi.errors` failure rather than a raw `httpx`
+- A request that never completed raises a typed `sasvi.errors` failure rather than a raw `httpx2`
   exception: `ServiceUnreachableError`, `NetworkError`, `TLSError` or
   `DeadlineExceededError`.
 - Redirects, TLS, timeout and retry behavior still follow the `SVIClient` configuration.
@@ -434,5 +434,5 @@ See [Logging and diagnostics](../concepts/logging.md) for the full logging contr
 - Use `client.custom` when you need direct authenticated HTTP control.
 - Include the service root in relative paths, such as `/svi-sand/admin/config`.
 - Set `Accept` and `Content-Type` headers from the endpoint's API reference.
-- Treat returned values as `httpx.Response`, not SDK wrapper objects.
+- Treat returned values as `httpx2.Response`, not SDK wrapper objects.
 - Keep endpoint-specific validation and parsing close to the call site.

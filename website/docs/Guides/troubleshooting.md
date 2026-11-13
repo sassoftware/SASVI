@@ -101,11 +101,11 @@ client = sasvi.SVIClient(
     auth=auth,
     log_level="DEBUG",
     log_http=True,
-    log_http_request_body=True,   # opt-in; never on in production
+    log_http_request_body=True,  # opt-in; never on in production
     log_http_response_body=True,
     log_http_body_limit=4096,
-    log_http_headers=True,        # redacted by default
-    log_http_query=True,          # redacted by default
+    log_http_headers=True,  # redacted by default
+    log_http_query=True,  # redacted by default
 )
 ```
 
@@ -141,11 +141,11 @@ from sasvi import errors
 try:
     alert.disposition(resolution_code="PRODUCTIVE")
 except errors.SVIError as exc:
-    print(exc.status_code)    # int | None
-    print(exc.error_code)     # str | None
-    print(exc.details)        # tuple[str, ...]
-    print(exc.remediation)    # str | None  (server-provided fix hint)
-    print(exc.raw)             # Any  (raw upstream error model)
+    print(exc.status_code)  # int | None
+    print(exc.error_code)  # str | None
+    print(exc.details)  # tuple[str, ...]
+    print(exc.remediation)  # str | None  (server-provided fix hint)
+    print(exc.raw)  # Any  (raw upstream error model)
 ```
 
 Use `remediation` first. The server often knows what's wrong and says how to fix
@@ -158,6 +158,7 @@ actionable.
 
 ```python
 from sasvi import errors
+
 
 def update_with_retry(doc, **changes):
     for attempt in range(3):
@@ -211,7 +212,7 @@ client = sasvi.SVIClient(
         base_url=base_url,
         max_retries=4,
         retry_backoff_seconds=0.5,
-        request_deadline_seconds=8.0,   # whole-call budget
+        request_deadline_seconds=8.0,  # whole-call budget
     ),
 )
 ```

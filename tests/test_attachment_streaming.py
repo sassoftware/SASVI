@@ -20,7 +20,7 @@ from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime_core import DocumentRuntime
@@ -57,17 +57,17 @@ def _write_payload(path: Path) -> Path:
     return path
 
 
-class _CountingFilesTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
+class _CountingFilesTransport(httpx2.BaseTransport, httpx2.AsyncBaseTransport):
     """Reads the request body chunk by chunk. ``MockTransport`` would buffer it first."""
 
     def __init__(self) -> None:
-        self.headers: list[httpx.Headers] = []
-        self.urls: list[httpx.URL] = []
+        self.headers: list[httpx2.Headers] = []
+        self.urls: list[httpx2.URL] = []
         self.received: list[int] = []
         self.digests: list[str] = []
         self.statuses: list[int] = []
 
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         digest = hashlib.sha256()
         received = 0
         for chunk in cast(Any, request.stream):
@@ -75,7 +75,7 @@ class _CountingFilesTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
             digest.update(chunk)
         return self._answer(request, received, digest)
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         # The async upload sends an async body; reading it here, chunk by
         # chunk, is what proves it was streamed rather than buffered.
         digest = hashlib.sha256()
@@ -85,18 +85,18 @@ class _CountingFilesTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
             digest.update(chunk)
         return self._answer(request, received, digest)
 
-    def _answer(self, request: httpx.Request, received: int, digest: Any) -> httpx.Response:
+    def _answer(self, request: httpx2.Request, received: int, digest: Any) -> httpx2.Response:
         self.headers.append(request.headers)
         self.urls.append(request.url)
         self.received.append(received)
         self.digests.append(digest.hexdigest())
         status = self.statuses.pop(0) if self.statuses else 201
         if status != 201:
-            return httpx.Response(status, json={"message": "folder not found"})
-        return httpx.Response(201, json={"id": FILE_ID, "name": "stored"})
+            return httpx2.Response(status, json={"message": "folder not found"})
+        return httpx2.Response(201, json={"id": FILE_ID, "name": "stored"})
 
 
-class _LazyBody(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _LazyBody(httpx2.SyncByteStream, httpx2.AsyncByteStream):
     """A response body that exists one block at a time."""
 
     def __init__(self, total: int) -> None:
@@ -111,27 +111,27 @@ class _LazyBody(httpx.SyncByteStream, httpx.AsyncByteStream):
             yield _BLOCK
 
 
-class _DownloadTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
+class _DownloadTransport(httpx2.BaseTransport, httpx2.AsyncBaseTransport):
     def __init__(self, *, status: int = 200, declare_length: bool = False) -> None:
         self.status = status
         self.declare_length = declare_length
         self.paths: list[str] = []
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def _response(self, request: httpx.Request) -> httpx.Response:
+    def _response(self, request: httpx2.Request) -> httpx2.Response:
         self.paths.append(request.url.path)
         self.requests.append(request)
         if self.status != 200:
-            return httpx.Response(self.status, json={"message": "no such file"})
+            return httpx2.Response(self.status, json={"message": "no such file"})
         headers = {"Content-Type": "application/octet-stream"}
         if self.declare_length:
             headers["Content-Length"] = str(PAYLOAD_BYTES)
-        return httpx.Response(200, headers=headers, stream=_LazyBody(PAYLOAD_BYTES))
+        return httpx2.Response(200, headers=headers, stream=_LazyBody(PAYLOAD_BYTES))
 
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
         return self._response(request)
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
         return self._response(request)
 
 
@@ -148,7 +148,7 @@ class _GeneratedClient:
         self._transport = transport
         self._max = max_response_bytes
 
-    def get_httpx_client(self) -> httpx.Client:
+    def get_httpx_client(self) -> httpx2.Client:
         return RetryingClient(
             transport=self._transport,
             base_url="https://t.example/svc",
@@ -156,7 +156,7 @@ class _GeneratedClient:
             **_POLICY,
         )
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
         return RetryingAsyncClient(
             transport=self._transport,
             base_url="https://t.example/svc",

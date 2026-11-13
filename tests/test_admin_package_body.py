@@ -17,7 +17,7 @@ import zipfile
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -36,27 +36,27 @@ def _zip() -> bytes:
 ZIP = _zip()
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
 
-def _importer(seen: list[httpx.Request]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _importer(seen: list[httpx2.Request]) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     return handler
 
 
 def test_export_package_returns_the_package_type() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.url.path.endswith("/svi-alert/config")
-        return httpx.Response(200, content=ZIP, headers={"Content-Type": "application/zip"})
+        return httpx2.Response(200, content=ZIP, headers={"Content-Type": "application/zip"})
 
     with _client(handler) as client:
         package = client.admin.alerts_package.export_package()
@@ -71,7 +71,7 @@ def test_export_package_returns_the_package_type() -> None:
     ids=["bytes", "bytearray", "file", "package"],
 )
 def test_import_package_sends_the_zip_bytes(body: Any) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with _client(_importer(seen)) as client:
         client.admin.alerts_package.import_package(body=body)
 
@@ -81,11 +81,11 @@ def test_import_package_sends_the_zip_bytes(body: Any) -> None:
 
 
 def test_import_package_job_sends_the_zip_bytes() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(202, json={})
+        return httpx2.Response(202, json={})
 
     with _client(handler) as client:
         client.admin.alerts_package.import_package_job(body=ZIP, job_id="j1", task_id="t1")
@@ -97,7 +97,7 @@ def test_import_package_job_sends_the_zip_bytes() -> None:
 
 @pytest.mark.parametrize("body", [{"package": "x"}, 42], ids=["mapping", "int"])
 def test_import_package_refuses_what_it_cannot_send(body: Any) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
     with (
         _client(_importer(seen)) as client,
         pytest.raises(AdminOperationError, match="Nothing was sent") as caught,

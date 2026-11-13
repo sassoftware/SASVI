@@ -75,9 +75,7 @@ class ScenarioFiredEventBulkDispositionRep:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.failed_disposition_rep import FailedDispositionRep  # noqa: PLC0415
-        from ..models.scenario_fired_event_disposition_rep import (
-            ScenarioFiredEventDispositionRep,  # noqa: PLC0415
-        )
+        from ..models.scenario_fired_event_disposition_rep import ScenarioFiredEventDispositionRep  # noqa: PLC0415
 
         d = dict(src_dict)
         _scenario_fired_event_disposition_reps = d.pop("scenarioFiredEventDispositionReps", UNSET)

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Regression tests: a network blip must not discard a refresh token.
 
-The refresh fallbacks caught ``httpx.HTTPError`` alongside
+The refresh fallbacks caught ``httpx2.HTTPError`` alongside
 ``AuthConfigurationError``, so an unreachable SAS Logon host looked exactly like
 a rejected refresh token: the password provider threw the token away and ran a
 full grant, and the authorization-code provider sent the user back through an
@@ -14,7 +14,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import _runtime
@@ -30,8 +30,8 @@ def _no_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_runtime, "_jittered", lambda _delay: 0.0)
 
 
-def _grants(request: httpx.Request) -> str:
-    return httpx.QueryParams(request.content.decode()).get("grant_type", "")
+def _grants(request: httpx2.Request) -> str:
+    return httpx2.QueryParams(request.content.decode()).get("grant_type", "")
 
 
 def _password_provider(handler: Any) -> UsernamePasswordTokenProvider:
@@ -39,19 +39,19 @@ def _password_provider(handler: Any) -> UsernamePasswordTokenProvider:
         username="sas",
         password="fictional",
         base_url=BASE_URL,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
 def test_password_refresh_keeps_the_token_when_sas_logon_is_unreachable() -> None:
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         grant = _grants(request)
         seen.append(grant)
         if grant == "refresh_token":
-            raise httpx.ConnectError("refused", request=request)
-        return httpx.Response(
+            raise httpx2.ConnectError("refused", request=request)
+        return httpx2.Response(
             200,
             json={"access_token": "first", "refresh_token": "r1", "expires_in": 3600},
         )
@@ -73,12 +73,12 @@ def test_password_refresh_keeps_the_token_when_sas_logon_is_unreachable() -> Non
 def test_password_refresh_still_falls_back_when_the_server_rejects_it() -> None:
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         grant = _grants(request)
         seen.append(grant)
         if grant == "refresh_token":
-            return httpx.Response(401, json={"error": "invalid_grant"})
-        return httpx.Response(
+            return httpx2.Response(401, json={"error": "invalid_grant"})
+        return httpx2.Response(
             200,
             json={"access_token": f"token-{len(seen)}", "refresh_token": "r1", "expires_in": 3600},
         )
@@ -97,14 +97,14 @@ def test_authorization_code_refresh_does_not_force_an_interactive_login(
 ) -> None:
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         grant = _grants(request)
         seen.append(grant)
-        raise httpx.ConnectError("refused", request=request)
+        raise httpx2.ConnectError("refused", request=request)
 
     provider = AuthorizationCodeTokenProvider(
         base_url=BASE_URL,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     provider._refresh_token = "r1"
     provider._cached_token = "stale"

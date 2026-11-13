@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -28,11 +28,11 @@ _DOC: dict[str, Any] = {
 
 
 def _client(sent: list[str]) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sent.append(f"{request.method} {request.url.path}")
-        return httpx.Response(200, json=_DOC)
+        return httpx2.Response(200, json=_DOC)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url="https://viya.example.test",

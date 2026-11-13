@@ -218,9 +218,7 @@ class VisualizationResponseTypeFacetsGroupFacetDate:
         from ..models.filter_type_shape import FilterTypeShape  # noqa: PLC0415
         from ..models.filter_type_terms import FilterTypeTerms  # noqa: PLC0415
         from ..models.filter_type_type import FilterTypeType  # noqa: PLC0415
-        from ..models.type_configuration_facet_range_filter import (
-            TypeConfigurationFacetRangeFilter,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_facet_range_filter import TypeConfigurationFacetRangeFilter  # noqa: PLC0415
         from ..models.visualization_response_type_facets_group_facet_date_range import (
             VisualizationResponseTypeFacetsGroupFacetDateRange,  # noqa: PLC0415
         )

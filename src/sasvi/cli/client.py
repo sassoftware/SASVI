@@ -57,7 +57,7 @@ class _VerboseStderrHandler(logging.StreamHandler[Any]):
 
     @property
     def stream(self) -> Any:
-        """Return the current ``sys.stderr``."""
+        """The current ``sys.stderr``."""
         return sys.stderr
 
     @stream.setter

@@ -19,7 +19,7 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -49,14 +49,14 @@ _SERVICES = (
 )
 
 
-def _client(sent: list[httpx.Request]) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _client(sent: list[httpx2.Request]) -> SVIClient:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json={"id": "x1"}, headers={"ETag": '"1"'})
+            return httpx2.Response(200, json={"id": "x1"}, headers={"ETag": '"1"'})
         sent.append(request)
-        return httpx.Response(200, json={"id": "x1"})
+        return httpx2.Response(200, json={"id": "x1"})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
@@ -77,7 +77,7 @@ def _keywords(method: Callable[..., Any], body: Any) -> dict[str, Any]:
     return keywords
 
 
-def _call(service: str, method: str, body: Any, sent: list[httpx.Request]) -> None:
+def _call(service: str, method: str, body: Any, sent: list[httpx2.Request]) -> None:
     with _client(sent) as client:
         target = getattr(getattr(client.admin, service), method)
         # The stub echo is not a full record; only the request matters here.
@@ -88,7 +88,7 @@ def _call(service: str, method: str, body: Any, sent: list[httpx.Request]) -> No
 @pytest.mark.parametrize("method", ["create", "update"])
 @pytest.mark.parametrize("service", _SERVICES)
 def test_a_mapping_body_is_sent(service: str, method: str) -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     _call(service, method, _BODY, sent)
     assert sent, f"{service}.{method} sent nothing"
     assert json.loads(sent[-1].content) == _BODY
@@ -96,7 +96,7 @@ def test_a_mapping_body_is_sent(service: str, method: str) -> None:
 
 @pytest.mark.parametrize("service", ["queues", "domains", "strategies"])
 def test_an_async_create_with_a_mapping_body_is_sent(service: str) -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
 
     async def run() -> None:
         async with _client(sent) as client:
@@ -119,28 +119,28 @@ def test_an_async_create_with_a_mapping_body_is_sent(service: str) -> None:
 def test_body_only_operations_send_a_mapping(
     service: str, method: str, body: dict[str, Any], extra: dict[str, Any]
 ) -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     with _client(sent) as client, contextlib.suppress(MalformedResponseError):
         getattr(getattr(client.admin, service), method)(body=body, **extra)
     assert json.loads(sent[-1].content) == body
 
 
 def test_a_mapping_the_model_rejects_is_refused_before_sending() -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     with _client(sent) as client, pytest.raises(AdminOperationError, match="Nothing was sent"):
         client.admin.conditions.evaluate(body={"notRequests": 1})
     assert sent == []
 
 
 def test_a_mapping_with_items_selects_the_collection_model() -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     batch = {"items": [{"domainName": "a"}, {"domainName": "b"}]}
     _call("domains", "create", batch, sent)
     assert json.loads(sent[-1].content) == batch
 
 
 def test_a_body_that_is_neither_model_nor_mapping_is_refused_before_sending() -> None:
-    sent: list[httpx.Request] = []
+    sent: list[httpx2.Request] = []
     with pytest.raises(AdminOperationError, match="Nothing was sent"):
         _call("queues", "create", "not a payload", sent)
     assert sent == []

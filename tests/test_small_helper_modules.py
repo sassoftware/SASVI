@@ -10,7 +10,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._entity_metadata import (
@@ -90,13 +90,13 @@ from sasvi.values import GroupRef, UserRef, serialize_user_group_value
 class _GeneratedClientStub:
     def __init__(self, **kwargs: Any) -> None:
         self.kwargs = kwargs
-        self.sync_client: httpx.Client | None = None
-        self.async_client: httpx.AsyncClient | None = None
+        self.sync_client: httpx2.Client | None = None
+        self.async_client: httpx2.AsyncClient | None = None
 
-    def set_httpx_client(self, client: httpx.Client) -> None:
+    def set_httpx_client(self, client: httpx2.Client) -> None:
         self.sync_client = client
 
-    def set_async_httpx_client(self, client: httpx.AsyncClient) -> None:
+    def set_async_httpx_client(self, client: httpx2.AsyncClient) -> None:
         self.async_client = client
 
 
@@ -166,7 +166,7 @@ def test_small_helper_modules_cover_config_filters_and_service_utilities() -> No
     with pytest.raises(SVIConfigurationError, match="SVIConfig.base_url must be set"):
         SVIConfig(base_url=None).service_url("alerts", "/svi-alerts")
 
-    # User-Agent expanded to "sasvi/<ver> python/<pyver> httpx/<httpxver> (...)".
+    # User-Agent expanded to "sasvi/<ver> python/<pyver> httpx2/<httpxver> (...)".
     assert config.headers()["User-Agent"].startswith("sasvi/")
     assert SVIConfig(default_headers={"user-agent": "custom-agent"}).headers()["user-agent"] == (
         "custom-agent"
@@ -242,7 +242,7 @@ def test_small_helper_modules_cover_config_filters_and_service_utilities() -> No
         == "https://example.test/path?token=%3Credacted%3E&ok=1"
     )
     body = render_response_body(
-        httpx.Response(
+        httpx2.Response(
             200,
             headers={"Content-Type": "application/json"},
             json={"access_token": "secret", "ok": True},
@@ -426,7 +426,7 @@ def test_logging_helpers_cover_body_rendering_and_redaction_edges() -> None:
     # An unparseable JSON body is not logged verbatim; it could hold a secret.
     assert (
         render_response_body(
-            httpx.Response(200, headers={"Content-Type": "application/json"}, content=b"{"),
+            httpx2.Response(200, headers={"Content-Type": "application/json"}, content=b"{"),
             limit=100,
         )
         == "<skipped unparseable JSON body>"
@@ -491,7 +491,7 @@ def test_direct_http_logging_helpers_cover_disabled_and_transport_edges(
         url="https://example.test/fail?token=secret&ok=1",
         attempt=2,
         duration_ms=12.5,
-        error=httpx.ConnectError("boom"),
+        error=httpx2.ConnectError("boom"),
         outcome="failed",
     )
 
@@ -508,13 +508,13 @@ def test_direct_http_logging_helpers_cover_disabled_and_transport_edges(
 def test_retrying_clients_retry_expected_failures() -> None:
     sync_attempts = {"count": 0}
 
-    def sync_handler(request: httpx.Request) -> httpx.Response:
+    def sync_handler(request: httpx2.Request) -> httpx2.Response:
         sync_attempts["count"] += 1
         status = 500 if sync_attempts["count"] == 1 else 200
-        return httpx.Response(status, request=request, json={"attempt": sync_attempts["count"]})
+        return httpx2.Response(status, request=request, json={"attempt": sync_attempts["count"]})
 
     client = RetryingClient(
-        transport=httpx.MockTransport(sync_handler),
+        transport=httpx2.MockTransport(sync_handler),
         max_retries=1,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"GET"}),
@@ -530,14 +530,14 @@ def test_retrying_clients_retry_expected_failures() -> None:
 
     async_attempts = {"count": 0}
 
-    async def async_handler(request: httpx.Request) -> httpx.Response:
+    async def async_handler(request: httpx2.Request) -> httpx2.Response:
         async_attempts["count"] += 1
         status = 503 if async_attempts["count"] == 1 else 200
-        return httpx.Response(status, request=request, json={"attempt": async_attempts["count"]})
+        return httpx2.Response(status, request=request, json={"attempt": async_attempts["count"]})
 
     async def _exercise() -> None:
         async_client = RetryingAsyncClient(
-            transport=httpx.MockTransport(async_handler),
+            transport=httpx2.MockTransport(async_handler),
             max_retries=1,
             retry_statuses=frozenset({503}),
             retry_methods=frozenset({"GET"}),
@@ -563,9 +563,9 @@ def test_retrying_client_http_logging_redacts_and_truncates(
     )
     caplog.set_level(logging.DEBUG, logger="sasvi")
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         assert request.headers["Authorization"] == "Bearer token"
-        return httpx.Response(
+        return httpx2.Response(
             201,
             request=request,
             headers={
@@ -577,7 +577,7 @@ def test_retrying_client_http_logging_redacts_and_truncates(
         )
 
     client = RetryingClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         headers={"Authorization": "Bearer token", "X-Visible": "yes"},
         max_retries=0,
         retry_statuses=frozenset({500}),
@@ -625,8 +625,8 @@ def test_retrying_client_skips_auth_and_binary_bodies(
 ) -> None:
     caplog.set_level(logging.DEBUG, logger="sasvi")
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             request=request,
             headers={"Content-Type": "image/png"},
@@ -634,7 +634,7 @@ def test_retrying_client_skips_auth_and_binary_bodies(
         )
 
     client = RetryingClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=0,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"POST"}),
@@ -669,11 +669,11 @@ def test_retrying_client_redacts_form_and_plain_text_secret_bodies(
 ) -> None:
     caplog.set_level(logging.DEBUG, logger="sasvi")
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, request=request, text="ok")
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, request=request, text="ok")
 
     client = RetryingClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=0,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"POST"}),
@@ -704,14 +704,14 @@ def test_retrying_client_redacts_form_and_plain_text_secret_bodies(
 
 
 def test_retrying_clients_do_not_retry_non_retryable_paths() -> None:
-    request = httpx.Request("GET", "https://example.test/error")
-    transport_error = httpx.ConnectError("boom", request=request)
+    request = httpx2.Request("GET", "https://example.test/error")
+    transport_error = httpx2.ConnectError("boom", request=request)
 
-    def sync_handler(_: httpx.Request) -> httpx.Response:
+    def sync_handler(_: httpx2.Request) -> httpx2.Response:
         raise transport_error
 
     client = RetryingClient(
-        transport=httpx.MockTransport(sync_handler),
+        transport=httpx2.MockTransport(sync_handler),
         max_retries=2,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"POST"}),
@@ -737,14 +737,14 @@ def test_retrying_clients_cover_sleep_and_transport_retry_paths(
 
     attempts = {"count": 0}
 
-    def sync_handler(request: httpx.Request) -> httpx.Response:
+    def sync_handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         if attempts["count"] == 1:
-            raise httpx.ConnectError("boom", request=request)
-        return httpx.Response(200, request=request, json={"attempt": attempts["count"]})
+            raise httpx2.ConnectError("boom", request=request)
+        return httpx2.Response(200, request=request, json={"attempt": attempts["count"]})
 
     client = RetryingClient(
-        transport=httpx.MockTransport(sync_handler),
+        transport=httpx2.MockTransport(sync_handler),
         max_retries=1,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"GET"}),
@@ -763,15 +763,15 @@ def test_retrying_clients_cover_sleep_and_transport_retry_paths(
     monkeypatch.setattr("sasvi._runtime.asyncio.sleep", fake_async_sleep)
     async_attempts = {"count": 0}
 
-    async def async_handler(request: httpx.Request) -> httpx.Response:
+    async def async_handler(request: httpx2.Request) -> httpx2.Response:
         async_attempts["count"] += 1
         if async_attempts["count"] == 1:
-            raise httpx.ConnectError("boom", request=request)
-        return httpx.Response(200, request=request, json={"attempt": async_attempts["count"]})
+            raise httpx2.ConnectError("boom", request=request)
+        return httpx2.Response(200, request=request, json={"attempt": async_attempts["count"]})
 
     async def _exercise() -> None:
         async_client = RetryingAsyncClient(
-            transport=httpx.MockTransport(async_handler),
+            transport=httpx2.MockTransport(async_handler),
             max_retries=1,
             retry_statuses=frozenset({503}),
             retry_methods=frozenset({"GET"}),
@@ -786,8 +786,8 @@ def test_retrying_clients_cover_sleep_and_transport_retry_paths(
 
     async def _non_retryable_async() -> None:
         async_client = RetryingAsyncClient(
-            transport=httpx.MockTransport(
-                lambda request: (_ for _ in ()).throw(httpx.ConnectError("boom", request=request))
+            transport=httpx2.MockTransport(
+                lambda request: (_ for _ in ()).throw(httpx2.ConnectError("boom", request=request))
             ),
             max_retries=2,
             retry_statuses=frozenset({503}),
@@ -803,7 +803,7 @@ def test_retrying_clients_cover_sleep_and_transport_retry_paths(
 
 def test_retrying_clients_raise_runtime_error_when_retry_loop_never_runs() -> None:
     client = RetryingClient(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, request=request)),
+        transport=httpx2.MockTransport(lambda request: httpx2.Response(200, request=request)),
         max_retries=-1,
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"GET"}),
@@ -818,7 +818,7 @@ def test_retrying_clients_raise_runtime_error_when_retry_loop_never_runs() -> No
 
 def _retrying_client(handler, **overrides: Any) -> RetryingClient:
     kwargs: dict[str, Any] = {
-        "transport": httpx.MockTransport(handler),
+        "transport": httpx2.MockTransport(handler),
         "max_retries": 3,
         "retry_statuses": frozenset({429, 503}),
         "retry_methods": frozenset({"GET"}),
@@ -831,11 +831,11 @@ def _retrying_client(handler, **overrides: Any) -> RetryingClient:
 def _rate_limited_then_ok(headers: dict[str, str]):
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         if attempts["count"] == 1:
-            return httpx.Response(429, request=request, headers=headers)
-        return httpx.Response(200, request=request, json={"attempt": attempts["count"]})
+            return httpx2.Response(429, request=request, headers=headers)
+        return httpx2.Response(200, request=request, json={"attempt": attempts["count"]})
 
     return handler
 
@@ -923,8 +923,8 @@ def test_retry_after_counts_against_request_deadline(
     sleep_calls: list[float] = []
     monkeypatch.setattr("sasvi._runtime.time.sleep", sleep_calls.append)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(503, request=request, headers={"Retry-After": "30"})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(503, request=request, headers={"Retry-After": "30"})
 
     client = _retrying_client(handler, request_deadline_seconds=1.0)
     with pytest.raises(DeadlineExceededError, match="deadline") as deadline:
@@ -948,15 +948,15 @@ def test_async_retry_honors_retry_after_delta_seconds(
 
     attempts = {"count": 0}
 
-    async def handler(request: httpx.Request) -> httpx.Response:
+    async def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
         if attempts["count"] == 1:
-            return httpx.Response(429, request=request, headers={"Retry-After": "7"})
-        return httpx.Response(200, request=request)
+            return httpx2.Response(429, request=request, headers={"Retry-After": "7"})
+        return httpx2.Response(200, request=request)
 
     async def _exercise() -> None:
         client = RetryingAsyncClient(
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
             max_retries=3,
             retry_statuses=frozenset({429}),
             retry_methods=frozenset({"GET"}),
@@ -972,8 +972,8 @@ def test_async_retry_honors_retry_after_delta_seconds(
 
 def test_response_size_guard_raises_typed_error() -> None:
     # A declared Content-Length above the cap fails with a typed error.
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             request=request,
             content=b"x" * 100,
@@ -999,8 +999,8 @@ def test_response_size_guard_bounds_a_body_with_no_usable_length() -> None:
     cap is a read budget now, so the bytes are counted as they arrive.
     """
 
-    def garbage_header(request: httpx.Request) -> httpx.Response:
-        response = httpx.Response(200, request=request, content=b"x" * 100)
+    def garbage_header(request: httpx2.Request) -> httpx2.Response:
+        response = httpx2.Response(200, request=request, content=b"x" * 100)
         response.headers["Content-Length"] = "not-a-number"
         return response
 
@@ -1013,8 +1013,8 @@ def test_response_size_guard_bounds_a_body_with_no_usable_length() -> None:
 def test_response_size_guard_lets_a_body_within_the_cap_through() -> None:
     """The budget must not narrow what a compliant response can return."""
 
-    def small(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, request=request, content=b"x" * 8)
+    def small(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, request=request, content=b"x" * 8)
 
     client = _retrying_client(small, max_response_bytes=10)
     response = client.request("GET", "https://example.test/small")
@@ -1032,9 +1032,9 @@ def test_response_size_guard_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr("sasvi._runtime.time.sleep", sleep_calls.append)
     attempts = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         attempts["count"] += 1
-        return httpx.Response(
+        return httpx2.Response(
             503,
             request=request,
             content=b"x" * 100,
@@ -1050,8 +1050,8 @@ def test_response_size_guard_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_async_response_size_guard_raises_typed_error() -> None:
-    async def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
             200,
             request=request,
             content=b"x" * 100,
@@ -1060,7 +1060,7 @@ def test_async_response_size_guard_raises_typed_error() -> None:
 
     async def _exercise() -> None:
         client = RetryingAsyncClient(
-            transport=httpx.MockTransport(handler),
+            transport=httpx2.MockTransport(handler),
             max_retries=3,
             retry_statuses=frozenset({503}),
             retry_methods=frozenset({"GET"}),
@@ -1075,7 +1075,7 @@ def test_async_response_size_guard_raises_typed_error() -> None:
 
     async def _exercise() -> None:
         async_client = RetryingAsyncClient(
-            transport=httpx.MockTransport(lambda request: httpx.Response(200, request=request)),
+            transport=httpx2.MockTransport(lambda request: httpx2.Response(200, request=request)),
             max_retries=-1,
             retry_statuses=frozenset({500}),
             retry_methods=frozenset({"GET"}),
@@ -1104,8 +1104,8 @@ def test_build_and_close_generated_clients_wire_runtime_configuration() -> None:
         retry_methods=frozenset({"GET", "PATCH"}),
         retry_backoff_seconds=0.25,
         max_response_bytes=4096,
-        sync_httpx_args={"limits": httpx.Limits(max_connections=5)},
-        async_httpx_args={"limits": httpx.Limits(max_connections=7)},
+        sync_httpx_args={"limits": httpx2.Limits(max_connections=5)},
+        async_httpx_args={"limits": httpx2.Limits(max_connections=7)},
     )
 
     generated = build_generated_client(
@@ -1507,11 +1507,11 @@ def test_size_budget_bounds_the_async_client_too() -> None:
     """Sync and async share one read budget."""
     import asyncio
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, request=request, stream=httpx.ByteStream(b"y" * 100))
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, request=request, stream=httpx2.ByteStream(b"y" * 100))
 
     client = RetryingAsyncClient(
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
         max_retries=0,
         retry_statuses=frozenset(),
         retry_methods=frozenset(),
@@ -1530,8 +1530,8 @@ def test_size_budget_bounds_the_async_client_too() -> None:
 def test_an_explicit_stream_is_left_to_the_caller() -> None:
     """A caller that asked to stream still owns the read, cap or no cap."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, request=request, content=b"x" * 100)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, request=request, content=b"x" * 100)
 
     client = _retrying_client(handler, max_response_bytes=10)
     request = client.build_request("GET", "https://example.test/huge")
@@ -1546,8 +1546,8 @@ def test_an_explicit_stream_is_left_to_the_caller() -> None:
 def test_no_cap_means_no_streaming_detour() -> None:
     """The default configuration takes HTTPX's own path, unchanged."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, request=request, content=b"x" * 100)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, request=request, content=b"x" * 100)
 
     client = _retrying_client(handler)
     response = client.request("GET", "https://example.test/huge")
@@ -1569,7 +1569,7 @@ def test_the_default_config_bounds_a_response() -> None:
 
 def test_opting_out_of_the_budget_is_still_possible() -> None:
     """``None`` remains the explicit opt-out, and it skips the counted read."""
-    import httpx
+    import httpx2
 
     from sasvi._runtime import RetryingClient
     from sasvi.config import SVIConfig
@@ -1585,7 +1585,7 @@ def test_opting_out_of_the_budget_is_still_possible() -> None:
         retry_statuses=frozenset(),
         retry_methods=frozenset(),
         retry_backoff_seconds=0,
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=body)),
+        transport=httpx2.MockTransport(lambda request: httpx2.Response(200, content=body)),
     ) as client:
         assert client.get("https://t.example/x").content == body
 
@@ -1597,14 +1597,14 @@ def test_one_message_for_one_oversize_condition() -> None:
     loop sees a response, so that branch was unreachable -- two messages for one
     condition, one of them untested. Only the read-budget message survives.
     """
-    import httpx
+    import httpx2
     import pytest
 
     from sasvi._runtime import RetryingClient
     from sasvi.errors import ResponseTooLargeError
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, headers={"Content-Length": "64"}, content=b"x" * 64)
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, headers={"Content-Length": "64"}, content=b"x" * 64)
 
     with RetryingClient(
         max_response_bytes=8,
@@ -1612,7 +1612,7 @@ def test_one_message_for_one_oversize_condition() -> None:
         retry_statuses=frozenset({500}),
         retry_methods=frozenset({"GET"}),
         retry_backoff_seconds=0,
-        transport=httpx.MockTransport(handler),
+        transport=httpx2.MockTransport(handler),
     ) as client:
         with pytest.raises(ResponseTooLargeError) as caught:
             client.get("https://t.example/data")

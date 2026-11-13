@@ -20,7 +20,7 @@ import zipfile
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -48,35 +48,35 @@ def _zip(entries: dict[str, bytes | str]) -> bytes:
 BUNDLE = ConfigurationBundle(sand={"version": 1, "types": {}}, alerts=_zip({"a.json": "{}"}))
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response], **config: Any) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response], **config: Any) -> sasvi.SVIClient:
     return sasvi.SVIClient(
         config=sasvi.SVIConfig(
             base_url="https://viya.example.test",
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
             **config,
         ),
         auth=StaticTokenProvider("t"),
     )
 
 
-def _sand_answers(status: int) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _sand_answers(status: int) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if "svi-sand" in request.url.path:
-            return httpx.Response(
+            return httpx2.Response(
                 status,
                 json={"message": "sand is down", "httpStatusCode": status, "errorCode": 7},
             )
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     return handler
 
 
-def _alerts_config_answers(status: int) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _alerts_config_answers(status: int) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/svi-alert/config"):
-            return httpx.Response(status, json={"message": "alerts down", "errorCode": 9})
-        return httpx.Response(200, json={"version": 1, "types": {}})
+            return httpx2.Response(status, json={"message": "alerts down", "errorCode": 9})
+        return httpx2.Response(200, json={"version": 1, "types": {}})
 
     return handler
 
@@ -98,10 +98,10 @@ def test_an_undocumented_sand_status_keeps_its_status_and_details(status: int) -
 
 
 def test_an_undocumented_alerts_import_status_keeps_its_status() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/svi-alert/config"):
-            return httpx.Response(503, json={"message": "alerts down"})
-        return httpx.Response(200, json={})
+            return httpx2.Response(503, json={"message": "alerts down"})
+        return httpx2.Response(200, json={})
 
     client = _client(handler, raise_on_unexpected_status=False)
 
@@ -127,7 +127,7 @@ def test_an_undocumented_alerts_export_status_keeps_its_status() -> None:
 
 
 def test_a_validated_sand_component_says_so() -> None:
-    client = _client(lambda request: httpx.Response(200, json={}))
+    client = _client(lambda request: httpx2.Response(200, json={}))
 
     result = client.admin.config.import_bundle(BUNDLE, validate_only=True)
 
@@ -149,11 +149,11 @@ def test_a_validated_sand_component_says_so() -> None:
 
 
 def test_an_alerts_only_validate_run_is_not_a_success() -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = _client(handler)
 

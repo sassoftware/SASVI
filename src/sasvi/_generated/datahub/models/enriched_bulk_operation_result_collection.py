@@ -94,9 +94,7 @@ class EnrichedBulkOperationResultCollection:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.enriched_bulk_operation_result import (
-            EnrichedBulkOperationResult,  # noqa: PLC0415
-        )
+        from ..models.enriched_bulk_operation_result import EnrichedBulkOperationResult  # noqa: PLC0415
         from ..models.sas_link import SasLink  # noqa: PLC0415
 
         d = dict(src_dict)

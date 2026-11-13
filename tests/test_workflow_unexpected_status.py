@@ -6,7 +6,7 @@ The generated Workflows operations only parse some documented statuses
 (the selection endpoints parse 400 but not 403/404/409, ``DELETE /workflows``
 parses 404 but not 400/409, single suspend/resume parse 400/404 but not 409).
 Everything else escaped as ``sasvi._generated.workflows.errors.UnexpectedStatus``.
-These tests drive the real generated client through ``httpx.MockTransport``.
+These tests drive the real generated client through ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -33,8 +33,8 @@ from sasvi.errors import (
 ERROR_BODY = {"message": "refused by server", "details": ["detail one"], "errorCode": 1234}
 
 
-def _config(handler: Callable[[httpx.Request], httpx.Response]) -> SVIConfig:
-    transport = httpx.MockTransport(handler)
+def _config(handler: Callable[[httpx2.Request], httpx2.Response]) -> SVIConfig:
+    transport = httpx2.MockTransport(handler)
     return SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -43,11 +43,11 @@ def _config(handler: Callable[[httpx.Request], httpx.Response]) -> SVIConfig:
     )
 
 
-def _always(status: int, body: Any = ERROR_BODY) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _always(status: int, body: Any = ERROR_BODY) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if isinstance(body, str):
-            return httpx.Response(status, text=body)
-        return httpx.Response(status, json=body)
+            return httpx2.Response(status, text=body)
+        return httpx2.Response(status, json=body)
 
     return handler
 
@@ -197,15 +197,15 @@ def test_non_json_body_is_kept_verbatim_as_detail() -> None:
 
 def _fail_second_request(
     status: int,
-) -> tuple[Callable[[httpx.Request], httpx.Response], list[int]]:
+) -> tuple[Callable[[httpx2.Request], httpx2.Response], list[int]]:
     sizes: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sizes.append(len(json.loads(request.content)["resources"]))
         if len(sizes) == 1:
-            return httpx.Response(204)
+            return httpx2.Response(204)
         # The generated parser models 400 as Error2, which needs these fields.
-        return httpx.Response(status, json={**ERROR_BODY, "httpStatusCode": status, "version": 2})
+        return httpx2.Response(status, json={**ERROR_BODY, "httpStatusCode": status, "version": 2})
 
     return handler, sizes
 

@@ -59,9 +59,9 @@ by the SAS Viya version.
 import sasvi
 
 info = sasvi.compatibility()
-print(info.sdk_version)                                  # 0.1.0
+print(info.sdk_version)  # 0.1.0
 print([(c.track, c.version) for c in info.viya_cadences])  # [('Stable', '2026.10')]
-print([(s.service, s.major) for s in info.services])       # [('alerts', '6'), ...]
+print([(s.service, s.major) for s in info.services])  # [('alerts', '6'), ...]
 ```
 
 From the command line, `sasvi version` prints the same facts, and `sasvi --json version` emits them

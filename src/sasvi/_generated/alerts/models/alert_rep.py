@@ -389,9 +389,7 @@ class AlertRep:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.alert_rep_disposition_data_json import (
-            AlertRepDispositionDataJson,  # noqa: PLC0415
-        )
+        from ..models.alert_rep_disposition_data_json import AlertRepDispositionDataJson  # noqa: PLC0415
         from ..models.alert_rep_enrichment_json import AlertRepEnrichmentJson  # noqa: PLC0415
         from ..models.link import Link  # noqa: PLC0415
 

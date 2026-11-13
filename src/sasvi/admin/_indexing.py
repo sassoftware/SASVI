@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 
-import httpx
+import httpx2
 
 from .._errors_build import http_status_error as _http_status_error
 from .._errors_build import malformed_success_error as _malformed_success_error
@@ -453,7 +453,7 @@ class IndexingRequest:
         return self.to_payload()
 
 
-def _json_object(response: httpx.Response, *, action: str) -> dict[str, Any]:
+def _json_object(response: httpx2.Response, *, action: str) -> dict[str, Any]:
     try:
         payload = response.json()
     except ValueError as exc:
@@ -471,7 +471,7 @@ def _json_object(response: httpx.Response, *, action: str) -> dict[str, Any]:
     return dict(payload)
 
 
-def _operation_error(response: httpx.Response, action: str) -> AdminOperationError:
+def _operation_error(response: httpx2.Response, action: str) -> AdminOperationError:
     """Map a failed ``POST /admin/operations`` response onto the admin family.
 
     Shares the one error-body parser in :mod:`sasvi.errors`.
@@ -1341,7 +1341,7 @@ class IndexingService:
         return self._index_result(reply.as_response(), type_name=type_name)
 
     @staticmethod
-    def _indices_result(response: httpx.Response) -> IndexCollection:
+    def _indices_result(response: httpx2.Response) -> IndexCollection:
         if response.status_code not in {200, 201}:
             raise _operation_error(response, "ensuring the indices")
         # A 200 whose object did not fit the collection model escaped as
@@ -1357,7 +1357,7 @@ class IndexingService:
             ) from exc
 
     @staticmethod
-    def _index_result(response: httpx.Response, *, type_name: str) -> SearchIndex:
+    def _index_result(response: httpx2.Response, *, type_name: str) -> SearchIndex:
         action = f"Ensuring the index of {type_name!r}"
         if response.status_code == 404:
             raise AdminNotFoundError(
@@ -1390,7 +1390,7 @@ class IndexingService:
 
     @staticmethod
     def _operation_result(
-        response: httpx.Response, *, action: str, request: OperationRequest
+        response: httpx2.Response, *, action: str, request: OperationRequest
     ) -> IndexOperationResult:
         if response.status_code != 200:
             raise _operation_error(response, action)

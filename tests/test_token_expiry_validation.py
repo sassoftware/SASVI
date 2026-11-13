@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import (
@@ -50,8 +50,8 @@ def test_a_missing_expires_in_defaults_and_a_huge_one_is_clamped() -> None:
     assert _expires_in_seconds({"expires_in": 10**12}) == 366 * 24 * 3600
 
 
-def _transport(payload: dict[str, Any]) -> httpx.MockTransport:
-    return httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+def _transport(payload: dict[str, Any]) -> httpx2.MockTransport:
+    return httpx2.MockTransport(lambda request: httpx2.Response(200, json=payload))
 
 
 def test_the_password_provider_stores_nothing_on_a_bad_expiry() -> None:
@@ -99,16 +99,16 @@ def test_a_cache_with_a_non_finite_timestamp_is_unusable(
 
 
 # A lifetime at or below expiry_skew_seconds no longer disables caching.
-def _counting_transport(expires_in: int) -> tuple[list[int], httpx.MockTransport]:
+def _counting_transport(expires_in: int) -> tuple[list[int], httpx2.MockTransport]:
     posts: list[int] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         posts.append(1)
-        return httpx.Response(
+        return httpx2.Response(
             200, json={"access_token": f"t{len(posts)}", "expires_in": expires_in}
         )
 
-    return posts, httpx.MockTransport(handler)
+    return posts, httpx2.MockTransport(handler)
 
 
 def test_a_lifetime_below_the_skew_is_cached_for_the_whole_lifetime(

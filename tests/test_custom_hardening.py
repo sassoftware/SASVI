@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi.auth import StaticTokenProvider
@@ -49,13 +49,13 @@ def test_warns_on_off_loopback_http_external_auth(
     # Sending the SDK bearer token to an off-loopback http:// origin
     # under allow_external_auth=True leaks the credential in cleartext; the
     # opt-in is honored but must emit a visible WARNING.
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
-        return httpx.Response(200, json={"url": str(request.url)})
+        return httpx2.Response(200, json={"url": str(request.url)})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -79,13 +79,13 @@ def test_no_warning_for_https_or_loopback_external_auth(
 ) -> None:
     # Https (encrypted) and loopback http (never leaves the host) do
     # not expose the token, so they must stay warning-free.
-    requests: list[httpx.Request] = []
+    requests: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
-        return httpx.Response(200, json={"url": str(request.url)})
+        return httpx2.Response(200, json={"url": str(request.url)})
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -116,13 +116,13 @@ def _header_auth_client(header: str) -> CustomEndpointClient:
         config=SVIConfig(
             base_url="https://trusted.example",
             default_headers={header: "secret-value"},
-            sync_httpx_args={"transport": httpx.MockTransport(_no_network)},
-            async_httpx_args={"transport": httpx.MockTransport(_no_network)},
+            sync_httpx_args={"transport": httpx2.MockTransport(_no_network)},
+            async_httpx_args={"transport": httpx2.MockTransport(_no_network)},
         )
     )
 
 
-def _no_network(request: httpx.Request) -> httpx.Response:
+def _no_network(request: httpx2.Request) -> httpx2.Response:
     raise AssertionError(f"the origin lock let a request through to {request.url}")
 
 
@@ -147,8 +147,8 @@ def test_per_request_header_credentials_are_origin_locked(header: str) -> None:
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(_no_network)},
-            async_httpx_args={"transport": httpx.MockTransport(_no_network)},
+            sync_httpx_args={"transport": httpx2.MockTransport(_no_network)},
+            async_httpx_args={"transport": httpx2.MockTransport(_no_network)},
         )
     )
 
@@ -163,7 +163,7 @@ def test_explicit_cookies_are_origin_locked() -> None:
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(_no_network)},
+            sync_httpx_args={"transport": httpx2.MockTransport(_no_network)},
         )
     )
 
@@ -180,14 +180,14 @@ def test_external_requests_need_the_opt_in_even_with_no_credential() -> None:
     """
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(str(request.url))
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -202,17 +202,17 @@ def test_external_requests_need_the_opt_in_even_with_no_credential() -> None:
 @pytest.mark.parametrize("header", _CREDENTIAL_HEADERS)
 def test_same_origin_and_explicit_opt_in_still_pass(header: str) -> None:
     """The lock narrows nothing that was legitimately allowed before."""
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
             default_headers={header: "secret-value"},
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -227,20 +227,20 @@ def test_same_origin_and_explicit_opt_in_still_pass(header: str) -> None:
 @pytest.mark.parametrize("header", _CREDENTIAL_HEADERS)
 def test_credentials_do_not_survive_a_cross_origin_redirect(header: str) -> None:
     """HTTPX strips Authorization and Cookie on a hop; the rest are ours to strip."""
-    arrived: dict[str, httpx.Headers] = {}
+    arrived: dict[str, httpx2.Headers] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.host == "trusted.example":
-            return httpx.Response(307, headers={"Location": "https://external.example/x"})
+            return httpx2.Response(307, headers={"Location": "https://external.example/x"})
         arrived["headers"] = request.headers
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
             default_headers={header: "secret-value"},
             follow_redirects=True,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -254,20 +254,20 @@ def test_credentials_do_not_survive_a_cross_origin_redirect(header: str) -> None
 
 def test_same_origin_redirect_keeps_the_credential() -> None:
     """Stripping applies to an origin change, not to every redirect."""
-    arrived: list[httpx.Headers] = []
+    arrived: list[httpx2.Headers] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/hop":
-            return httpx.Response(307, headers={"Location": "https://trusted.example/final"})
+            return httpx2.Response(307, headers={"Location": "https://trusted.example/final"})
         arrived.append(request.headers)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
             default_headers={"X-Api-Key": "secret-value"},
             follow_redirects=True,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -283,16 +283,16 @@ def test_header_list_of_tuples_does_not_crash_the_security_check() -> None:
     perfectly valid ``headers=[("X-Api-Key", "k")]`` raised ``AttributeError:
     'tuple' object has no attribute 'lower'`` from inside a security check.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -335,17 +335,17 @@ def test_client_level_cookie_jar_arms_the_lock() -> None:
     through ``SVIConfig.sync_httpx_args`` sent ``Cookie:`` to an external origin
     with no error at all.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
             sync_httpx_args={
-                "transport": httpx.MockTransport(handler),
+                "transport": httpx2.MockTransport(handler),
                 "cookies": {"session": "secret-value"},
             },
         )
@@ -360,7 +360,7 @@ def test_client_level_cookie_jar_arms_the_lock() -> None:
     plain = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
     assert plain._carries_credentials(headers=None, cookies=None) is False
@@ -389,14 +389,14 @@ def test_cleartext_warning_names_credentials_not_a_bearer_token(
 ) -> None:
     """The credential may be a header or a cookie, so do not say token."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
             default_headers={"X-Api-Key": "secret-value"},
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -413,13 +413,13 @@ def test_opt_in_without_credentials_does_not_warn(
 ) -> None:
     """A plain external fetch over http:// exposes no credential, so no warning."""
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
             base_url="https://trusted.example",
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -435,13 +435,13 @@ def test_cross_origin_redirect_strips_the_configured_secret_header() -> None:
     A header declared in ``SVIConfig.log_http_redacted_headers`` is redacted in
     the SDK's own logs, then survived a cross-origin redirect in cleartext.
     """
-    arrived: list[httpx.Headers] = []
+    arrived: list[httpx2.Headers] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/hop":
-            return httpx.Response(307, headers={"Location": "https://external.example/final"})
+            return httpx2.Response(307, headers={"Location": "https://external.example/final"})
         arrived.append(request.headers)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = CustomEndpointClient(
         config=SVIConfig(
@@ -449,7 +449,7 @@ def test_cross_origin_redirect_strips_the_configured_secret_header() -> None:
             default_headers={"X-Tenant-Secret": "secret-value"},
             log_http_redacted_headers=frozenset({"x-tenant-secret"}),
             follow_redirects=True,
-            sync_httpx_args={"transport": httpx.MockTransport(handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(handler)},
         )
     )
 
@@ -469,7 +469,7 @@ def _async_redirect_client(handler, **config: object) -> CustomEndpointClient:
         config=SVIConfig(
             base_url="https://trusted.example",
             follow_redirects=True,
-            async_httpx_args={"transport": httpx.MockTransport(handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(handler)},
             **config,
         )
     )
@@ -477,13 +477,13 @@ def _async_redirect_client(handler, **config: object) -> CustomEndpointClient:
 
 @pytest.mark.parametrize("header", _CREDENTIAL_HEADERS)
 def test_async_credentials_do_not_survive_a_cross_origin_redirect(header: str) -> None:
-    arrived: dict[str, httpx.Headers] = {}
+    arrived: dict[str, httpx2.Headers] = {}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.host == "trusted.example":
-            return httpx.Response(307, headers={"Location": "https://external.example/x"})
+            return httpx2.Response(307, headers={"Location": "https://external.example/x"})
         arrived["headers"] = request.headers
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = _async_redirect_client(handler, default_headers={header: "secret-value"})
 
@@ -494,13 +494,13 @@ def test_async_credentials_do_not_survive_a_cross_origin_redirect(header: str) -
 
 
 def test_async_same_origin_redirect_keeps_the_credential() -> None:
-    arrived: list[httpx.Headers] = []
+    arrived: list[httpx2.Headers] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/hop":
-            return httpx.Response(307, headers={"Location": "https://trusted.example/final"})
+            return httpx2.Response(307, headers={"Location": "https://trusted.example/final"})
         arrived.append(request.headers)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = _async_redirect_client(handler, default_headers={"X-Api-Key": "secret-value"})
 
@@ -510,13 +510,13 @@ def test_async_same_origin_redirect_keeps_the_credential() -> None:
 
 
 def test_async_cross_origin_redirect_strips_the_configured_secret_header() -> None:
-    arrived: list[httpx.Headers] = []
+    arrived: list[httpx2.Headers] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/hop":
-            return httpx.Response(307, headers={"Location": "https://external.example/final"})
+            return httpx2.Response(307, headers={"Location": "https://external.example/final"})
         arrived.append(request.headers)
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
     client = _async_redirect_client(
         handler,

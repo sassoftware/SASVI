@@ -117,7 +117,7 @@ def normalize_name(name: str) -> str:
 
     Returns:
         The name with ``_async`` / ``Async`` tokens removed and async dunders,
-        ``aclose``, the httpx readers and the ``_EXPLICIT_TWINS`` mapped to
+        ``aclose``, the httpx2 readers and the ``_EXPLICIT_TWINS`` mapped to
         their sync spelling.
     """
     if "." in name:

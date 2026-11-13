@@ -18,7 +18,7 @@ import zipfile
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -42,20 +42,20 @@ def _alerts_zip() -> bytes:
 
 
 def _client(wire: Wire) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         wire.append((request.method, request.url.path, dict(request.url.params)))
         if request.url.path.endswith("/config/async"):
-            return httpx.Response(202)
+            return httpx2.Response(202)
         if request.url.path.endswith("/svi-alert/config"):
-            return httpx.Response(200, json={})
+            return httpx2.Response(200, json={})
         if "svi-sand" in request.url.path:
-            return httpx.Response(200)
-        return httpx.Response(404, json={})
+            return httpx2.Response(200)
+        return httpx2.Response(404, json={})
 
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("t"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 

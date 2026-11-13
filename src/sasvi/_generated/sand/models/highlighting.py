@@ -142,9 +142,7 @@ class Highlighting:
         from ..models.highlighting_child_entity_highlighting import (
             HighlightingChildEntityHighlighting,  # noqa: PLC0415
         )
-        from ..models.highlighting_field_highlighting import (
-            HighlightingFieldHighlighting,  # noqa: PLC0415
-        )
+        from ..models.highlighting_field_highlighting import HighlightingFieldHighlighting  # noqa: PLC0415
         from ..models.highlighting_masked_fields import HighlightingMaskedFields  # noqa: PLC0415
         from ..models.query_type_and import QueryTypeAnd  # noqa: PLC0415
         from ..models.query_type_compound import QueryTypeCompound  # noqa: PLC0415

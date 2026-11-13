@@ -17,8 +17,8 @@ concurrency tuning and connection-pool sizing.
 | Backoff base           | `SVIClient(retry_backoff_seconds=...)` (× 2^attempt)                 | `0.5`                                  |
 | Retryable statuses     | `SVIClient(retry_statuses=...)`                                      | 408, 429, 500, 502, 503, 504           |
 | Slow-request log       | `SVIClient(log_slow_request_seconds=...)`                            | unset                                  |
-| Connection pool (whole client) | `SVIClient(limits=httpx.Limits(...))`                        | httpx default (100 connections, 20 kept alive) |
-| Timeout                | `SVIConfig(timeout=...)` accepts `float` or `httpx.Timeout(...)`      | `30.0` s                               |
+| Connection pool (whole client) | `SVIClient(limits=httpx2.Limits(...))`                        | httpx2 default (100 connections, 20 kept alive) |
+| Timeout                | `SVIConfig(timeout=...)` accepts `float` or `httpx2.Timeout(...)`      | `30.0` s                               |
 | Header and query redaction | `SVIClient(log_http_redacted_headers=..., log_http_redacted_query_params=...)` | safe defaults plus any caller adds |
 
 ## Retry tuning
@@ -145,17 +145,18 @@ through one shared sync connection pool and one shared async pool. A request to 
 Hub reuses the connection a SAND search opened, so an operation that touches several
 services pays one TLS handshake, not one per service.
 
-The pools use the httpx defaults: 100 concurrent connections and 20 idle connections
-kept alive, across all hosts. httpx has no per-host limit. `limits=` sets the cap for
+The pools use the httpx2 defaults: 100 concurrent connections and 20 idle connections
+kept alive, across all hosts. httpx2 has no per-host limit. `limits=` sets the cap for
 the whole client, and each of the two pools is held to it:
 
 ```python
-import httpx
+import httpx2
 import sasvi
 
 client = sasvi.SVIClient(
-    base_url=base_url, auth=auth,
-    limits=httpx.Limits(max_connections=200, max_keepalive_connections=100),
+    base_url=base_url,
+    auth=auth,
+    limits=httpx2.Limits(max_connections=200, max_keepalive_connections=100),
 )
 ```
 
@@ -214,9 +215,11 @@ import sasvi
 
 sem = asyncio.Semaphore(30)
 
+
 async def hydrate(client, alert_id):
     async with sem:
         return await client.alerts.get_async(alert_id=alert_id)
+
 
 async def main():
     async with sasvi.SVIClient.from_env() as client:
@@ -284,10 +287,13 @@ Cap the iteration when you only need a sample:
 
 ```python
 import itertools
-sample = list(itertools.islice(
-    client.search.types("alerts").iter(page_size=200),
-    1000,
-))
+
+sample = list(
+    itertools.islice(
+        client.search.types("alerts").iter(page_size=200),
+        1000,
+    )
+)
 ```
 
 ## Logging in production
@@ -298,10 +304,11 @@ Production logging should focus on outliers, not every request:
 import sasvi
 
 client = sasvi.SVIClient(
-    base_url=base_url, auth=auth,
+    base_url=base_url,
+    auth=auth,
     log_http=True,
     log_http_level="INFO",
-    log_slow_request_seconds=2.0,   # log a WARNING above 2 s
+    log_slow_request_seconds=2.0,  # log a WARNING above 2 s
     # headers, query, and bodies are off by default
 )
 ```
@@ -362,7 +369,7 @@ For both, prefer the iterator / streaming alternative when input is unbounded.
 |      | `SVIConfig(request_deadline_seconds=...)` set                            |
 |      | `log_slow_request_seconds=...` set for outlier monitoring                |
 |      | `log_http=True` only with `log_http_level="INFO"` and bodies off         |
-|      | `httpx.Limits` set if running > 50 concurrent requests                   |
+|      | `httpx2.Limits` set if running > 50 concurrent requests                   |
 |      | Async siblings used in hot paths                                         |
 |      | Bulk endpoints used for write fanout                                     |
 |      | Iterators (`iter`, `iter_async`) used for large reads                    |

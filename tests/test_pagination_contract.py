@@ -12,7 +12,7 @@ below the requested limit therefore truncated the listing silently.
 Two tests here, and they do different jobs:
 
 * :func:`test_every_exhaustive_listing_follows_the_server_total` drives real
-  adapters through ``httpx.MockTransport`` against a server that reports a
+  adapters through ``httpx2.MockTransport`` against a server that reports a
   total and clamps every page to one row.
 * :func:`test_every_paginate_call_site_hands_back_a_page` walks the AST of
   ``src/sasvi`` so a *new* adapter cannot skip the contract by never being added
@@ -29,7 +29,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -147,7 +147,7 @@ ADAPTERS: tuple[_Adapter, ...] = (
 )
 
 
-def _clamping_server(adapter: _Adapter, requests: list[int]) -> httpx.MockTransport:
+def _clamping_server(adapter: _Adapter, requests: list[int]) -> httpx2.MockTransport:
     """Build a server that reports ``TOTAL`` but serves one row per page.
 
     Real services clamp a page below the requested limit for their own reasons
@@ -162,19 +162,19 @@ def _clamping_server(adapter: _Adapter, requests: list[int]) -> httpx.MockTransp
         A transport that answers every request with a one-row page.
     """
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         suffix = adapter.listing_suffix
         if suffix is not None and not request.url.path.endswith(suffix):
-            return httpx.Response(200, json=adapter.other)
+            return httpx2.Response(200, json=adapter.other)
         start = int(request.url.params.get("start", 0) or 0)
         requests.append(start)
         items = [adapter.row(start)] if start < TOTAL else []
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={"count": TOTAL, "start": start, "limit": 100, "items": items},
         )
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS, ids=lambda a: a.name)

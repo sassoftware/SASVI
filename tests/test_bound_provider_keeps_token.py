@@ -16,7 +16,7 @@ import logging
 from typing import Any
 from urllib.parse import parse_qs
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -29,16 +29,16 @@ from sasvi.auth import (
 BASE = "https://viya.example"
 
 
-def _server(grants: list[str]) -> httpx.MockTransport:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _server(grants: list[str]) -> httpx2.MockTransport:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/oauth/token"):
             grants.append(parse_qs(request.content.decode())["grant_type"][0])
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"access_token": "A", "refresh_token": "R", "expires_in": 3600}
             )
-        return httpx.Response(200, json={})
+        return httpx2.Response(200, json={})
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
 def _same_state(left: TokenState, right: TokenState) -> bool:
@@ -50,7 +50,7 @@ def _same_state(left: TokenState, right: TokenState) -> bool:
     )
 
 
-def _config(transport: httpx.MockTransport, **overrides: Any) -> SVIConfig:
+def _config(transport: httpx2.MockTransport, **overrides: Any) -> SVIConfig:
     return SVIConfig(
         base_url=BASE,
         max_retries=0,

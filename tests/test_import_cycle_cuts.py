@@ -383,22 +383,22 @@ def test_a_collection_without_the_provider_refuses_before_any_request(method: st
 
 @pytest.mark.parametrize("method", _EVENT_METHODS)
 def test_the_client_wires_the_admin_provider_into_its_documents(method: str) -> None:
-    import httpx
+    import httpx2
 
     from sasvi import SVIClient, SVIConfig
     from sasvi.admin import EntityEventItem
     from sasvi.auth import StaticTokenProvider
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         path = request.url.path
         if path == "/svi-datahub/documents/person/p1":
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"id": "p1", "objectTypeName": "person", "fieldValues": {}}
             )
         if path == "/svi-datahub/admin/storedObjects":
-            return httpx.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
+            return httpx2.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
         if path == "/svi-sand/admin/config/types/person":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "name": "person",
@@ -414,9 +414,9 @@ def test_the_client_wires_the_admin_provider_into_its_documents(method: str) -> 
                     },
                 },
             )
-        return httpx.Response(404, json={"message": f"unrouted {path}"})
+        return httpx2.Response(404, json={"message": f"unrouted {path}"})
 
-    transport = {"transport": httpx.MockTransport(handler)}
+    transport = {"transport": httpx2.MockTransport(handler)}
     config = SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,

@@ -101,12 +101,8 @@ class TypeConfigurationFacetDate:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.type_configuration_facet_date_range import (
-            TypeConfigurationFacetDateRange,  # noqa: PLC0415
-        )
-        from ..models.type_configuration_facet_range_filter import (
-            TypeConfigurationFacetRangeFilter,  # noqa: PLC0415
-        )
+        from ..models.type_configuration_facet_date_range import TypeConfigurationFacetDateRange  # noqa: PLC0415
+        from ..models.type_configuration_facet_range_filter import TypeConfigurationFacetRangeFilter  # noqa: PLC0415
 
         d = dict(src_dict)
         version = d.pop("version", UNSET)

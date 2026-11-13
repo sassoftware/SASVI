@@ -138,7 +138,9 @@ requires:
 ```python
 record = svi.admin.search_types.get(name="<your-entity-type>")
 body = record.raw_dict()
-features = body["fields"]["<your-text-field>"].setdefault("options", {}).setdefault("features", ["search"])
+features = (
+    body["fields"]["<your-text-field>"].setdefault("options", {}).setdefault("features", ["search"])
+)
 if "synonym" not in features:
     features.append("synonym")
 svi.admin.search_types.update(name="<your-entity-type>", body=body, if_match=record.etag)

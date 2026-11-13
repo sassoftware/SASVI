@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._generated.datahub.models.bulk_condition_evaluation_request import (
@@ -647,11 +647,11 @@ def test_documents_service_document_event_item_helpers_mirror_entity_type_metada
             "styles": [],
         })
 
-    def _search_type(request: httpx.Request) -> httpx.Response:
+    def _search_type(request: httpx2.Request) -> httpx2.Response:
         # The search-type read goes over the wire. The facade seam that
         # let this test patch `get_type` is gone.
         assert request.url.path.endswith("/admin/config/types/alerts")
-        return httpx.Response(200, json=_SEARCH_TYPE)
+        return httpx2.Response(200, json=_SEARCH_TYPE)
 
     _SEARCH_TYPE = {
         "name": "alerts",
@@ -685,9 +685,9 @@ def test_documents_service_document_event_item_helpers_mirror_entity_type_metada
     api.get_stored_object_by_name = _entity_type  # type: ignore[assignment]
     sand_api = SimpleNamespace(
         _client=SimpleNamespace(
-            get_httpx_client=lambda: httpx.Client(
+            get_httpx_client=lambda: httpx2.Client(
                 base_url="https://viya.example.test/svi-sand",
-                transport=httpx.MockTransport(_search_type),
+                transport=httpx2.MockTransport(_search_type),
             )
         )
     )
@@ -713,7 +713,7 @@ def test_document_relationship_helpers_create_and_discover_links() -> None:
     api = FakeDatahubAPI()
     api._client = _GeneratedClient(
         _HTTPRecorder(
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -726,7 +726,7 @@ def test_document_relationship_helpers_create_and_discover_links() -> None:
                     }
                 ],
             ),
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -739,7 +739,7 @@ def test_document_relationship_helpers_create_and_discover_links() -> None:
                     }
                 ],
             ),
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -752,7 +752,7 @@ def test_document_relationship_helpers_create_and_discover_links() -> None:
                     }
                 ],
             ),
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -765,7 +765,7 @@ def test_document_relationship_helpers_create_and_discover_links() -> None:
                     }
                 ],
             ),
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -847,7 +847,7 @@ def test_document_relationship_helpers_raise_clear_errors_for_ambiguity_and_inva
     api = FakeDatahubAPI()
     api._client = _GeneratedClient(
         _HTTPRecorder(
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -866,7 +866,7 @@ def test_document_relationship_helpers_raise_clear_errors_for_ambiguity_and_inva
                     },
                 ],
             ),
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -885,8 +885,8 @@ def test_document_relationship_helpers_raise_clear_errors_for_ambiguity_and_inva
                     },
                 ],
             ),
-            httpx.Response(200, json=[]),
-            httpx.Response(200, json=[]),
+            httpx2.Response(200, json=[]),
+            httpx2.Response(200, json=[]),
         )
     )
     api.create_new_internal_relationship_link = lambda **kwargs: _with_server_id(kwargs["body"])  # type: ignore[assignment]
@@ -930,7 +930,7 @@ def test_document_relationship_manager_create_supports_raw_and_handwritten_modes
     api = FakeDatahubAPI()
     api._client = _GeneratedClient(
         _HTTPRecorder(
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -1045,7 +1045,7 @@ def test_documents_create_raises_typed_error_on_unexpected_status() -> None:
     # typed DocumentOperationError (with the HTTP status and body), not the raw
     # generated UnexpectedStatus transport exception.
     api = FakeDatahubAPI(field_values={"title": "New document"})
-    api._client = _GeneratedClient(_HTTPRecorder(httpx.Response(500, text="upstream boom")))
+    api._client = _GeneratedClient(_HTTPRecorder(httpx2.Response(500, text="upstream boom")))
     documents = DocumentCollection(
         datahub_api=cast(Any, api),
         files_api=cast(Any, FakeFilesAPI(api)),

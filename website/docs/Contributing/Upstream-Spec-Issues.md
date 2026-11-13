@@ -1085,7 +1085,7 @@ both answer 415. The service's remediation names the only accepted type,
 `application/vnd.sas.collection+json;version=2`, with the item wrapped in an `items`
 collection, and it answers 200 with a collection (live-verified 2026-09-13). The generated
 binding cannot send that shape, so `SuppressedScenariosService.create` posts the collection
-through the generated client's httpx client and returns the first item.
+through the generated client's httpx2 client and returns the first item.
 
 What the upstream fix would need:
 - document the collection request/response media type and shape (or accept the single-item

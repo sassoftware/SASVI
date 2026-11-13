@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from uuid import uuid4
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime_children import ChildDocumentRuntime
@@ -81,10 +81,10 @@ class _Wire:
     def __init__(self, api: FakeDatahubAPI) -> None:
         self.api = api
         self.sent: list[tuple[str, str, dict[str, str]]] = []
-        self.answers: dict[str, list[httpx.Response]] = {}
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+        self.answers: dict[str, list[httpx2.Response]] = {}
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         method = method.lower()
         headers = dict(kwargs.get("headers") or {})
         self.sent.append((method, url, headers))
@@ -108,7 +108,7 @@ class _AsyncWire:
         self._wire = wire
         self.base_url = wire.base_url
 
-    async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    async def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         content = kwargs.get("content")
         if content is not None and hasattr(content, "__aiter__"):
             kwargs["content"] = b"".join([chunk async for chunk in content])
@@ -252,7 +252,7 @@ def test_a_412_on_a_sheet_write_retries_once_without_if_match_inside_the_lock(
     api = _sheet_api()
     document = client_document(api)
     wire = _wired(api)
-    wire.answers["patch"] = [httpx.Response(412, json={"message": "stale"})]
+    wire.answers["patch"] = [httpx2.Response(412, json={"message": "stale"})]
     api.calls.clear()
 
     with caplog.at_level(logging.WARNING):
@@ -270,7 +270,7 @@ def test_a_failed_sheet_write_releases_the_lock_and_keeps_its_own_error(
     api = _sheet_api()
     document = client_document(api)
     wire = _wired(api)
-    wire.answers["patch"] = [httpx.Response(500, json={"message": "boom"})]
+    wire.answers["patch"] = [httpx2.Response(500, json={"message": "boom"})]
 
     def unlock_fails(**kwargs: Any) -> None:
         api.calls.append(("delete_document_lock", kwargs))
@@ -509,7 +509,7 @@ def test_an_attachment_delete_fails_closed_on_412(mode: str) -> None:
     file_id = _seeded_attachment(api)
     document = client_document(api)
     wire = _wired(api)
-    wire.answers["delete"] = [httpx.Response(412, json={"message": "changed"})]
+    wire.answers["delete"] = [httpx2.Response(412, json={"message": "changed"})]
 
     with pytest.raises(DocumentConflictError):
         _run(
@@ -529,7 +529,7 @@ def test_an_attachment_that_stays_listed_is_reported(mode: str) -> None:
     document = client_document(api)
     wire = _wired(api)
     # Both routes acknowledge the delete, but the file never goes away.
-    wire.answers["delete"] = [httpx.Response(204), httpx.Response(204)]
+    wire.answers["delete"] = [httpx2.Response(204), httpx2.Response(204)]
     runtime = document._runtime
     original = runtime._wait_for_attachment_absent
     original_async = runtime._wait_for_attachment_absent_async
@@ -669,7 +669,7 @@ def test_a_child_image_delete_fails_closed_on_412(mode: str) -> None:
     child = _child(api)
     image = child.images.upload(file=PNG, name="a.png", category="photo")
     wire = _wired(api)
-    wire.answers["delete"] = [httpx.Response(412, json={"message": "changed"})]
+    wire.answers["delete"] = [httpx2.Response(412, json={"message": "changed"})]
 
     with pytest.raises(DocumentConflictError):
         _run(
@@ -858,22 +858,24 @@ def test_a_relationship_create_with_body_and_target_is_refused(mode: str) -> Non
 
 
 class _CatalogClient:
-    def __init__(self, response: httpx.Response, *, raise_on_unexpected_status: bool) -> None:
+    def __init__(self, response: httpx2.Response, *, raise_on_unexpected_status: bool) -> None:
         self._response = response
         self.raise_on_unexpected_status = raise_on_unexpected_status
 
-    def _handler(self, request: httpx.Request) -> httpx.Response:
+    def _handler(self, request: httpx2.Request) -> httpx2.Response:
         assert (request.method, request.url.path) == ("GET", "/admin/relationships")
         return self._response
 
-    def get_httpx_client(self) -> httpx.Client:
-        return httpx.Client(transport=httpx.MockTransport(self._handler), base_url="https://t")
+    def get_httpx_client(self) -> httpx2.Client:
+        return httpx2.Client(transport=httpx2.MockTransport(self._handler), base_url="https://t")
 
-    def get_async_httpx_client(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(transport=httpx.MockTransport(self._handler), base_url="https://t")
+    def get_async_httpx_client(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
+            transport=httpx2.MockTransport(self._handler), base_url="https://t"
+        )
 
 
-def _catalog(response: httpx.Response, *, raise_on_unexpected_status: bool = True) -> Any:
+def _catalog(response: httpx2.Response, *, raise_on_unexpected_status: bool = True) -> Any:
     api = SimpleNamespace(
         _client=_CatalogClient(response, raise_on_unexpected_status=raise_on_unexpected_status)
     )
@@ -883,7 +885,7 @@ def _catalog(response: httpx.Response, *, raise_on_unexpected_status: bool = Tru
 @pytest.mark.parametrize("mode", MODES)
 def test_the_relationship_type_catalogue_reads_through_both_clients(mode: str) -> None:
     service = _catalog(
-        httpx.Response(200, json=[{"name": "knows", "fromObjectName": "a", "toObjectName": "b"}])
+        httpx2.Response(200, json=[{"name": "knows", "fromObjectName": "a", "toObjectName": "b"}])
     )
 
     records = _run(mode, lambda: service.list(), service.list_async)
@@ -895,12 +897,12 @@ def test_the_relationship_type_catalogue_reads_through_both_clients(mode: str) -
 def test_the_relationship_type_catalogue_raises_404_and_logs_a_soft_failure(
     mode: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    missing = _catalog(httpx.Response(404, json={"message": "gone"}))
+    missing = _catalog(httpx2.Response(404, json={"message": "gone"}))
     with pytest.raises(AdminNotFoundError):
         _run(mode, lambda: missing.list(), missing.list_async)
 
     forbidden = _catalog(
-        httpx.Response(403, json={"message": "no"}), raise_on_unexpected_status=False
+        httpx2.Response(403, json={"message": "no"}), raise_on_unexpected_status=False
     )
     with caplog.at_level(logging.WARNING):
         assert _run(mode, lambda: forbidden.list(), forbidden.list_async) == []

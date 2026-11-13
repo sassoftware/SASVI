@@ -11,14 +11,14 @@ in the troubleshooting guide, written around ``except ConflictError`` and
 exported and documented for a creation that produced no handle but was never
 raised either.
 
-Every case drives the real client over ``httpx.MockTransport``.
+Every case drives the real client over ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
 
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, errors
@@ -37,18 +37,18 @@ _ALERT_DOC = {
 
 
 def _handler(status: int) -> Any:
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(request: httpx2.Request) -> httpx2.Response:
         path, method = request.url.path, request.method
         if path == "/svi-alert/alerts/A1" and method == "GET":
-            return httpx.Response(200, json={"alertId": "A1", "id": "A1", "version": 1})
+            return httpx2.Response(200, json={"alertId": "A1", "id": "A1", "version": 1})
         if path == "/svi-datahub/documents/alerts/A1" and method == "GET":
-            return httpx.Response(200, json=_ALERT_DOC, headers={"ETag": '"1"'})
+            return httpx2.Response(200, json=_ALERT_DOC, headers={"ETag": '"1"'})
         if path.startswith("/svi-alert/alerts/A1/alertActions/"):
-            return httpx.Response(
+            return httpx2.Response(
                 status, json={"message": "The alert is checked out to another user."}
             )
         if path == "/svi-alert/alerts/A1/alertDispositions":
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "items": [{"alertDispositionId": "D1", "id": "D1", "name": "Close"}],
@@ -56,20 +56,20 @@ def _handler(status: int) -> Any:
                 },
             )
         if path.endswith("/alertDispositions/D1/request"):
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"alertIds": ["A1"], "dispositionId": "D1", "version": 3}
             )
         if path == "/svi-alert/alertDecisions/D1":
-            return httpx.Response(
+            return httpx2.Response(
                 status, json={"message": "The alert was modified by another user."}
             )
-        return httpx.Response(404, json={"message": f"unrouted {method} {path}"})
+        return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
 
     return handle
 
 
 def _client(status: int) -> SVIClient:
-    transport = {"transport": httpx.MockTransport(_handler(status))}
+    transport = {"transport": httpx2.MockTransport(_handler(status))}
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,

@@ -13,22 +13,22 @@ from __future__ import annotations
 import asyncio
 from urllib.parse import parse_qs
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
 from sasvi.auth import AuthorizationCodeTokenProvider, UsernamePasswordTokenProvider
 
 
-def _server(grants: list[str]) -> httpx.MockTransport:
+def _server(grants: list[str]) -> httpx2.MockTransport:
     issued = {"count": 0}
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/oauth/token"):
             grant = parse_qs(request.content.decode())["grant_type"][0]
             grants.append(grant)
             issued["count"] += 1
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "access_token": f"access-{issued['count']}",
@@ -38,13 +38,13 @@ def _server(grants: list[str]) -> httpx.MockTransport:
             )
         # The resource rejects the first access token although it has not expired.
         if request.headers["Authorization"] == "Bearer access-1":
-            return httpx.Response(401, json={})
-        return httpx.Response(200, json={})
+            return httpx2.Response(401, json={})
+        return httpx2.Response(200, json={})
 
-    return httpx.MockTransport(handler)
+    return httpx2.MockTransport(handler)
 
 
-def _password_provider(transport: httpx.MockTransport) -> UsernamePasswordTokenProvider:
+def _password_provider(transport: httpx2.MockTransport) -> UsernamePasswordTokenProvider:
     return UsernamePasswordTokenProvider(
         base_url="https://viya.example",
         username="analyst",
@@ -54,7 +54,7 @@ def _password_provider(transport: httpx.MockTransport) -> UsernamePasswordTokenP
     )
 
 
-def _code_provider(transport: httpx.MockTransport) -> AuthorizationCodeTokenProvider:
+def _code_provider(transport: httpx2.MockTransport) -> AuthorizationCodeTokenProvider:
     def no_prompt(url: str) -> str:
         raise AssertionError("prompted for a new authorization code")
 
@@ -67,7 +67,7 @@ def _code_provider(transport: httpx.MockTransport) -> AuthorizationCodeTokenProv
     )
 
 
-def _client(provider: object, transport: httpx.MockTransport) -> SVIClient:
+def _client(provider: object, transport: httpx2.MockTransport) -> SVIClient:
     config = SVIConfig(
         base_url="https://viya.example",
         max_retries=0,

@@ -6,7 +6,7 @@ The retry loop and the 401 re-authentication both send the same request
 again. For an iterator, a generator or a stream that cannot rewind, the second
 send carried whatever was left of the body, often nothing, and a replacing PUT
 returned 200 with an empty body. A generator could also leak a raw
-``httpx.StreamConsumed``. Bytes, paths and seekable files still retry.
+``httpx2.StreamConsumed``. Bytes, paths and seekable files still retry.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import logging
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -43,9 +43,9 @@ class _RotatingTokens:
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response], auth: object | None = None
+    handler: Callable[[httpx2.Request], httpx2.Response], auth: object | None = None
 ) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     config = SVIConfig(
         base_url="https://viya.example.test",
         retry_backoff_seconds=0.0,
@@ -58,13 +58,13 @@ def _client(
 
 def _recording(
     statuses: list[int],
-) -> tuple[list[bytes], Callable[[httpx.Request], httpx.Response]]:
+) -> tuple[list[bytes], Callable[[httpx2.Request], httpx2.Response]]:
     bodies: list[bytes] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         bodies.append(request.read())
         status = statuses[min(len(bodies), len(statuses)) - 1]
-        return httpx.Response(status, json={})
+        return httpx2.Response(status, json={})
 
     return bodies, handler
 
@@ -98,7 +98,7 @@ def test_a_one_shot_body_is_not_resent_after_a_retryable_status(content) -> None
 def test_an_async_one_shot_body_is_not_resent_after_a_retryable_status() -> None:
     bodies, handler = _recording([503, 200])
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         async with _client(handler) as client:
             return await client.custom.put_async("/x", content=_async_chunks())
 
@@ -110,9 +110,9 @@ def test_an_async_one_shot_body_is_not_resent_after_a_retryable_status() -> None
 def test_a_one_shot_body_is_not_resent_after_a_lost_response() -> None:
     sends: list[bytes] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         sends.append(request.read())
-        raise httpx.ReadError("connection dropped mid-response", request=request)
+        raise httpx2.ReadError("connection dropped mid-response", request=request)
 
     with _client(handler) as client, pytest.raises(NetworkError) as excinfo:
         client.custom.put("/x", content=_chunks())
@@ -135,12 +135,12 @@ def test_a_replayable_body_is_still_retried_with_the_same_bytes(content) -> None
     assert response.status_code == 200
 
 
-def _auth_handler(seen: list[tuple[str, bytes]]) -> Callable[[httpx.Request], httpx.Response]:
-    def handler(request: httpx.Request) -> httpx.Response:
+def _auth_handler(seen: list[tuple[str, bytes]]) -> Callable[[httpx2.Request], httpx2.Response]:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append((request.headers["Authorization"], request.read()))
         if request.headers["Authorization"] == "Bearer token-0":
-            return httpx.Response(401, json={})
-        return httpx.Response(200, json={})
+            return httpx2.Response(401, json={})
+        return httpx2.Response(200, json={})
 
     return handler
 
@@ -162,7 +162,7 @@ def test_a_401_returns_to_the_caller_when_the_body_is_spent(
 def test_an_async_401_returns_to_the_caller_when_the_body_is_spent() -> None:
     seen: list[tuple[str, bytes]] = []
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         async with _client(_auth_handler(seen), auth=_RotatingTokens()) as client:
             return await client.custom.put_async("/x", content=_async_chunks())
 
@@ -215,7 +215,7 @@ def test_an_unseekable_multipart_part_is_not_resent_after_a_retryable_status() -
 def test_an_async_unseekable_multipart_part_is_not_resent_after_a_retryable_status() -> None:
     bodies, handler = _recording([503, 200])
 
-    async def run() -> httpx.Response:
+    async def run() -> httpx2.Response:
         async with _client(handler) as client:
             return await client.custom.put_async(
                 "/x", files=[("file", ("payload.bin", _Unseekable(b"PAYLOAD-BYTES")))]

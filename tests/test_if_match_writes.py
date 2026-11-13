@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._generated.datahub.models.enriched_document import EnrichedDocument
@@ -29,11 +29,11 @@ from tests._lock_free_put import _put_internal_document_with_if_match
 class _StubHttpxClient:
     """Minimal HTTPX-like client capturing the request kwargs."""
 
-    def __init__(self, response: httpx.Response) -> None:
+    def __init__(self, response: httpx2.Response) -> None:
         self._response = response
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         self.calls.append((method, url, kwargs))
         return self._response
 
@@ -59,7 +59,7 @@ def test_put_helper_attaches_if_match_header() -> None:
         "objectTypeName": "investigation",
         "fieldValues": {},
     })
-    response = httpx.Response(200, json=body.to_dict())
+    response = httpx2.Response(200, json=body.to_dict())
     httpx_client = _StubHttpxClient(response)
     api = _StubDatahubAPI(httpx_client)
 
@@ -85,7 +85,7 @@ def test_put_helper_omits_if_match_when_etag_is_none() -> None:
         "objectTypeName": "investigation",
         "fieldValues": {},
     })
-    response = httpx.Response(200, json=body.to_dict())
+    response = httpx2.Response(200, json=body.to_dict())
     httpx_client = _StubHttpxClient(response)
     api = _StubDatahubAPI(httpx_client)
 
@@ -113,7 +113,7 @@ def test_put_helper_raises_typed_conflict_on_412() -> None:
         "objectTypeName": "investigation",
         "fieldValues": {},
     })
-    response = httpx.Response(412, json={"message": "precondition failed"})
+    response = httpx2.Response(412, json={"message": "precondition failed"})
     httpx_client = _StubHttpxClient(response)
     api = _StubDatahubAPI(httpx_client)
 
@@ -142,7 +142,7 @@ def test_put_helper_reports_a_missing_precondition_on_428() -> None:
         "objectTypeName": "investigation",
         "fieldValues": {},
     })
-    response = httpx.Response(428, json={"message": "missing If-Match"})
+    response = httpx2.Response(428, json={"message": "missing If-Match"})
     httpx_client = _StubHttpxClient(response)
     api = _StubDatahubAPI(httpx_client)
 

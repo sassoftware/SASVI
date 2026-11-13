@@ -20,8 +20,9 @@ import warnings
 from typing import Any
 
 import certifi
-import httpx
+import httpx2
 import pytest
+import truststore
 
 import sasvi
 from sasvi._runtime import resolve_ssl_context
@@ -35,18 +36,18 @@ from sasvi.auth import (
 BASE = "https://viya.example.test"
 
 
-def _handler(request: httpx.Request) -> httpx.Response:
+def _handler(request: httpx2.Request) -> httpx2.Response:
     if request.url.path.endswith("/oauth/token"):
-        return httpx.Response(200, json={"access_token": "T1", "expires_in": 3600})
-    return httpx.Response(200, json={})
+        return httpx2.Response(200, json={"access_token": "T1", "expires_in": 3600})
+    return httpx2.Response(200, json={})
 
 
 def _mock_args() -> dict[str, Any]:
-    return {"transport": httpx.MockTransport(_handler)}
+    return {"transport": httpx2.MockTransport(_handler)}
 
 
-def _httpx_clients(client: sasvi.SVIClient) -> list[httpx.Client | httpx.AsyncClient]:
-    found: list[httpx.Client | httpx.AsyncClient] = []
+def _httpx_clients(client: sasvi.SVIClient) -> list[httpx2.Client | httpx2.AsyncClient]:
+    found: list[httpx2.Client | httpx2.AsyncClient] = []
     for generated in client._generated_clients.values():
         found.append(generated.get_httpx_client())
         found.append(generated.get_async_httpx_client())
@@ -55,13 +56,13 @@ def _httpx_clients(client: sasvi.SVIClient) -> list[httpx.Client | httpx.AsyncCl
     return found
 
 
-def _context_of(client: httpx.Client | httpx.AsyncClient) -> ssl.SSLContext:
+def _context_of(client: httpx2.Client | httpx2.AsyncClient) -> ssl.SSLContext:
     pool = client._transport._pool  # type: ignore[union-attr]
     return pool._ssl_context  # type: ignore[no-any-return]
 
 
 class _ContextCounter:
-    """Count the calls that build a TLS context, in ``ssl`` and in ``httpx``."""
+    """Count the calls that build a TLS context, in ``ssl`` and in ``httpx2``."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.default_context_calls = 0
@@ -79,6 +80,16 @@ class _ContextCounter:
 
         monkeypatch.setattr(ssl, "create_default_context", counting_default)
         monkeypatch.setattr(ssl.SSLContext, "__new__", counting_new)
+
+        # httpx2 builds its default context with truststore, not with
+        # ssl.create_default_context, so that construction counts as one too.
+        original_truststore_init = truststore.SSLContext.__init__
+
+        def counting_truststore(context: Any, *args: Any, **kwargs: Any) -> None:
+            self.default_context_calls += 1
+            original_truststore_init(context, *args, **kwargs)
+
+        monkeypatch.setattr(truststore.SSLContext, "__init__", counting_truststore)
 
 
 def test_resolve_ssl_context_keeps_the_verifying_default() -> None:
@@ -409,16 +420,16 @@ def test_the_provider_closes_after_the_service_and_custom_clients(
 def test_a_full_lifecycle_leaves_no_resource_warning() -> None:
     script = textwrap.dedent(
         """
-        import asyncio, gc, httpx, sasvi
+        import asyncio, gc, httpx2, sasvi
         from sasvi.auth import ClientCredentialsTokenProvider
 
         def handler(request):
             if request.url.path.endswith("/oauth/token"):
-                return httpx.Response(200, json={"access_token": "T", "expires_in": 3600})
-            return httpx.Response(200, json={})
+                return httpx2.Response(200, json={"access_token": "T", "expires_in": 3600})
+            return httpx2.Response(200, json={})
 
         async def main():
-            args = {"transport": httpx.MockTransport(handler)}
+            args = {"transport": httpx2.MockTransport(handler)}
             provider = ClientCredentialsTokenProvider(
                 client_id="a", client_secret="b",
                 sync_httpx_args=args, async_httpx_args=args,
@@ -468,6 +479,9 @@ def test_gc_finds_one_context_per_client() -> None:
             for item in gc.get_objects()
             if isinstance(item, ssl.SSLContext) and id(item) not in before
         ]
-        assert len(created) == 1
+        # A truststore context wraps a plain ssl.SSLContext as _ctx; the pair
+        # is one TLS context.
+        wrapped = {id(getattr(item, "_ctx", None)) for item in created}
+        assert len([item for item in created if id(item) not in wrapped]) == 1
     finally:
         client.close()

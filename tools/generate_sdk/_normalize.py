@@ -867,7 +867,7 @@ def declare_if_match_on_file_deletes(spec: dict[str, Any]) -> int:
 # The Files raw upload (`createNewFile`, POST /files) types its `*/*`
 # body as the `file` schema, a plain string, while the generated code sends
 # `body.payload`, so the body was unusable. Nor can it carry a Content-Length,
-# and httpx sends an iterable body chunked unless the length is given; the SDK
+# and httpx2 sends an iterable body chunked unless the length is given; the SDK
 # streams the caller's file with its length. So the attachment upload
 # went around the generated operation by hand.
 FILES_RAW_UPLOAD = ("createNewFile", "/files#rawUpload")

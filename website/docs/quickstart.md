@@ -12,6 +12,7 @@ three lines:
 
 ```python
 import sasvi
+
 client = sasvi.SVIClient.from_env()
 print([t.name for t in client.admin.entity_types.list()[:5]])
 ```

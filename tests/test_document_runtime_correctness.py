@@ -228,7 +228,7 @@ class _MissingEchoHTTPXClient:
         self.patch_bodies: list[list[dict[str, Any]]] = []
 
     def request(self, method: str, url: str, **kwargs: Any) -> Any:
-        import httpx
+        import httpx2
 
         response = self._inner.request(method, url, **kwargs)
         if method.lower() != "patch" or not url.startswith("/documents/"):
@@ -236,7 +236,7 @@ class _MissingEchoHTTPXClient:
         self.patch_bodies.append(list(kwargs.get("json", [])))
         body = response.json()
         body.pop("sheets", None)
-        return httpx.Response(response.status_code, json=body, headers=response.headers)
+        return httpx2.Response(response.status_code, json=body, headers=response.headers)
 
 
 def _missing_echo_server(sheet_type: str) -> tuple[Any, _MissingEchoHTTPXClient]:
@@ -384,12 +384,12 @@ def test_delete_attachment_412_raises_a_conflict_and_sends_nothing_else(
     """A 412 used to be resent without If-Match."""
     import logging
 
-    import httpx
+    import httpx2
 
     from sasvi.errors import DocumentConflictError
 
     sent: list[dict[str, Any]] = []
-    runtime = _attachment_delete_runtime([httpx.Response(412), httpx.Response(204)], sent)
+    runtime = _attachment_delete_runtime([httpx2.Response(412), httpx2.Response(204)], sent)
 
     with (
         caplog.at_level(logging.WARNING, logger="sasvi._document_runtime_attachments"),
@@ -406,12 +406,12 @@ def test_delete_attachment_412_raises_a_conflict_and_sends_nothing_else(
 
 def test_delete_attachment_412_on_the_legacy_route_raises_a_conflict() -> None:
     """The legacy route gets the same If-Match and the same fail-closed 412."""
-    import httpx
+    import httpx2
 
     from sasvi.errors import DocumentConflictError
 
     sent: list[dict[str, Any]] = []
-    runtime = _attachment_delete_runtime([httpx.Response(405), httpx.Response(412)], sent)
+    runtime = _attachment_delete_runtime([httpx2.Response(405), httpx2.Response(412)], sent)
 
     with pytest.raises(DocumentConflictError):
         runtime._delete_attachment_known(attachment_id="attach-1", attachment=object())
@@ -424,7 +424,7 @@ def test_delete_attachment_412_end_to_end_sends_one_guarded_delete() -> None:
     """HEAD for the ETag, one guarded DELETE, a conflict, and nothing after it."""
     from typing import cast
 
-    import httpx
+    import httpx2
 
     from sasvi._document_runtime_core import DocumentRuntime
     from sasvi._generated.datahub.models.enriched_document import EnrichedDocument
@@ -433,21 +433,21 @@ def test_delete_attachment_412_end_to_end_sends_one_guarded_delete() -> None:
 
     calls: list[tuple[str, str, str | None]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         calls.append((request.method, request.url.path, request.headers.get("If-Match")))
         if request.method == "HEAD":
-            return httpx.Response(200, headers={"ETag": '"v1"'})
+            return httpx2.Response(200, headers={"ETag": '"v1"'})
         if request.method == "DELETE" and "If-Match" in request.headers:
-            return httpx.Response(412, json={"message": "stale"})
-        return httpx.Response(204)
+            return httpx2.Response(412, json={"message": "stale"})
+        return httpx2.Response(204)
 
     class _Generated:
         def __init__(self) -> None:
-            self._client = httpx.Client(
-                transport=httpx.MockTransport(handler), base_url="https://t.example/svi-datahub"
+            self._client = httpx2.Client(
+                transport=httpx2.MockTransport(handler), base_url="https://t.example/svi-datahub"
             )
 
-        def get_httpx_client(self) -> httpx.Client:
+        def get_httpx_client(self) -> httpx2.Client:
             return self._client
 
     class _Datahub:
@@ -491,7 +491,7 @@ def test_delete_attachment_without_an_etag_is_sent_unguarded_and_logged(
     import logging
     from typing import cast
 
-    import httpx
+    import httpx2
 
     from sasvi._document_runtime_core import DocumentRuntime
     from sasvi._generated.datahub.models.enriched_document import EnrichedDocument
@@ -502,8 +502,8 @@ def test_delete_attachment_without_an_etag_is_sent_unguarded_and_logged(
         def request(self, method: str, url: str, **kwargs: Any) -> Any:
             sent.append({"method": method, "url": url, **kwargs})
             if method == "head":
-                return httpx.Response(head)
-            return httpx.Response(204)
+                return httpx2.Response(head)
+            return httpx2.Response(204)
 
     runtime = DocumentRuntime(
         datahub_api=cast(Any, object()),
@@ -590,7 +590,7 @@ def test_relationship_listing_fallbacks_are_logged(caplog: pytest.LogCaptureFixt
     import json
     import logging
 
-    import httpx
+    import httpx2
 
     from sasvi._generated.datahub.types import Response
     from sasvi.errors import DocumentOperationError
@@ -607,7 +607,7 @@ def test_relationship_listing_fallbacks_are_logged(caplog: pytest.LogCaptureFixt
         status_code=200, content=json.dumps({"items": []}).encode(), headers={}, parsed=None
     )
     runtime = _runtime_with_client(
-        api, _GeneratedClient(_HTTPXSequenceClient(httpx.Response(403, json={"message": "no"})))
+        api, _GeneratedClient(_HTTPXSequenceClient(httpx2.Response(403, json={"message": "no"})))
     )
 
     with caplog.at_level(logging.WARNING, logger="sasvi._document_runtime_relationships"):

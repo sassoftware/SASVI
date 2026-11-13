@@ -500,7 +500,8 @@ def test_search_fluent_request_graph_and_path_helpers_cover_additional_execution
     assert seeded._clauses().default_field_entity_name() == "alerts"
 
     summary = (
-        seeded.fields("status")
+        seeded
+        .fields("status")
         .sort({"type": "doc", "direction": "descending"})
         .summary(start=2, limit=5)
     )
@@ -758,7 +759,8 @@ def test_search_path_wrappers_and_pattern_builder_cover_remaining_wrapper_paths(
         search.pattern().graph()
 
     one_hop = (
-        search.pattern()
+        search
+        .pattern()
         .start("alerts")
         .filter(F.term("status", "OPEN", object_type="alerts"))
         .to("Person")
@@ -784,7 +786,8 @@ def test_search_path_wrappers_and_pattern_builder_cover_remaining_wrapper_paths(
     }
 
     one_hop_ids = (
-        search.pattern()
+        search
+        .pattern()
         .start("employee")
         .query(Q.ids(("employee", "employee-1")))
         .within_hops(1)
@@ -806,7 +809,8 @@ def test_search_path_wrappers_and_pattern_builder_cover_remaining_wrapper_paths(
     }
 
     multi_hop_pattern = (
-        search.pattern()
+        search
+        .pattern()
         .start("alerts")
         .query(Q.text("fraud"))
         .within_hops(3)
@@ -863,7 +867,8 @@ def test_search_fields_multi_type_and_same_type_merge() -> None:
     )
 
     multi = (
-        search.types("alerts", "cases")
+        search
+        .types("alerts", "cases")
         .fields("status", entity_name="alerts")
         .fields("label", entity_name="cases")
     )
@@ -873,7 +878,8 @@ def test_search_fields_multi_type_and_same_type_merge() -> None:
     )
 
     same_type = (
-        search.types("alerts")
+        search
+        .types("alerts")
         .fields("status", entity_name="alerts")
         .fields("label", "priority", entity_name="alerts")
     )
@@ -883,7 +889,8 @@ def test_search_fields_multi_type_and_same_type_merge() -> None:
 
     # Duplicates in repeat calls are silently de-duplicated.
     deduped = (
-        search.types("alerts")
+        search
+        .types("alerts")
         .fields("status", entity_name="alerts")
         .fields("status", "label", entity_name="alerts")
     )

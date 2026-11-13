@@ -16,7 +16,7 @@ import inspect
 import json
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi._document_write as document_write
@@ -52,7 +52,7 @@ _DOCUMENT: dict[str, Any] = {
 
 
 def _client(handler: Any, *, raise_on_unexpected_status: bool = True) -> SVIClient:
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         config=SVIConfig(
             base_url=BASE,
@@ -87,11 +87,11 @@ def test_the_generated_put_takes_if_match() -> None:
 @pytest.mark.parametrize("mode", ["sync", "async"])
 @pytest.mark.parametrize("if_match", ['"etag-7"', None])
 def test_the_put_is_byte_for_byte_the_hand_sent_one(mode: str, if_match: str | None) -> None:
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
-        return httpx.Response(200, json=_DOCUMENT)
+        return httpx2.Response(200, json=_DOCUMENT)
 
     client = _client(handler)
     document = _put(client, mode, if_match)
@@ -99,7 +99,7 @@ def test_the_put_is_byte_for_byte_the_hand_sent_one(mode: str, if_match: str | N
     assert isinstance(document, EnrichedDocument)
     (request,) = seen
     # What the hand-sent PUT put on the wire, built the way it built it.
-    expected = httpx.Request(
+    expected = httpx2.Request(
         "PUT",
         f"{BASE}{PATH}",
         json=_put_body(EnrichedDocument.from_dict(_DOCUMENT)),
@@ -131,7 +131,7 @@ def test_the_put_runs_through_the_generated_operation(
 
         monkeypatch.setattr(op, name, spy)
 
-    client = _client(lambda request: httpx.Response(200, json=_DOCUMENT))
+    client = _client(lambda request: httpx2.Response(200, json=_DOCUMENT))
     _put(client, mode, "1")
     assert calls == ["sync_detailed" if mode == "sync" else "asyncio_detailed"]
 
@@ -165,13 +165,13 @@ def test_every_reply_reads_as_it_did_when_sent_by_hand(
     mode: str, status: int, content: bytes, raise_on_unexpected_status: bool
 ) -> None:
     client = _client(
-        lambda request: httpx.Response(status, content=content),
+        lambda request: httpx2.Response(status, content=content),
         raise_on_unexpected_status=raise_on_unexpected_status,
     )
     got = _failure(lambda: _put(client, mode, '"etag"'))
     want = _failure(
         lambda: _document_from_response(
-            httpx.Response(status, content=content),
+            httpx2.Response(status, content=content),
             operation="update",
             document_type="parent",
             document_id="p1",

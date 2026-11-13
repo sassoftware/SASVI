@@ -32,7 +32,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol, cast
 from urllib.parse import parse_qs, urlencode, urlparse
 
-import httpx
+import httpx2
 
 from ._logging import _SENSITIVE_BODY_KEYS, DEFAULT_REDACTED_HEADERS, safe_httpx_args, safe_url
 from ._typing import JsonObject
@@ -212,7 +212,7 @@ class StaticTokenProvider:
         return _provider_repr(self)
 
 
-class BearerTokenAuth(httpx.Auth):
+class BearerTokenAuth(httpx2.Auth):
     """HTTPX auth adapter backed by a token provider.
 
     Args:
@@ -242,12 +242,12 @@ class BearerTokenAuth(httpx.Auth):
 
     # Single-shot re-auth on 401 is implemented directly inside
     # sync_auth_flow / async_auth_flow below. We deliberately do NOT set
-    # requires_response_body — httpx only consults that flag in the base
+    # requires_response_body — httpx2 only consults that flag in the base
     # Auth.auth_flow wrapper, which this class overrides, so a previous
     # assignment here was inert and its comment claimed buffering behavior
     # that never existed.
 
-    def _attach(self, request: httpx.Request, token: str) -> None:
+    def _attach(self, request: httpx2.Request, token: str) -> None:
         request.headers[self._auth_header_name] = (
             f"{self._prefix} {token}" if self._prefix else token
         )
@@ -315,8 +315,8 @@ class BearerTokenAuth(httpx.Auth):
         return True
 
     def sync_auth_flow(
-        self, request: httpx.Request
-    ) -> Generator[httpx.Request, httpx.Response, None]:
+        self, request: httpx2.Request
+    ) -> Generator[httpx2.Request, httpx2.Response, None]:
         """Attach the current bearer token to a synchronous HTTPX request.
 
         On a 401 response the token provider is invalidated and the request is
@@ -348,8 +348,8 @@ class BearerTokenAuth(httpx.Auth):
         yield request
 
     async def async_auth_flow(
-        self, request: httpx.Request
-    ) -> AsyncGenerator[httpx.Request, httpx.Response]:
+        self, request: httpx2.Request
+    ) -> AsyncGenerator[httpx2.Request, httpx2.Response]:
         """Attach the current bearer token to an asynchronous HTTPX request.
 
         On a 401 response the token provider is invalidated and the request is
@@ -374,7 +374,7 @@ class BearerTokenAuth(httpx.Auth):
         yield request
 
 
-def _one_shot(request: httpx.Request) -> bool:
+def _one_shot(request: httpx2.Request) -> bool:
     """Return whether a 401 must go back to the caller because the body is spent.
 
     Args:
@@ -384,7 +384,7 @@ def _one_shot(request: httpx.Request) -> bool:
         ``True`` when the retrying client marked the body as sendable once.
     """
     # Re-yielding the request sent an empty body for an iterator, or
-    # raised a raw httpx.StreamConsumed for a generator. A replacing PUT could
+    # raised a raw httpx2.StreamConsumed for a generator. A replacing PUT could
     # then succeed with nothing in it.
     if not request.extensions.get(ONE_SHOT_BODY_EXTENSION):
         return False
@@ -1215,7 +1215,7 @@ class UsernamePasswordTokenProvider:
                     raise
                 except AuthConfigurationError:
                     # A non-2xx refresh now raises AuthConfigurationError
-                    # (was httpx.HTTPStatusError); keep falling back to a full
+                    # (was httpx2.HTTPStatusError); keep falling back to a full
                     # grant so an expired refresh token still recovers.
                     # Only the server rejecting the refresh justifies
                     # discarding it. A transport failure says nothing about the
@@ -1462,7 +1462,8 @@ class AuthorizationCodeTokenProvider:
     def _pkce_pair(self) -> tuple[str, str]:
         code_verifier = secrets.token_urlsafe(96)
         code_challenge = (
-            base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode("utf-8")).digest())
+            base64
+            .urlsafe_b64encode(hashlib.sha256(code_verifier.encode("utf-8")).digest())
             .decode("ascii")
             .rstrip("=")
         )
@@ -1655,7 +1656,7 @@ class AuthorizationCodeTokenProvider:
                     raise
                 except AuthConfigurationError:
                     # A non-2xx refresh now raises AuthConfigurationError
-                    # (was httpx.HTTPStatusError); keep falling back to the
+                    # (was httpx2.HTTPStatusError); keep falling back to the
                     # interactive flow so an expired refresh token recovers.
                     # A transport failure must not send the user through
                     # an interactive login when the refresh token is still good.

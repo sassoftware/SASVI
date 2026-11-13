@@ -105,7 +105,7 @@ Return a JSON-serializable snapshot of the static token provider.
 ### BearerTokenAuth Objects
 
 ```python
-class BearerTokenAuth(httpx.Auth)
+class BearerTokenAuth(httpx2.Auth)
 ```
 
 HTTPX auth adapter backed by a token provider.
@@ -121,8 +121,8 @@ HTTPX auth adapter backed by a token provider.
 
 ```python
 def sync_auth_flow(
-        request: httpx.Request
-) -> Generator[httpx.Request, httpx.Response, None]
+    request: httpx2.Request
+) -> Generator[httpx2.Request, httpx2.Response, None]
 ```
 
 Attach the current bearer token to a synchronous HTTPX request.
@@ -150,8 +150,8 @@ token expiry must be survivable.
 
 ```python
 async def async_auth_flow(
-        request: httpx.Request
-) -> AsyncGenerator[httpx.Request, httpx.Response]
+    request: httpx2.Request
+) -> AsyncGenerator[httpx2.Request, httpx2.Response]
 ```
 
 Attach the current bearer token to an asynchronous HTTPX request.

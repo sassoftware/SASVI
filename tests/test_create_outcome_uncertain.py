@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -42,12 +42,12 @@ _MALFORMED_CREATES = {
 
 
 def _client(created: Any) -> SVIClient:
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
-        return httpx.Response(201, json=created)
+            return httpx2.Response(200, json={"name": "person", "type": "MANAGED", "fields": []})
+        return httpx2.Response(201, json=created)
 
-    transport = httpx.MockTransport(handler)
+    transport = httpx2.MockTransport(handler)
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),

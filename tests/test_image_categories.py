@@ -20,7 +20,7 @@ import asyncio
 import json
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -62,27 +62,27 @@ class _Tenant:
         self.refuse_category = refuse_category
         self.files: dict[str, dict[str, Any]] = {}
         self.contents: dict[str, bytes] = {}
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self.detached_deletes: list[str] = []
 
     def seed(self, record: dict[str, Any], content: bytes = PNG) -> None:
         self.files[record["id"]] = record
         self.contents[record["id"]] = content
 
-    def _page(self, request: httpx.Request, rows: list[dict[str, Any]]) -> httpx.Response:
+    def _page(self, request: httpx2.Request, rows: list[dict[str, Any]]) -> httpx2.Response:
         start = int(request.url.params.get("start", "0"))
         limit = int(request.url.params.get("limit", "10"))
-        return httpx.Response(200, json={"items": rows[start : start + limit], "count": len(rows)})
+        return httpx2.Response(200, json={"items": rows[start : start + limit], "count": len(rows)})
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         path, method = request.url.path, request.method
         if path == DOC and method == "GET":
-            return httpx.Response(
+            return httpx2.Response(
                 200, json={"objectTypeName": "person", "id": "p1", "fieldValues": {}}
             )
         if path.startswith("/folders/"):
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": "f1",
@@ -92,16 +92,16 @@ class _Tenant:
             )
         if path == "/files/files" and method == "POST":
             self.contents[NEW_ID] = request.content
-            return httpx.Response(
+            return httpx2.Response(
                 201, json={"id": NEW_ID, "name": "a.png", "contentType": "image/png", "size": 5}
             )
         if path == f"/svi-datahub/files/{NEW_ID}" and method == "DELETE":
             self.detached_deletes.append(NEW_ID)
-            return httpx.Response(204)
+            return httpx2.Response(204)
         if path == f"{DOC}/files" and method == "POST":
             body = json.loads(request.content)
             if self.refuse_category:
-                return httpx.Response(
+                return httpx2.Response(
                     400,
                     json={
                         "httpStatusCode": 400,
@@ -111,46 +111,46 @@ class _Tenant:
             if not self.keep_category:
                 body["category"] = "Attachment"
             self.files[body["id"]] = body
-            return httpx.Response(201, json=body)
+            return httpx2.Response(201, json=body)
         if path == f"{DOC}/attachments" and method == "POST":
             body = json.loads(request.content)
             body["category"] = "Attachment"
             self.files[body["id"]] = body
-            return httpx.Response(201, json=body)
+            return httpx2.Response(201, json=body)
         if path == f"{DOC}/files" and method == "GET":
             return self._page(request, list(self.files.values()))
         if path == f"{DOC}/attachments" and method == "GET":
             rows = [row for row in self.files.values() if row["category"] == "Attachment"]
-            return httpx.Response(200, json={"items": rows, "count": len(rows)})
+            return httpx2.Response(200, json={"items": rows, "count": len(rows)})
         if path.startswith(f"{DOC}/files/"):
             parts = path[len(f"{DOC}/files/") :].split("/")
             file_id = parts[0]
             if file_id not in self.files:
-                return httpx.Response(404, json={"httpStatusCode": 404, "message": "not found"})
+                return httpx2.Response(404, json={"httpStatusCode": 404, "message": "not found"})
             if parts[1:] == ["content"]:
-                return httpx.Response(
+                return httpx2.Response(
                     200,
                     content=self.contents[file_id],
                     headers={"Content-Type": "application/octet-stream"},
                 )
             if method == "HEAD":
-                return httpx.Response(200, headers={"ETag": '"e1"'})
+                return httpx2.Response(200, headers={"ETag": '"e1"'})
             if method == "DELETE":
                 del self.files[file_id]
-                return httpx.Response(204)
-            return httpx.Response(200, json=self.files[file_id])
-        return httpx.Response(404, json={"httpStatusCode": 404, "message": f"no route {path}"})
+                return httpx2.Response(204)
+            return httpx2.Response(200, json=self.files[file_id])
+        return httpx2.Response(404, json={"httpStatusCode": 404, "message": f"no route {path}"})
 
     def client(self) -> SVIClient:
         return SVIClient(
             base_url="https://viya.example.test",
             auth=StaticTokenProvider("token"),
             max_retries=0,
-            sync_httpx_args={"transport": httpx.MockTransport(self.handler)},
-            async_httpx_args={"transport": httpx.MockTransport(self.handler)},
+            sync_httpx_args={"transport": httpx2.MockTransport(self.handler)},
+            async_httpx_args={"transport": httpx2.MockTransport(self.handler)},
         )
 
-    def sent(self, method: str, path: str) -> list[httpx.Request]:
+    def sent(self, method: str, path: str) -> list[httpx2.Request]:
         return [r for r in self.requests if r.method == method and r.url.path == path]
 
 

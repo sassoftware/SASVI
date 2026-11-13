@@ -12,7 +12,7 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig, TransportArchive, TransportImportResult
@@ -58,20 +58,22 @@ def _transport_bytes() -> bytes:
 class _Recorder:
     """Path-routing MockTransport handler that records every request."""
 
-    def __init__(self, routes: dict[tuple[str, str], Callable[[httpx.Request], httpx.Response]]):
+    def __init__(self, routes: dict[tuple[str, str], Callable[[httpx2.Request], httpx2.Response]]):
         self.routes = routes
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         route = self.routes.get((request.method, str(request.url)))
         if route is None:
-            return httpx.Response(599, json={"message": f"unrouted {request.method} {request.url}"})
+            return httpx2.Response(
+                599, json={"message": f"unrouted {request.method} {request.url}"}
+            )
         return route(request)
 
 
 def _client(recorder: _Recorder) -> SVIClient:
-    transport = httpx.MockTransport(recorder)
+    transport = httpx2.MockTransport(recorder)
     config = SVIConfig(
         base_url=BASE,
         retry_backoff_seconds=0.0,
@@ -84,9 +86,9 @@ def _client(recorder: _Recorder) -> SVIClient:
 def _job_responses(*statuses: str, extra: dict[str, Any] | None = None):
     remaining = list(statuses)
 
-    def route(_request: httpx.Request) -> httpx.Response:
+    def route(_request: httpx2.Request) -> httpx2.Response:
         status = remaining.pop(0) if len(remaining) > 1 else remaining[0]
-        return httpx.Response(200, json={"id": "job-1", "status": status, **(extra or {})})
+        return httpx2.Response(200, json={"id": "job-1", "status": status, **(extra or {})})
 
     return route
 
@@ -177,7 +179,7 @@ def test_transport_archive_without_version_reports_none() -> None:
 
 def test_export_all_posts_and_validates_archive() -> None:
     recorder = _Recorder({
-        ("POST", EXPORT_URL): lambda _r: httpx.Response(
+        ("POST", EXPORT_URL): lambda _r: httpx2.Response(
             200, content=_transport_bytes(), headers={"Content-Type": "application/zip;version=1"}
         )
     })
@@ -194,7 +196,7 @@ def test_export_all_posts_and_validates_archive() -> None:
 
 def test_export_all_async_posts_and_validates_archive() -> None:
     recorder = _Recorder({
-        ("POST", EXPORT_URL): lambda _r: httpx.Response(200, content=_transport_bytes())
+        ("POST", EXPORT_URL): lambda _r: httpx2.Response(200, content=_transport_bytes())
     })
     client = _client(recorder)
 
@@ -206,7 +208,7 @@ def test_export_all_async_posts_and_validates_archive() -> None:
 
 def test_export_all_maps_http_errors() -> None:
     recorder = _Recorder({
-        ("POST", EXPORT_URL): lambda _r: httpx.Response(
+        ("POST", EXPORT_URL): lambda _r: httpx2.Response(
             404, json={"message": "No such service", "details": ["svi-transport"], "errorCode": 7}
         )
     })
@@ -220,11 +222,11 @@ def test_export_all_maps_http_errors() -> None:
 
 
 def test_export_all_rejects_non_archive_body_and_plain_text_errors() -> None:
-    recorder = _Recorder({("POST", EXPORT_URL): lambda _r: httpx.Response(200, content=b"nope")})
+    recorder = _Recorder({("POST", EXPORT_URL): lambda _r: httpx2.Response(200, content=b"nope")})
     with pytest.raises(AdminOperationError, match="not a valid ZIP"):
         _client(recorder).admin.transport.export_all()
 
-    recorder = _Recorder({("POST", EXPORT_URL): lambda _r: httpx.Response(403, text="Forbidden")})
+    recorder = _Recorder({("POST", EXPORT_URL): lambda _r: httpx2.Response(403, text="Forbidden")})
     with pytest.raises(AdminOperationError, match="Forbidden") as excinfo:
         _client(recorder).admin.transport.export_all()
     assert excinfo.value.status_code == 403
@@ -253,7 +255,7 @@ def test_import_all_sends_raw_zip_and_returns_success(tmp_path) -> None:
         "translatedMessages": [],
         "warnings": ["icon reused"],
     }
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(200, json=body)})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(200, json=body)})
     client = _client(recorder)
     path = tmp_path / "full.zip"
     path.write_bytes(_transport_bytes())
@@ -289,7 +291,7 @@ def test_import_all_partial_failure_raises_with_every_message() -> None:
         "translatedMessages": ["svi-datahub: bad entity", "svi-sand: bad type"],
         "componentServiceResponses": {"svi-datahub": ["bad entity"], "svi-sand": ["bad type"]},
     }
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(200, json=body)})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(200, json=body)})
 
     with pytest.raises(ConfigurationImportError, match="2 of 3") as excinfo:
         _client(recorder).admin.transport.import_all(TransportArchive(_transport_bytes()))
@@ -304,7 +306,7 @@ def test_import_all_partial_failure_raises_with_every_message() -> None:
 
 def test_import_all_translated_messages_without_counts_fail() -> None:
     body = {"translatedMessages": ["boom"]}
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(200, json=body)})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(200, json=body)})
     with pytest.raises(ConfigurationImportError, match="reported import errors"):
         _client(recorder).admin.transport.import_all(_transport_bytes())
 
@@ -312,14 +314,14 @@ def test_import_all_translated_messages_without_counts_fail() -> None:
 @pytest.mark.parametrize(
     "make_response",
     [
-        lambda: httpx.Response(
+        lambda: httpx2.Response(
             200, content=b"<html>Sign in</html>", headers={"Content-Type": "text/html"}
         ),
-        lambda: httpx.Response(200, json=["not", "an", "object"]),
+        lambda: httpx2.Response(200, json=["not", "an", "object"]),
     ],
 )
 def test_import_all_200_non_object_body_is_not_success(
-    make_response: Callable[[], httpx.Response],
+    make_response: Callable[[], httpx2.Response],
 ) -> None:
     """A proxy or sign-in page answering 200 is an unknown outcome, not a success."""
     recorder = _Recorder({("POST", IMPORT_URL): lambda _r: make_response()})
@@ -338,7 +340,7 @@ def test_import_all_200_non_object_body_is_not_success(
 
 def test_import_all_200_without_counts_is_not_success() -> None:
     """Success needs both provider counts; an empty JSON object has neither."""
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(200, json={})})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(200, json={})})
     with pytest.raises(ConfigurationImportError, match="did not report") as exc:
         _client(recorder).admin.transport.import_all(_transport_bytes())
     assert exc.value.result.success is False
@@ -354,7 +356,7 @@ def test_import_all_200_without_counts_is_not_success() -> None:
 @pytest.mark.parametrize("status", [400, 500])
 def test_import_all_maps_error_responses(status: int) -> None:
     body = {"message": "Invalid ZIP", "details": ["entry x"], "httpStatusCode": status}
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(status, json=body)})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(status, json=body)})
     with pytest.raises(AdminOperationError, match="transport import failed with HTTP") as exc:
         _client(recorder).admin.transport.import_all(_transport_bytes())
     assert exc.value.status_code == status
@@ -364,8 +366,8 @@ def test_import_all_maps_error_responses(status: int) -> None:
 # --- import_all: queued job (202) -------------------------------------------
 
 
-def _accepted(location: str) -> Callable[[httpx.Request], httpx.Response]:
-    return lambda _r: httpx.Response(202, headers={"Location": location})
+def _accepted(location: str) -> Callable[[httpx2.Request], httpx2.Response]:
+    return lambda _r: httpx2.Response(202, headers={"Location": location})
 
 
 def test_import_all_no_wait_returns_pending_job() -> None:
@@ -419,7 +421,7 @@ def test_import_all_async_no_wait_and_http_error() -> None:
     result = asyncio.run(client.admin.transport.import_all_async(_transport_bytes(), wait=False))
     assert result.pending is True
 
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(400, json={})})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(400, json={})})
     with pytest.raises(AdminOperationError, match="HTTP 400"):
         asyncio.run(_client(recorder).admin.transport.import_all_async(_transport_bytes()))
 
@@ -466,7 +468,7 @@ def test_import_all_unknown_job_status_fails_loudly(fake_clock: SimpleNamespace)
 
     recorder = _Recorder({
         ("POST", IMPORT_URL): _accepted(JOB_URL),
-        ("GET", JOB_URL): lambda _r: httpx.Response(200, content=b"not json"),
+        ("GET", JOB_URL): lambda _r: httpx2.Response(200, content=b"not json"),
     })
     with pytest.raises(ConfigurationImportError, match="unrecognised status"):
         _client(recorder).admin.transport.import_all(_transport_bytes())
@@ -478,7 +480,7 @@ def test_import_all_job_status_http_error_names_job_and_keeps_result(
     """A rejected status poll says the job may still run and where to check it."""
     recorder = _Recorder({
         ("POST", IMPORT_URL): _accepted(JOB_URL),
-        ("GET", JOB_URL): lambda _r: httpx.Response(
+        ("GET", JOB_URL): lambda _r: httpx2.Response(
             404, json={"message": "gone", "details": ["job purged"]}
         ),
     })
@@ -499,7 +501,7 @@ def test_import_all_async_job_status_http_error_names_job(fake_clock: SimpleName
     """Async parity."""
     recorder = _Recorder({
         ("POST", IMPORT_URL): _accepted(JOB_URL),
-        ("GET", JOB_URL): lambda _r: httpx.Response(503, json={"message": "down"}),
+        ("GET", JOB_URL): lambda _r: httpx2.Response(503, json={"message": "down"}),
     })
     with pytest.raises(ConfigurationImportError, match="may still be running") as exc:
         asyncio.run(_client(recorder).admin.transport.import_all_async(_transport_bytes()))
@@ -570,7 +572,7 @@ def test_import_all_refuses_cross_origin_job_location(fake_clock: SimpleNamespac
 
 
 def test_import_all_202_without_location_raises() -> None:
-    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(202)})
+    recorder = _Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(202)})
     with pytest.raises(ConfigurationImportError, match="no job Location") as exc:
         _client(recorder).admin.transport.import_all(_transport_bytes())
     assert exc.value.result.accepted is True
@@ -622,23 +624,23 @@ def _unknown(recorder: _Recorder) -> ConfigurationImportError:
     "routes",
     [
         pytest.param(
-            {("POST", IMPORT_URL): lambda _r: httpx.Response(200, text="<html>sign in</html>")},
+            {("POST", IMPORT_URL): lambda _r: httpx2.Response(200, text="<html>sign in</html>")},
             id="200-html",
         ),
         pytest.param(
-            {("POST", IMPORT_URL): lambda _r: httpx.Response(202)}, id="202-without-location"
+            {("POST", IMPORT_URL): lambda _r: httpx2.Response(202)}, id="202-without-location"
         ),
         pytest.param(
             {
                 ("POST", IMPORT_URL): _accepted(JOB_URL),
-                ("GET", JOB_URL): lambda _r: httpx.Response(403, json={"message": "denied"}),
+                ("GET", JOB_URL): lambda _r: httpx2.Response(403, json={"message": "denied"}),
             },
             id="poll-denied",
         ),
         pytest.param(
             {
                 ("POST", IMPORT_URL): _accepted(JOB_URL),
-                ("GET", JOB_URL): lambda _r: httpx.Response(200, text="not json"),
+                ("GET", JOB_URL): lambda _r: httpx2.Response(200, text="not json"),
             },
             id="poll-unreadable",
         ),
@@ -652,7 +654,7 @@ def _unknown(recorder: _Recorder) -> ConfigurationImportError:
     ],
 )
 def test_an_unresolved_import_reports_an_unknown_outcome(
-    routes: dict[tuple[str, str], Callable[[httpx.Request], httpx.Response]],
+    routes: dict[tuple[str, str], Callable[[httpx2.Request], httpx2.Response]],
     fake_clock: SimpleNamespace,
 ) -> None:
     assert _unknown(_Recorder(routes)).outcome_unknown is True
@@ -674,6 +676,6 @@ def test_impossible_provider_counts_are_not_a_success(invoked: int, successful: 
         "numberComponentServicesInvoked": invoked,
         "numberComponentServicesSuccessful": successful,
     }
-    error = _unknown(_Recorder({("POST", IMPORT_URL): lambda _r: httpx.Response(200, json=body)}))
+    error = _unknown(_Recorder({("POST", IMPORT_URL): lambda _r: httpx2.Response(200, json=body)}))
     assert error.outcome_unknown is True
     assert "cannot describe a real import" in str(error)

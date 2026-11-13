@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi._document_runtime import ChildDocumentRuntime, DocumentRuntime, DocumentRuntimeError
@@ -80,14 +80,14 @@ def _snapshot(*, field_values: dict[str, Any] | None = None) -> EnrichedDocument
 
 
 class _HTTPXSequenceClient:
-    def __init__(self, *responses: httpx.Response) -> None:
+    def __init__(self, *responses: httpx2.Response) -> None:
         self._responses = list(responses)
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         if self._responses:
             return self._responses.pop(0)
-        return httpx.Response(404, json={"message": f"Unhandled {method.upper()} {url}"})
+        return httpx2.Response(404, json={"message": f"Unhandled {method.upper()} {url}"})
 
 
 class _GeneratedClient:
@@ -128,12 +128,12 @@ class _FilesAPI:
         if httpx_client is None and create_result is not None:
             if isinstance(create_result, FileResource):
                 httpx_client = _HTTPXSequenceClient(
-                    httpx.Response(201, json=create_result.to_dict())
+                    httpx2.Response(201, json=create_result.to_dict())
                 )
             else:
                 status_code = int(getattr(create_result, "http_status_code", 500) or 500)
                 payload = create_result.to_dict() if hasattr(create_result, "to_dict") else {}
-                httpx_client = _HTTPXSequenceClient(httpx.Response(status_code, json=payload))
+                httpx_client = _HTTPXSequenceClient(httpx2.Response(status_code, json=payload))
         if httpx_client is not None:
             self._client = _GeneratedClient(httpx_client)
 
@@ -215,16 +215,16 @@ class _VIDictModel:
 
 
 class _RecordingHTTPXClient:
-    def __init__(self, *responses: httpx.Response) -> None:
+    def __init__(self, *responses: httpx2.Response) -> None:
         self._responses = list(responses)
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         self.calls.append((method, url, kwargs))
         if self._responses:
             return self._responses.pop(0)
-        return httpx.Response(404, json={"message": f"Unhandled {method} {url}"})
+        return httpx2.Response(404, json={"message": f"Unhandled {method} {url}"})
 
 
 def test_document_runtime_collection_helpers_and_requirements_cover_edge_cases() -> None:
@@ -330,7 +330,7 @@ def test_document_runtime_attachment_head_build_and_collection_helpers_cover_rem
     })
     api = FakeDatahubAPI()
     runtime = cast(Any, client_document(api))._runtime
-    httpx_client = _RecordingHTTPXClient(httpx.Response(200, headers={"ETag": '"file-etag-9"'}))
+    httpx_client = _RecordingHTTPXClient(httpx2.Response(200, headers={"ETag": '"file-etag-9"'}))
     api._client = _GeneratedClient(httpx_client)
 
     assert runtime._current_attachment_if_match(attachment_id=str(attachment.id)) == '"file-etag-9"'
@@ -410,7 +410,7 @@ def test_document_runtime_upload_file_resource_uses_managed_folder_cache_and_exa
 ):
     folders_api = _FoldersAPI(Folder.from_dict({"id": "folder-1", "name": "visual-investigator"}))
     httpx_client = _RecordingHTTPXClient(
-        httpx.Response(
+        httpx2.Response(
             201,
             json={
                 "id": "file-1",
@@ -419,7 +419,7 @@ def test_document_runtime_upload_file_resource_uses_managed_folder_cache_and_exa
                 "links": [{"rel": "content", "uri": "/files/files/file-1/content"}],
             },
         ),
-        httpx.Response(
+        httpx2.Response(
             201,
             json={
                 "id": "file-2",
@@ -449,7 +449,7 @@ def test_document_runtime_upload_file_resource_uses_managed_folder_cache_and_exa
     assert second[2] == "note.txt"
     assert folders_api.calls == [{"path": "/visual-investigator"}]
     assert httpx_client.calls[0][0:2] == ("post", "/files")
-    # The generated createNewFile passes the flag as a bool, which httpx
+    # The generated createNewFile passes the flag as a bool, which httpx2
     # sends as "false".
     assert httpx_client.calls[0][2]["params"] == {
         "parentFolderUri": "/folders/folders/folder-1",
@@ -485,7 +485,7 @@ def test_document_runtime_upload_attachment_cleans_up_detached_file_after_associ
             Any,
             _FilesAPI(
                 httpx_client=_HTTPXSequenceClient(
-                    httpx.Response(
+                    httpx2.Response(
                         201,
                         json={
                             "id": "11111111-1111-1111-1111-111111111111",
@@ -655,8 +655,8 @@ def test_document_runtime_workspace_graph_sheet_payload_and_patch_helpers_cover_
     # headers and where ``fieldValues.version`` is not the right concurrency
     # token).
     retry_client = _RecordingHTTPXClient(
-        httpx.Response(412, json={"message": "precondition failed"}),
-        httpx.Response(
+        httpx2.Response(412, json={"message": "precondition failed"}),
+        httpx2.Response(
             200,
             json=api.get_document(entity_type_name="alerts", document_id="alert-1").to_dict(),
         ),
@@ -671,8 +671,8 @@ def test_document_runtime_workspace_graph_sheet_payload_and_patch_helpers_cover_
     # When the retry also fails, the SDK must still surface the conflict, typed
     # so that ``except ConflictError`` sees it.
     raise_client = _RecordingHTTPXClient(
-        httpx.Response(412, json={"message": "precondition failed"}),
-        httpx.Response(412, json={"message": "precondition failed"}),
+        httpx2.Response(412, json={"message": "precondition failed"}),
+        httpx2.Response(412, json={"message": "precondition failed"}),
     )
     api._client = _GeneratedClient(raise_client)
     with pytest.raises(DocumentConflictError) as conflict:
@@ -800,8 +800,8 @@ def test_document_runtime_delete_attachment_and_relationship_helpers_cover_fallb
     # and the test continues to exercise the "remained visible" fallback.
     api._client = _GeneratedClient(
         _HTTPXSequenceClient(
-            httpx.Response(200, headers={}),
-            httpx.Response(500, json={"message": "delete nope"}),
+            httpx2.Response(200, headers={}),
+            httpx2.Response(500, json={"message": "delete nope"}),
         )
     )
     api.attachments = [attachment]
@@ -815,9 +815,9 @@ def test_document_runtime_delete_attachment_and_relationship_helpers_cover_fallb
     # the two DELETE error responses the test exercises.
     failing_api._client = _GeneratedClient(
         _HTTPXSequenceClient(
-            httpx.Response(200, headers={}),
-            httpx.Response(500, json={"message": "delete nope"}),
-            httpx.Response(500, text="boom"),
+            httpx2.Response(200, headers={}),
+            httpx2.Response(500, json={"message": "delete nope"}),
+            httpx2.Response(500, text="boom"),
         )
     )
     failing_api.attachments = [attachment]
@@ -829,8 +829,8 @@ def test_document_runtime_delete_attachment_and_relationship_helpers_cover_fallb
     # HEAD ETag probe + DELETE responses for both routes.
     generic_api._client = _GeneratedClient(
         _HTTPXSequenceClient(
-            httpx.Response(200, headers={}),
-            httpx.Response(500, text="boom"),
+            httpx2.Response(200, headers={}),
+            httpx2.Response(500, text="boom"),
         )
     )
     generic_api.attachments = [attachment]
@@ -923,7 +923,7 @@ def test_document_runtime_delete_attachment_and_relationship_helpers_cover_fallb
 # not-found and conflict errors the rest of the document layer raises.
 
 
-def _attachment_api(*responses: httpx.Response) -> FakeDatahubAPI:
+def _attachment_api(*responses: httpx2.Response) -> FakeDatahubAPI:
     api = FakeDatahubAPI()
     api._client = _GeneratedClient(_HTTPXSequenceClient(*responses))
     api.attachments = [
@@ -1031,7 +1031,7 @@ def test_document_runtime_synthesizes_heterogeneous_relationships_when_links_are
     )
     api._client = _GeneratedClient(
         _HTTPXSequenceClient(
-            httpx.Response(
+            httpx2.Response(
                 200,
                 json=[
                     {
@@ -1373,8 +1373,8 @@ def test_child_document_image_helpers_cover_missing_non_image_and_transport_fail
 
     api._client = _GeneratedClient(
         _HTTPXSequenceClient(
-            httpx.Response(200, headers={"ETag": '"0"'}),
-            httpx.Response(500, json={"message": "child delete nope"}),
+            httpx2.Response(200, headers={"ETag": '"0"'}),
+            httpx2.Response(500, json={"message": "child delete nope"}),
         )
     )
     with pytest.raises(DocumentRuntimeError, match="child delete nope"):
@@ -1736,20 +1736,20 @@ def test_an_uncertain_child_image_attach_keeps_the_stored_file(
 # a route the Data Hub spec does not define (live: 405). It now deletes through
 # the documented file route on the child itself, guarded by the file's ETag.
 class _RecordingHTTPX:
-    def __init__(self, on_delete: Callable[[], httpx.Response]) -> None:
-        self.base_url = httpx.URL("https://viya.example.test/svi-datahub")
+    def __init__(self, on_delete: Callable[[], httpx2.Response]) -> None:
+        self.base_url = httpx2.URL("https://viya.example.test/svi-datahub")
         self.calls: list[tuple[str, str, dict[str, str]]] = []
         self._on_delete = on_delete
 
-    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         self.calls.append((method, url, dict(kwargs.get("headers") or {})))
         if method == "head":
-            return httpx.Response(200, headers={"ETag": '"3"'})
+            return httpx2.Response(200, headers={"ETag": '"3"'})
         return self._on_delete()
 
 
 def _child_delete_runtime(
-    on_delete: Callable[[FakeDatahubAPI], httpx.Response],
+    on_delete: Callable[[FakeDatahubAPI], httpx2.Response],
 ) -> tuple[ChildDocumentRuntime, _RecordingHTTPX]:
     api = FakeDatahubAPI()
     key = ("note type", "child/1")
@@ -1775,9 +1775,9 @@ def _child_delete_runtime(
 
 
 def test_child_image_delete_uses_the_documented_file_route_on_the_child() -> None:
-    def remove(api: FakeDatahubAPI) -> httpx.Response:
+    def remove(api: FakeDatahubAPI) -> httpx2.Response:
         api.child_attachments[("note type", "child/1")] = []
-        return httpx.Response(204)
+        return httpx2.Response(204)
 
     runtime, client = _child_delete_runtime(remove)
     runtime.delete_image(attachment_id="66666666-6666-6666-6666-666666666666")
@@ -1790,11 +1790,11 @@ def test_child_image_delete_uses_the_documented_file_route_on_the_child() -> Non
 def test_child_image_delete_reports_a_stale_version_and_a_lingering_image() -> None:
     from sasvi.errors import DocumentConflictError
 
-    runtime, _ = _child_delete_runtime(lambda api: httpx.Response(412))
+    runtime, _ = _child_delete_runtime(lambda api: httpx2.Response(412))
     with pytest.raises(DocumentConflictError) as conflict:
         runtime.delete_image(attachment_id="66666666-6666-6666-6666-666666666666")
     assert conflict.value.status_code == 412
 
-    runtime, _ = _child_delete_runtime(lambda api: httpx.Response(204))
+    runtime, _ = _child_delete_runtime(lambda api: httpx2.Response(204))
     with pytest.raises(DocumentRuntimeError, match="still listed"):
         runtime.delete_image(attachment_id="66666666-6666-6666-6666-666666666666")

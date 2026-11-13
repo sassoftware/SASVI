@@ -7,7 +7,7 @@ caller (the MCP servers) had to thread-bridge or use the raw facade for the read
 the guide's read-modify-write recipe starts with. The same gap covered the
 per-domain, per-strategy and per-disposition reads, the alert metadata lookups
 and the data-store helpers. Each case below drives one method sync and async
-over ``httpx.MockTransport`` and compares the wire log.
+over ``httpx2.MockTransport`` and compares the wire log.
 """
 
 # live-waiver: get_async, get_by_name_async, default_async, supported_database_types_async,
@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 import sasvi
@@ -138,12 +138,12 @@ CASES: list[tuple[str, str, dict[str, Any], tuple[str, str]]] = [
 _IDS = [f"{service}.{method}" for service, method, _, _ in CASES]
 
 
-def _client(handler: Callable[[httpx.Request], httpx.Response]) -> sasvi.SVIClient:
+def _client(handler: Callable[[httpx2.Request], httpx2.Response]) -> sasvi.SVIClient:
     config = sasvi.SVIConfig(
         base_url="https://viya.example.test",
         max_retries=0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     return sasvi.SVIClient(config=config, auth=StaticTokenProvider("t"))
 
@@ -153,11 +153,11 @@ def _wire_log(
 ) -> list[tuple[str, str]]:
     seen: list[tuple[str, str]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append((request.method, request.url.path))
         if request.url.path.endswith("/supportedDatabaseTypes"):
-            return httpx.Response(200, json=[])
-        return httpx.Response(200, json={"items": [], "count": 0, "id": "x"})
+            return httpx2.Response(200, json=[])
+        return httpx2.Response(200, json={"items": [], "count": 0, "id": "x"})
 
     with _client(handler) as client:
         target = getattr(client.admin, service)
@@ -203,8 +203,8 @@ def test_a_soft_deleted_disposition_says_so_in_the_listing() -> None:
         {"alertDispositionId": "gone", "name": "Old", "logicalDeleteFlag": True},
     ]
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"items": rows, "count": 2})
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"items": rows, "count": 2})
 
     with _client(handler) as client:
         listed = client.admin.alert_dispositions.list()

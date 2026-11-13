@@ -6,7 +6,7 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient
@@ -24,33 +24,33 @@ from tests import shared_loop
 
 
 def _client(
-    handler: Callable[[httpx.Request], httpx.Response] | None = None,
+    handler: Callable[[httpx2.Request], httpx2.Response] | None = None,
 ) -> SVIClient:
-    handler = handler or (lambda r: httpx.Response(500))
+    handler = handler or (lambda r: httpx2.Response(500))
     return SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
 
 
 def _synonym_write_recorder() -> tuple[
-    list[httpx.Request], Callable[[httpx.Request], httpx.Response]
+    list[httpx2.Request], Callable[[httpx2.Request], httpx2.Response]
 ]:
     """Record synonym writes and echo the posted collection back.
 
     Returns:
         The list the handler appends every synonym write to, and the handler.
     """
-    seen: list[httpx.Request] = []
+    seen: list[httpx2.Request] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/admin/config/synonyms") and request.method != "GET":
             seen.append(request)
             body = json.loads(request.content) if request.content else {"items": []}
-            return httpx.Response(201, json={"items": body.get("items", [])})
-        return httpx.Response(500)
+            return httpx2.Response(201, json={"items": body.get("items", [])})
+        return httpx2.Response(500)
 
     return seen, handler
 
@@ -208,20 +208,20 @@ def test_synonym_writes_carry_their_own_read_budget() -> None:
 def test_synonym_write_failure_keeps_the_typed_error_contract() -> None:
     # Borrowing the raw client for the longer timeout must not cost the
     # caller the typed subclass, the HTTP status or the server error code.
-    client = _client(lambda r: httpx.Response(503, text="gateway said no"))
+    client = _client(lambda r: httpx2.Response(503, text="gateway said no"))
     with pytest.raises(AdminOperationError) as raised:
         client.admin.synonyms.replace([Synonym.expansion(["a", "b"])])
     assert raised.value.status_code == 503
 
     rejected = _client(
-        lambda r: httpx.Response(400, json={"errorCode": "INVALID", "message": "bad terms"})
+        lambda r: httpx2.Response(400, json={"errorCode": "INVALID", "message": "bad terms"})
     )
     with pytest.raises(AdminOperationError) as invalid:
         rejected.admin.synonyms.replace([Synonym.expansion(["a", "b"])])
     assert invalid.value.status_code == 400
     assert invalid.value.error_code == "INVALID"
 
-    missing = _client(lambda r: httpx.Response(404, json={"message": "no synonyms resource"}))
+    missing = _client(lambda r: httpx2.Response(404, json={"message": "no synonyms resource"}))
     with pytest.raises(AdminNotFoundError):
         missing.admin.synonyms.clear()
 
@@ -319,18 +319,18 @@ def test_clear_is_not_resent_after_a_read_timeout(mode: str) -> None:
     """A resent DELETE starts a second ~48 s SAND rebuild for nothing."""
     seen: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         seen.append(request.method)
         if len(seen) == 1:
-            raise httpx.ReadTimeout("SAND still rebuilding", request=request)
-        return httpx.Response(204)
+            raise httpx2.ReadTimeout("SAND still rebuilding", request=request)
+        return httpx2.Response(204)
 
     client = SVIClient(
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         retry_backoff_seconds=0.0,
-        sync_httpx_args={"transport": httpx.MockTransport(handler)},
-        async_httpx_args={"transport": httpx.MockTransport(handler)},
+        sync_httpx_args={"transport": httpx2.MockTransport(handler)},
+        async_httpx_args={"transport": httpx2.MockTransport(handler)},
     )
     with pytest.raises(NetworkError) as caught:
         _run(client, mode, "clear")
@@ -344,18 +344,18 @@ def test_list_add_and_remove_run_on_both_sides(mode: str) -> None:
     stored: list[dict[str, Any]] = [{"version": 1, "terms": "a,b"}]
     writes: list[tuple[str, Any]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
             start = int(request.url.params.get("start", 0))
             items = stored if start == 0 else []
-            return httpx.Response(200, json={"items": items, "count": len(stored)})
+            return httpx2.Response(200, json={"items": items, "count": len(stored)})
         body = json.loads(request.content) if request.content else None
         writes.append((request.method, body))
         if request.method == "POST":
             stored[:] = body["items"]
-            return httpx.Response(201, json={"items": stored})
+            return httpx2.Response(201, json={"items": stored})
         stored.clear()
-        return httpx.Response(204)
+        return httpx2.Response(204)
 
     client = _client(handler)
     assert [s.terms for s in _run(client, mode, "list")] == ["a,b"]
@@ -387,11 +387,11 @@ def test_sync_posts_each_desired_entry_once(mode: str) -> None:
     """A duplicate in ``desired`` was planned once and posted twice."""
     posted: list[dict[str, Any]] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
-            return httpx.Response(200, json={"items": [], "count": 0})
+            return httpx2.Response(200, json={"items": [], "count": 0})
         posted.append(json.loads(request.content))
-        return httpx.Response(201, json=json.loads(request.content))
+        return httpx2.Response(201, json=json.loads(request.content))
 
     client = _client(handler)
     entry = Synonym.expansion(["a", "b"])
@@ -412,20 +412,20 @@ def test_emptying_the_list_sends_a_delete_not_an_empty_post(mode: str) -> None:
     stored: list[dict[str, Any]] = [{"version": 1, "terms": "a,b"}]
     writes: list[str] = []
 
-    def handler(request: httpx.Request) -> httpx.Response:
+    def handler(request: httpx2.Request) -> httpx2.Response:
         if request.method == "GET":
             start = int(request.url.params.get("start", 0))
             items = stored if start == 0 else []
-            return httpx.Response(200, json={"items": items, "count": len(stored)})
+            return httpx2.Response(200, json={"items": items, "count": len(stored)})
         writes.append(request.method)
         if request.method == "POST":
             body = json.loads(request.content)
             if not body["items"]:
-                return httpx.Response(400, json={"message": "The list of synonyms is empty."})
+                return httpx2.Response(400, json={"message": "The list of synonyms is empty."})
             stored[:] = body["items"]
-            return httpx.Response(201, json={"items": stored})
+            return httpx2.Response(201, json={"items": stored})
         stored.clear()
-        return httpx.Response(204)
+        return httpx2.Response(204)
 
     client = _client(handler)
     plan = _run(client, mode, "sync", [])
@@ -450,8 +450,8 @@ def test_a_rejected_synonym_write_raises_with_unexpected_statuses_off(mode: str)
         base_url="https://viya.example.test",
         auth=StaticTokenProvider("token"),
         raise_on_unexpected_status=False,
-        sync_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(500))},
-        async_httpx_args={"transport": httpx.MockTransport(lambda r: httpx.Response(500))},
+        sync_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(500))},
+        async_httpx_args={"transport": httpx2.MockTransport(lambda r: httpx2.Response(500))},
     )
     synonyms = client.admin.synonyms
     for write in ("replace", "clear"):

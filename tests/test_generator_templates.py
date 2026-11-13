@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import httpx2
 import openapi_python_client
 
 from tools.generate_sdk._generator import TEMPLATE_DIR
@@ -62,3 +63,34 @@ def test_stream_functions_exist_exactly_where_the_response_is_binary() -> None:
     for relative in _STREAMING_MODULES:
         source = (_GENERATED / relative).read_text(encoding="utf-8")
         assert "\nasync def stream_async(" in source, relative
+
+
+def test_no_generated_multipart_request_fixes_its_boundary() -> None:
+    """A fixed ``boundary=+++`` cut short any upload whose content held ``\\r\\n--+++``.
+
+    Generator 0.29 set it on every multipart/form-data body. The template now
+    leaves the header to httpx2, which picks a random boundary per request.
+    """
+    fixed = [
+        path.relative_to(_GENERATED).as_posix()
+        for path in _GENERATED.rglob("*.py")
+        if "boundary=+++" in path.read_text(encoding="utf-8")
+    ]
+    assert fixed == []
+
+
+def test_a_generated_multipart_body_gets_a_random_boundary() -> None:
+    from sasvi._generated.files.api.files import create_new_file_multi_part as op
+    from sasvi._generated.files.models.create_new_file_multi_part_body import (
+        CreateNewFileMultiPartBody,
+    )
+    from sasvi._generated.files.types import File
+
+    body = CreateNewFileMultiPartBody(file=File(payload=b"a\r\n--+++\r\nb", file_name="x.bin"))
+    kwargs = op._get_kwargs(body=body)
+    assert "Content-Type" not in kwargs.get("headers", {})
+    kwargs["url"] = "https://example.test" + kwargs["url"]
+    request = httpx2.Client().build_request(**kwargs)
+    boundary = request.headers["Content-Type"].split("boundary=", 1)[1]
+    assert boundary != "+++"
+    assert b"a\r\n--+++\r\nb" in request.read()

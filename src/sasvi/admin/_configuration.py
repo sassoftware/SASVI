@@ -11,7 +11,7 @@ import json
 import logging
 import zipfile
 import zlib
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from os import PathLike
@@ -331,7 +331,7 @@ _HOSTILE_ARCHIVE_ERRORS: tuple[type[BaseException], ...] = (
 
 
 @contextlib.contextmanager
-def _readable_archive(label: str) -> Iterator[None]:
+def _readable_archive(label: str) -> Generator[None, None, None]:
     """Report a stdlib failure while reading an archive as ``AdminOperationError``.
 
     Args:

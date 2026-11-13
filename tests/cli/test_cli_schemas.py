@@ -16,7 +16,6 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-import click
 import pytest
 import typer
 
@@ -39,9 +38,12 @@ def _leaf_commands() -> set[str]:
 
     found: set[str] = set()
 
-    def walk(command: click.Command, path: list[str]) -> None:
-        if isinstance(command, click.Group):
-            for name, child in command.commands.items():
+    # Typer 0.27 and later bundle their own click, whose Group is not
+    # click.Group, so a group is recognised by its subcommands instead.
+    def walk(command: Any, path: list[str]) -> None:
+        children = getattr(command, "commands", None)
+        if isinstance(children, dict):
+            for name, child in children.items():
                 walk(child, [*path, name])
         else:
             found.add(" ".join(path))

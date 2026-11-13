@@ -14,9 +14,9 @@ TLS settings, the retry policy, the request deadline, the response budget and
 header redaction all at once.
 
 The second guard used to look only inside files whose text contained
-``get_httpx_client()``, with a regex for ``httpx.Client(``. A new module that
-built a client, called ``httpx.get(...)`` or imported ``requests`` was never
-read, and ``from httpx import Client`` slipped past the regex. The scan now
+``get_httpx_client()``, with a regex for ``httpx2.Client(``. A new module that
+built a client, called ``httpx2.get(...)`` or imported ``requests`` was never
+read, and ``from httpx2 import Client`` slipped past the regex. The scan now
 parses every handwritten module with ``ast``.
 """
 
@@ -36,7 +36,7 @@ _INVENTORY = _ROOT / "internal" / "raw-http-escapes.md"
 _GENERATED = frozenset({"_generated", "api"})
 
 _HARDENED_ACCESSORS = frozenset({"get_httpx_client", "get_async_httpx_client"})
-_CLIENT_CLASSES = frozenset({"httpx.Client", "httpx.AsyncClient"})
+_CLIENT_CLASSES = frozenset({"httpx2.Client", "httpx2.AsyncClient"})
 _HTTPX_VERBS = frozenset({
     "get",
     "post",
@@ -55,7 +55,7 @@ _OTHER_HTTP_STACKS = ("requests", "urllib.request", "urllib3", "aiohttp", "http.
 _ALLOWED: dict[str, str] = {
     "_runtime.py": (
         "builds the hardened clients: RetryingClient and RetryingAsyncClient subclass "
-        "httpx.Client and httpx.AsyncClient here"
+        "httpx2.Client and httpx2.AsyncClient here"
     ),
 }
 
@@ -83,8 +83,8 @@ class _HttpScan(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
-            if alias.name == "httpx":
-                self._httpx_modules.add(alias.asname or "httpx")
+            if alias.name == "httpx2":
+                self._httpx_modules.add(alias.asname or "httpx2")
             elif _is_other_stack(alias.name):
                 self.findings.append((node.lineno, f"imports {alias.name}"))
 
@@ -94,7 +94,7 @@ class _HttpScan(ast.NodeVisitor):
             return
         for alias in node.names:
             qualified = f"{module}.{alias.name}"
-            if module == "httpx":
+            if module == "httpx2":
                 self._httpx_names[alias.asname or alias.name] = qualified
             elif _is_other_stack(module) or _is_other_stack(qualified):
                 self.findings.append((node.lineno, f"imports {qualified}"))
@@ -107,15 +107,15 @@ class _HttpScan(ast.NodeVisitor):
             and isinstance(node.value, ast.Name)
             and node.value.id in self._httpx_modules
         ):
-            return f"httpx.{node.attr}"
+            return f"httpx2.{node.attr}"
         return None
 
     def visit_Call(self, node: ast.Call) -> None:
         target = self._resolve(node.func)
         if target in _CLIENT_CLASSES:
             self.findings.append((node.lineno, f"builds its own {target}"))
-        elif target is not None and target.removeprefix("httpx.") in _HTTPX_VERBS:
-            self.findings.append((node.lineno, f"calls {target}() on the bare httpx module"))
+        elif target is not None and target.removeprefix("httpx2.") in _HTTPX_VERBS:
+            self.findings.append((node.lineno, f"calls {target}() on the bare httpx2 module"))
         if isinstance(node.func, ast.Attribute) and node.func.attr in _HARDENED_ACCESSORS:
             self.escape_lines.append(node.lineno)
         self.generic_visit(node)
@@ -268,7 +268,7 @@ def test_the_sand_index_and_synonym_writes_no_longer_escape(module: str) -> None
 def test_no_handwritten_module_talks_http_by_itself() -> None:
     """Reusing the hardened client is what keeps every guarantee attached.
 
-    A module that constructs ``httpx.Client()``, calls ``httpx.get()`` or brings
+    A module that constructs ``httpx2.Client()``, calls ``httpx2.get()`` or brings
     in another HTTP stack loses bearer auth, the configured TLS settings, the
     retry policy, the deadline, the response budget and
     ``sasvi._logging`` redaction in one step. This test reads only ``src/``, so it
@@ -292,12 +292,15 @@ def test_the_allowlist_has_no_stale_entries() -> None:
 @pytest.mark.parametrize(
     ("source", "finding"),
     [
-        ("import httpx\n\nhttpx.get('https://example.test')\n", "calls httpx.get()"),
-        ("import httpx as h\n\nh.stream('GET', 'https://example.test')\n", "calls httpx.stream()"),
-        ("from httpx import Client\n\nClient()\n", "builds its own httpx.Client"),
-        ("from httpx import AsyncClient as A\n\nA()\n", "builds its own httpx.AsyncClient"),
-        ("import httpx\n\nclient = httpx.Client(verify=False)\n", "builds its own httpx.Client"),
-        ("import httpx\n\nclass Mine(httpx.Client):\n    pass\n", "subclasses httpx.Client"),
+        ("import httpx2\n\nhttpx2.get('https://example.test')\n", "calls httpx2.get()"),
+        (
+            "import httpx2 as h\n\nh.stream('GET', 'https://example.test')\n",
+            "calls httpx2.stream()",
+        ),
+        ("from httpx2 import Client\n\nClient()\n", "builds its own httpx2.Client"),
+        ("from httpx2 import AsyncClient as A\n\nA()\n", "builds its own httpx2.AsyncClient"),
+        ("import httpx2\n\nclient = httpx2.Client(verify=False)\n", "builds its own httpx2.Client"),
+        ("import httpx2\n\nclass Mine(httpx2.Client):\n    pass\n", "subclasses httpx2.Client"),
         ("import requests\n", "imports requests"),
         ("from urllib.request import urlopen\n", "imports urllib.request.urlopen"),
         ("from urllib import request\n", "imports urllib.request"),
@@ -324,14 +327,14 @@ def test_the_scan_ignores_strings_borrowed_clients_and_generated_trees(
     tmp_path: pathlib.Path,
 ) -> None:
     (tmp_path / "template.py").write_text(
-        'import httpx\n\nCODE = "async with httpx.AsyncClient() as client:"\n'
-        "def send(generated: object) -> httpx.Response:\n"
+        'import httpx2\n\nCODE = "async with httpx2.AsyncClient() as client:"\n'
+        "def send(generated: object) -> httpx2.Response:\n"
         "    return generated.get_httpx_client().get('/x')\n",
         encoding="utf-8",
     )
     (tmp_path / "_generated").mkdir()
     (tmp_path / "_generated" / "client.py").write_text(
-        "import httpx\n\nhttpx.Client()\n", encoding="utf-8"
+        "import httpx2\n\nhttpx2.Client()\n", encoding="utf-8"
     )
 
     assert _own_http_findings(tmp_path, {}) == []

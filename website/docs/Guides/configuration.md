@@ -41,7 +41,7 @@ of the SAS [Transport API](https://developer.sas.com/rest-apis/svi-transport): `
 ```python
 archive = svi.admin.config.export_archive()
 print(archive.system_version, archive.entry_count)
-print(archive.services)   # {"svi-datahub": 1037, "svi-sand": 85, ...}
+print(archive.services)  # {"svi-datahub": 1037, "svi-sand": 85, ...}
 archive.save_zip("vi-full.zip")
 ```
 
@@ -107,12 +107,12 @@ Start an import, keep the job URL, and pick it up later, from another process if
 from sasvi.errors import ConfigurationImportError
 
 submitted = target.admin.config.import_archive("vi-full.zip", wait=False)
-print(submitted.job_url)          # save this
+print(submitted.job_url)  # save this
 
 try:
     result = target.admin.transport.wait_for_import(submitted.job_url, timeout=900)
 except ConfigurationImportError as error:
-    print(error, error.result.job_url)    # still running? wait again with the same URL
+    print(error, error.result.job_url)  # still running? wait again with the same URL
 else:
     print(result.job_status, result.success)
 ```
@@ -228,7 +228,7 @@ result = svi.admin.config.import_bundle(
     job_id="<your-job-id>",
     task_id="<your-task-id>",
 )
-print(result.success, result.pending)            # False True
+print(result.success, result.pending)  # False True
 print(result.alerts.job_id, result.alerts.task_id)
 ```
 
@@ -340,9 +340,7 @@ async def load_entity_type(svi):
     entity_type = await svi.admin.entity_types.get_async(name="<your-entity-type>")
     if entity_type is None:
         return None
-    return await svi.admin.entity_types.reconstruct_async(
-        entity_type_id=entity_type.id
-    )
+    return await svi.admin.entity_types.reconstruct_async(entity_type_id=entity_type.id)
 ```
 
 ## Relationship types and search types
@@ -538,7 +536,9 @@ size, which is 10 rows for these services. If the server reports more rows than 
 ```python
 every_queue = svi.admin.queues.list_all()
 first_fifty = svi.admin.domains.list_all(max_items=50)
-small_pages = svi.admin.routing_rules.list_all(batch_size=25, filter_="eq(domainId,'<your-domain-id>')")
+small_pages = svi.admin.routing_rules.list_all(
+    batch_size=25, filter_="eq(domainId,'<your-domain-id>')"
+)
 ```
 
 `list_all()` and `list_all_async()` exist on `queues`, `domains`, `alert_dispositions`,
@@ -805,11 +805,11 @@ per type, load it, then promote it.
 ```python
 indexing = svi.admin.indexing
 
-indexing.ensure_indices(searchable=False)       # 1. new generation per type
-job = indexing.start_full()                     # 2. load it (SEARCH_INDEX_LOADER job)
+indexing.ensure_indices(searchable=False)  # 1. new generation per type
+job = indexing.start_full()  # 2. load it (SEARCH_INDEX_LOADER job)
 print(job.id, job.status, [task.object_name for task in job.tasks])
 # ... wait for the job on the VI admin Jobs page ...
-indexing.make_searchable()                      # 3. switch searches over, drop old generations
+indexing.make_searchable()  # 3. switch searches over, drop old generations
 ```
 
 Scope a job when you know what changed:
@@ -828,8 +828,8 @@ indexing.start_for(entities=["<your-entity-type>"], index_associated_objects=Fal
 Read-only helpers:
 
 ```python
-print(indexing.index_name(type_name="<your-entity-type>"))   # SearchIndex or None
-print(indexing.format_version())                             # IndexFormatVersion
+print(indexing.index_name(type_name="<your-entity-type>"))  # SearchIndex or None
+print(indexing.format_version())  # IndexFormatVersion
 status = indexing.refresh_configuration(status_only=True)
 print(status.refresh_required, status.reindex_required)
 ```

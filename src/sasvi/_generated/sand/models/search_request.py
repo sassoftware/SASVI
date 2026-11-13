@@ -200,9 +200,7 @@ class SearchRequest:
         from ..models.query_type_object import QueryTypeObject  # noqa: PLC0415
         from ..models.query_type_or import QueryTypeOr  # noqa: PLC0415
         from ..models.query_type_text import QueryTypeText  # noqa: PLC0415
-        from ..models.search_request_visualizations import (
-            SearchRequestVisualizations,  # noqa: PLC0415
-        )
+        from ..models.search_request_visualizations import SearchRequestVisualizations  # noqa: PLC0415
         from ..models.selection import Selection  # noqa: PLC0415
 
         d = dict(src_dict)

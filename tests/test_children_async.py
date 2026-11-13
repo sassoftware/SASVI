@@ -9,7 +9,7 @@ must send exactly the requests its sync method sends: the same paging, the same
 lock window around the parent (lock, ETag read, locked read, write, unlock), the
 same If-Match, and the same cleanup and logging when something fails.
 
-Every test runs in both modes over one ``httpx.MockTransport``.
+Every test runs in both modes over one ``httpx2.MockTransport``.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import logging
 import threading
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from sasvi import SVIClient, SVIConfig
@@ -55,15 +55,15 @@ class _Hub(FakeDataHub):
         self.detached_deletes: list[str] = []
         self.threads: list[int] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         self.threads.append(threading.get_ident())
         path, method = request.url.path, request.method
         if method == "GET" and path == "/svi-datahub/admin/storedObjects":
             name = request.url.params.get("name")
             if name in self.source_types:
-                return httpx.Response(200, json={"name": name, "type": "SOURCE"})
+                return httpx2.Response(200, json={"name": name, "type": "SOURCE"})
         if path.startswith("/folders/"):
-            return httpx.Response(
+            return httpx2.Response(
                 200,
                 json={
                     "id": "f1",
@@ -74,22 +74,22 @@ class _Hub(FakeDataHub):
         if method == "POST" and path == "/files/files":
             self.wire.append("POST file")
             self.uploads.append(request.content)
-            return httpx.Response(
+            return httpx2.Response(
                 201,
                 json={"id": FILE_ID, "name": "a.png", "contentType": "image/png", "size": 5},
             )
         if method == "DELETE" and path == f"/svi-datahub/files/{FILE_ID}":
             self.wire.append("DELETE detached file")
             self.detached_deletes.append(FILE_ID)
-            return httpx.Response(self.detached_status, json={"message": "refused"})
+            return httpx2.Response(self.detached_status, json={"message": "refused"})
         if method == "PATCH" and path == PARENT_PATH:
             self.wire.append("PATCH parent")
             if self.patch_status is not None:
-                return httpx.Response(self.patch_status, json={"message": "patch refused"})
+                return httpx2.Response(self.patch_status, json={"message": "patch refused"})
             if_match = request.headers.get("If-Match")
             current = int(self.state["fieldValues"]["version"])
             if if_match is not None and if_match != str(current):
-                return httpx.Response(412, json={"message": "If-Match mismatch"})
+                return httpx2.Response(412, json={"message": "If-Match mismatch"})
             for operation in json.loads(request.content):
                 if operation["path"] == "/fieldValues/child/-":
                     child = copy.deepcopy(operation["value"])
@@ -97,12 +97,12 @@ class _Hub(FakeDataHub):
                     child["id"] = f"server-{self._next_child_id}"
                     self.state["fieldValues"]["child"].append(child)
             self.state["fieldValues"]["version"] = current + 1
-            return httpx.Response(200, json=copy.deepcopy(self.state))
+            return httpx2.Response(200, json=copy.deepcopy(self.state))
         return super().handler(request)
 
 
 def _client(hub: _Hub) -> SVIClient:
-    transport = httpx.MockTransport(hub.handler)
+    transport = httpx2.MockTransport(hub.handler)
     config = SVIConfig(
         base_url=BASE_URL,
         max_retries=0,
@@ -227,7 +227,7 @@ def test_fetch_entity_type_mode_reads_once_then_uses_the_cache(mode: str) -> Non
     reads: list[str] = []
     inner = hub.handler
 
-    def counting(request: httpx.Request) -> httpx.Response:
+    def counting(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/svi-datahub/admin/storedObjects":
             reads.append(str(request.url.params.get("name")))
         return inner(request)
@@ -278,7 +278,7 @@ def test_the_put_carries_the_etag_read_under_the_lock(mode: str) -> None:
     if_matches: list[str | None] = []
     inner = hub.handler
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
             if_matches.append(request.headers.get("If-Match"))
         return inner(request)
@@ -301,7 +301,7 @@ def test_without_an_etag_the_precondition_is_the_locked_body_version(mode: str) 
     if_matches: list[str | None] = []
     inner = hub.handler
 
-    def recording(request: httpx.Request) -> httpx.Response:
+    def recording(request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
             if_matches.append(request.headers.get("If-Match"))
         return inner(request)
