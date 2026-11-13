@@ -1,0 +1,4 @@
+{
+  "comment": "Advisories in the Python closures (uv.lock) that are accepted until review_by. tools/check_pip_audit.py turns them into pip-audit --ignore-vuln flags in the ci.yml verify job and fails once review_by has passed. Every entry names the closure it applies to and why the advisory does not reach users.",
+  "exceptions": []
+}

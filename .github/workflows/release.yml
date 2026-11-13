@@ -1,0 +1,289 @@
+name: release
+
+# A merge into main that carries a new version publishes it.
+#
+#   detect -> check -> build -> testpypi -> testpypi-install
+#          -> pypi (waits for a reviewer) -> tag-and-release, docs
+#
+# - The version is the one pyproject.toml declares. When the tag v<version>
+#   already exists, the merge was a plain promote and nothing else runs.
+# - Nothing is uploaded until tools.release_check and the full gate pass, and
+#   the bytes uploaded are the ones built and smoke-tested once in `build`.
+# - PyPI and TestPyPI use trusted publishing (OIDC): no token is stored
+#   anywhere. `id-token: write` exists only on the jobs that need it.
+# - The tag and the GitHub release are created after the PyPI upload, so every
+#   v* tag is a version anyone can install. The docs deploy at the same point.
+#
+# Actions are patch-pinned; third-party ones are pinned to a commit SHA
+# with the version in a trailing comment.
+#
+# Releasing is off until the repository variable SASVI_RELEASE_ENABLED is set
+# to `true` (Settings > Secrets and variables > Actions > Variables). Until
+# then a merge into main runs `detect` and stops: nothing is built, uploaded,
+# tagged or deployed. Publishing to PyPI needs its own approval, so the switch
+# stays off until that approval exists.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    if: ${{ github.ref == 'refs/heads/main' && vars.SASVI_RELEASE_ENABLED == 'true' }}
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+          # Full history brings the tags with it.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Is this version new?
+        id: version
+        run: |
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "v$version is already released: nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing sasvi $version." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  check:
+    needs: [detect]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Release checks (version, CHANGELOG, API baseline, live evidence)
+        run: .venv/bin/python -m tools.release_check --notes release_notes.md
+      - name: Full gate
+        run: .venv/bin/python -m tools.verify
+      - uses: actions/upload-artifact@v4.6.0
+        with:
+          name: release-notes
+          path: release_notes.md
+          if-no-files-found: error
+
+  build:
+    needs: [detect, check]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Build the wheel and sdist once
+        # The commit time as the archive timestamp makes a rebuild of the same
+        # commit produce the same wheel.
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          .venv/bin/python -m build --no-isolation --outdir dist
+      - name: Smoke-test the files that will be uploaded
+        run: .venv/bin/python -m tools.wheel_smoke --dist dist
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+      - uses: actions/upload-artifact@v4.6.0
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  testpypi:
+    needs: [detect, build]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/sasvi/${{ needs.detect.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4.1.8
+        with:
+          name: dist
+          path: dist
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # A rerun after a later job failed finds the files already there;
+          # testpypi-install then proves they are the bytes this run built.
+          skip-existing: true
+
+  testpypi-install:
+    needs: [detect, testpypi]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v4.1.8
+        with:
+          name: dist
+          path: dist
+      - name: TestPyPI serves the bytes this run built
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, time, urllib.request
+
+          version = os.environ["VERSION"]
+          url = f"https://test.pypi.org/pypi/sasvi/{version}/json"
+          error = None
+          for _ in range(12):
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      served = {f["filename"]: f["digests"]["sha256"] for f in json.load(response)["urls"]}
+                  break
+              except Exception as exc:  # the index can lag the upload
+                  error = exc
+                  time.sleep(15)
+          else:
+              raise SystemExit(f"TestPyPI never listed sasvi {version}: {error}")
+          built = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path("dist").iterdir()}
+          if served != built:
+              raise SystemExit(f"TestPyPI holds other files for {version}:\n{served}\nthis run built:\n{built}")
+          print(f"TestPyPI serves exactly the {len(built)} files this run built")
+      - name: Install the dependencies from PyPI, pinned by hash
+        # TestPyPI accepts uploads from anyone, so it never supplies a
+        # dependency: those come from PyPI, at the locked versions and hashes.
+        run: |
+          python -m pip install --upgrade pip "uv==0.9.22"
+          uv lock --check
+          uv export --frozen --extra cli --no-emit-project --format requirements-txt > requirements.txt
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --require-hashes -r requirements.txt
+      - name: Install sasvi from TestPyPI, and nothing else from there
+        run: |
+          installed=0
+          for attempt in 1 2 3 4 5 6; do
+            if "$RUNNER_TEMP/venv/bin/python" -m pip install --no-deps \
+                --index-url https://test.pypi.org/simple/ "sasvi==$VERSION"; then
+              installed=1
+              break
+            fi
+            sleep 20
+          done
+          [ "$installed" = 1 ]
+      - name: The installed package runs
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -I -c 'import sys, sasvi; assert sasvi.__version__ == sys.argv[1], sasvi.__version__' "$VERSION"
+          "$RUNNER_TEMP/venv/bin/sasvi" --json version
+
+  pypi:
+    needs: [detect, testpypi-install]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment hold the upload until approved.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/sasvi/${{ needs.detect.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4.1.8
+        with:
+          name: dist
+          path: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+
+  tag-and-release:
+    needs: [detect, check, pypi]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4.1.8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v4.1.8
+        with:
+          name: release-notes
+      - name: Tag the merged commit and publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          prerelease=()
+          case "$VERSION" in *a*|*b*|*rc*|*dev*) prerelease=(--prerelease) ;; esac
+          gh release create "v$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "sasvi $VERSION" \
+            --notes-file release_notes.md \
+            "${prerelease[@]}"
+
+  docs:
+    needs: [detect, pypi]
+    if: ${{ needs.detect.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: docs-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-docs
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e # v4.0.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./website/build

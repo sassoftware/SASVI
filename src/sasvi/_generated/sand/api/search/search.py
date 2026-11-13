@@ -1,0 +1,192 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Any
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error_2 import Error2
+from ...models.search_request import SearchRequest
+from ...models.search_response import SearchResponse
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    body: SearchRequest | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    headers["Accept"] = "application/vnd.sas.sand.search.response+json"
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/searches",
+    }
+
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/vnd.sas.sand.search.request+json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Error2 | SearchResponse | None:
+    if response.status_code == 200:
+        response_200 = SearchResponse.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = errors.parse_error_model(Error2, response)
+
+        return response_400
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[Error2 | SearchResponse]:
+    return Response(
+        status_code=errors.response_status(response),
+        content=response.content,
+        headers=response.headers,
+        parsed=errors.checked_parse(_parse_response, client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SearchRequest | Unset = UNSET,
+) -> Response[Error2 | SearchResponse]:
+    """Perform a search
+
+     Performs a new search, refines a previous search, or requests different visualizations of the
+    results of a previous search.
+
+    Args:
+        body (SearchRequest | Unset): The request to /searches when performing a search including
+            the object types to search, the query, filter, and selection criteria, as well as which
+            visualizations to return
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error2 | SearchResponse]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SearchRequest | Unset = UNSET,
+) -> Error2 | SearchResponse | None:
+    """Perform a search
+
+     Performs a new search, refines a previous search, or requests different visualizations of the
+    results of a previous search.
+
+    Args:
+        body (SearchRequest | Unset): The request to /searches when performing a search including
+            the object types to search, the query, filter, and selection criteria, as well as which
+            visualizations to return
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error2 | SearchResponse
+    """
+
+    return sync_detailed(
+        client=client,
+        body=body,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SearchRequest | Unset = UNSET,
+) -> Response[Error2 | SearchResponse]:
+    """Perform a search
+
+     Performs a new search, refines a previous search, or requests different visualizations of the
+    results of a previous search.
+
+    Args:
+        body (SearchRequest | Unset): The request to /searches when performing a search including
+            the object types to search, the query, filter, and selection criteria, as well as which
+            visualizations to return
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error2 | SearchResponse]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SearchRequest | Unset = UNSET,
+) -> Error2 | SearchResponse | None:
+    """Perform a search
+
+     Performs a new search, refines a previous search, or requests different visualizations of the
+    results of a previous search.
+
+    Args:
+        body (SearchRequest | Unset): The request to /searches when performing a search including
+            the object types to search, the query, filter, and selection criteria, as well as which
+            visualizations to return
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error2 | SearchResponse
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            body=body,
+        )
+    ).parsed

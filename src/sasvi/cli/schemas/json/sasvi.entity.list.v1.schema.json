@@ -1,0 +1,26 @@
+{
+  "$id": "sasvi.entity.list/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Data",
+      "type": "array"
+    },
+    "schema": {
+      "const": "sasvi.entity.list/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.entity.list/1",
+  "type": "object"
+}

@@ -1,3 +1,30 @@
+/* Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved. */
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The site used to set no primary color, so every link used Infima's #3578e5:
+   4.23:1 on white and 3.63:1 on the dark card surface, under the 4.5:1 WCAG
+   1.4.3 asks of body-size text. Each primary below clears 4.5:1 on every
+   surface it is drawn on as text (page, card, navbar, active-menu overlay);
+   tests/test_site_contrast.py recomputes the ratios. */
+:root {
+  --ifm-color-primary: #1c63d8;
+  --ifm-color-primary-dark: #1959c2;
+  --ifm-color-primary-darker: #1855b8;
+  --ifm-color-primary-darkest: #134697;
+  --ifm-color-primary-light: #2b71e4;
+  --ifm-color-primary-lighter: #3679e5;
+  --ifm-color-primary-lightest: #5a91ea;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #578fe9;
+  --ifm-color-primary-dark: #3b7ce6;
+  --ifm-color-primary-darker: #2c72e4;
+  --ifm-color-primary-darkest: #1a5bc7;
+  --ifm-color-primary-light: #689aec;
+  --ifm-color-primary-lighter: #70a0ed;
+  --ifm-color-primary-lightest: #89b0f0;
+}
+
 .footer--dark {
   --ifm-footer-background-color: #0664d0;
   --ifm-footer-link-hover-color: var(--ifm-color-white);
@@ -28,4 +55,58 @@
 [data-theme="light"] img[src$="#gh-dark-mode-only"],
 [data-theme="dark"] img[src$="#gh-light-mode-only"] {
   display: none;
+}
+
+/* Task cards on the landing page: a plain Markdown list laid out as a grid. */
+.task-grid ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 1rem 0 2rem;
+  padding: 0;
+}
+
+/* `.markdown li + li` adds a top margin that would push every card but the first down. */
+.markdown .task-grid li {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-card-background-color);
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+/* Stretch the title link over the whole card so the card is the click target. */
+.task-grid li a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.task-grid li:hover,
+.task-grid li:focus-within {
+  border-color: var(--ifm-color-primary);
+  box-shadow: var(--ifm-global-shadow-lw);
+}
+
+.task-grid li strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 1rem;
+}
+
+.task-grid li br {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-grid li {
+    transition: none;
+  }
 }

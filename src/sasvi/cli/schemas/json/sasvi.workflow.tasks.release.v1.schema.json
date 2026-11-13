@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "TaskReleaseData": {
+      "additionalProperties": false,
+      "description": "``sasvi workflow tasks release``.",
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "administrator": {
+          "title": "Administrator",
+          "type": "boolean"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ids",
+          "type": "array"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "action",
+        "ids",
+        "administrator"
+      ],
+      "title": "TaskReleaseData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.workflow.tasks.release/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/TaskReleaseData"
+    },
+    "schema": {
+      "const": "sasvi.workflow.tasks.release/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.workflow.tasks.release/1",
+  "type": "object"
+}

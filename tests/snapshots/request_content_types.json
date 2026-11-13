@@ -1,0 +1,59 @@
+{
+  "alerts": {
+    "api/alert_actions/create_perform_actions.py": "application/json",
+    "api/alert_dispositions/create_disposition.py": "application/json",
+    "api/alert_dispositions/update_alert_dispositions.py": "application/json",
+    "api/alerts/create_rescore_alerts.py": "application/vnd.sas.investigation.triage.historical.rescore.request+json",
+    "api/domains/create_domains.py": "application/json",
+    "api/domains/update_domain.py": "application/json",
+    "api/enrichment_fields/create_enrichment_field.py": "application/json",
+    "api/enrichment_fields/update_enrichment_fields.py": "application/json",
+    "api/logic_expressions/create_logic_expression.py": "application/json",
+    "api/logic_expressions/update.py": "application/json",
+    "api/queues/update_queue.py": "application/json",
+    "api/routing_rules/create_routing_rules.py": "application/json",
+    "api/routing_rules/update_routing_rules.py": "application/json",
+    "api/scenario_fired_event_dispositions/create_scenario_fired_event_bulk_dispositions.py": "application/vnd.sas.collection+json",
+    "api/scenario_tags/create_scenario_tags.py": "application/json",
+    "api/scenario_tags/update_scenario_tags.py": "application/json",
+    "api/scenarios/create_summaries.py": "application/json",
+    "api/strategies/update_strategy.py": "application/json",
+    "api/triage_definitions/create_triage_definitions.py": "application/json",
+    "api/triage_definitions/update_triage_definitions.py": "application/json"
+  },
+  "datahub": {
+    "api/documents/patch_bulk_documents.py": "application/vnd.sas.collection+json",
+    "api/documents/patch_document.py": "application/json-patch+json",
+    "api/relationship_links/patch_relationship_link.py": "application/json-patch+json"
+  },
+  "files": {
+    "api/files/fetch_files_for_parent_uris.py": "application/json",
+    "api/files/patch_file_resource_info.py": "application/vnd.sas.file+json;version=4",
+    "api/files/update_file_resource.py": "application/vnd.sas.file+json;version=4",
+    "api/index/fetch_files_indexable_rep_for_parent_uris.py": "application/json",
+    "api/security/patch_file_resource_quarantine.py": "application/vnd.sas.file+json;version=4"
+  },
+  "folders": {
+    "api/folder/create_folder.py": "application/json",
+    "api/folder/find_by_path.py": "application/json",
+    "api/folder/patch_folder.py": "application/json",
+    "api/folder/update_folder.py": "application/json",
+    "api/member/create_folder_member.py": "application/json",
+    "api/member/create_history.py": "application/json",
+    "api/member/patch_folder_member.py": "application/json",
+    "api/member/update_folder_member.py": "application/json"
+  },
+  "workflows": {
+    "api/processes/delete_workflow_processes_selected.py": "application/json",
+    "api/processes/resume_workflow_processes_selected.py": "application/json",
+    "api/processes/suspend_workflow_processes_selected.py": "application/json",
+    "api/tasks/claim_released_workflow_tasks_by_administrator_selected.py": "application/json",
+    "api/tasks/claim_released_workflow_tasks_selected.py": "application/json",
+    "api/tasks/claim_workflow_tasks_selected.py": "application/json",
+    "api/tasks/update_claim_workflow_task.py": "application/json",
+    "api/tasks/update_complete_workflow_task.py": "application/json",
+    "api/workflows/start_workflow_process.py": "application/json",
+    "api/workflows/start_workflow_process_by_name.py": "application/json",
+    "api/workflows/update_workflow.py": "application/json"
+  }
+}

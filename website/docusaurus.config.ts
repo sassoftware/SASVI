@@ -3,23 +3,29 @@ import type { Config } from "@docusaurus/types";
 
 import { themes as prismThemes } from "prism-react-renderer";
 
+// The public repository name under github.com/sassoftware. Every URL below is
+// derived from it, so a rename is a one-line change.
+const projectName = "SASVI";
+const repoUrl = `https://github.com/sassoftware/${projectName}`;
+
 const config: Config = {
-  title: "<projectName> Documentation",
+  title: `${projectName} Documentation`,
   favicon: "https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png",
 
   // Set the production url of your site here
   url: "https://sassoftware.github.io",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: "/<projectName>/",
+  baseUrl: `/${projectName}/`,
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
   organizationName: "sassoftware", // Usually your GitHub org/user name.
-  projectName: "<projectName>", // Usually your repo name.
+  projectName, // Usually your repo name.
 
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "throw",
+  onBrokenAnchors: "throw",
+  trailingSlash: true,
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
@@ -29,15 +35,29 @@ const config: Config = {
     locales: ["en"],
   },
 
+  // Read by src/components/RepoLink to link from a page to a file in the repo.
+  customFields: {
+    repoUrl,
+  },
+
   presets: [
     [
       "classic",
       {
         docs: {
           routeBasePath: "/",
+          sidebarPath: "./sidebars.ts",
           // Remove this to remove the "edit this page" links.
-          editUrl:
-            "https://github.com/sassoftware/<projectName>/tree/main/website/",
+          editUrl: `${repoUrl}/tree/main/website/`,
+          // Keep internal maintainer/dev-mechanics pages
+          // out of the public site. They live in the repo for contributors but
+          // reveal the dev->main promote internals and the internal-path list,
+          // so they must not be published.
+          exclude: [
+            "Contributing/Branching-Workflow.md",
+            "Contributing/CLI-Planning.md",
+            "Contributing/Upstream-Spec-Issues.md",
+          ],
         },
         blog: false,
         theme: {
@@ -48,20 +68,25 @@ const config: Config = {
   ],
 
   themeConfig: {
+    announcementBar: {
+      id: "beta",
+      content: `sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.1.0</code> and <a href="${repoUrl}/issues">report issues on GitHub</a>.`,
+      isCloseable: true,
+    },
     docs: {
       sidebar: {
         hideable: true,
       },
     },
     navbar: {
-      title: "<projectName> Documentation",
+      title: `${projectName} Documentation`,
       logo: {
         alt: "SAS",
         src: "https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png",
       },
       items: [
         {
-          href: "https://github.com/sassoftware/<projectName>",
+          href: repoUrl,
           className: "header-github-link",
           title: "GitHub repository",
           position: "right",
@@ -76,7 +101,7 @@ const config: Config = {
           items: [
             {
               label: "GitHub Repository",
-              href: "https://github.com/sassoftware/<projectName>",
+              href: repoUrl,
             },
           ],
         },
@@ -86,28 +111,29 @@ const config: Config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
-      // uncomment below to add language support
-      // additionalLanguages: ["bash", "json"],
+      additionalLanguages: ["bash", "json"],
     },
   } satisfies Preset.ThemeConfig,
 
-  // uncomment below for mermaid support
-  // markdown: {
-  //   mermaid: true,
-  // },
+  markdown: {
+    mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: "throw",
+    },
+  },
 
   themes: [
     [
       "@easyops-cn/docusaurus-search-local",
       {
         docsRouteBasePath: "/",
+        indexBlog: false,
         explicitSearchResultPath: true,
         hashed: true,
         highlightSearchTermsOnTargetPage: true,
       },
     ],
-    // uncomment below for mermaid support
-    // "@docusaurus/theme-mermaid",
+    "@docusaurus/theme-mermaid",
   ],
 };
 

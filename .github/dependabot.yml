@@ -16,6 +16,12 @@ updates:
       react:
         patterns:
           - "react*"
+  - package-ecosystem: "uv"
+    # The Python runtime and dev closures are pinned in uv.lock; without this
+    # entry an advisory there surfaced only as the CI audit job going red.
+    directory: "/"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "github-actions"
     # Don't need to specify `/.github/workflows` for `directory`. Github knows it.
     directory: "/"

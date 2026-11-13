@@ -1,0 +1,232 @@
+{
+  "_comment": "Sync/async twin pairs whose normalized bodies differ for a reason that does not change behaviour. Checked by tools/check_twins.py. The sha pins the diff: when it changes, read the new diff (python -m tools.check_twins --show KEY) before updating it.",
+  "sasvi._client:SVIClient.close": {
+    "sha": "9fe0fb7bc5cfcb2bc3f1154d3480f8d4e241af64f953a42a6d1077590630e15c",
+    "reason": "close_async() closes the sync transports first by calling close(), then the async ones, and keeps its own _async_closed flag. It keeps going when close() raises and re-raises that failure after the async closes. The sync twin has no second set of clients to close."
+  },
+  "sasvi._client:SVIClient.verify_connection": {
+    "sha": "4c79cbbe905737337ef24f47832a4bec5937252f4ed0bc18c3fa020a7404e7c6",
+    "reason": "Log text only: the async twin logs 'async connection verified'."
+  },
+  "sasvi._document_runtime_children:ChildDocumentRuntime._collect_child_versions": {
+    "sha": "7fa32b906d1e6bd006f9b099df10c6e10356b2f09fba8c900afff65297c52622",
+    "reason": "The async twin collects the parent versions into a list before the loop, because the loop body awaits and the paginator is an async generator. Same pages, same order."
+  },
+  "sasvi._document_runtime_core:DocumentRuntime._apply_patch_operations": {
+    "sha": "274371d5243ea72416b282a272bbde6c87fd229332ba1adf7102f3bec67e6187",
+    "reason": "locked_write_async needs an awaitable read callback, so the async twin passes an async def where the sync twin passes a lambda. Both return self.snapshot."
+  },
+  "sasvi._document_runtime_comments:DocumentCommentOperations._find_comment": {
+    "sha": "bdb7d96f6fa7aef71012c09e5a26ab16df064649291e8dca5ac9af62318b0e0f",
+    "reason": "The sync twin passes the comments page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. Same arguments."
+  },
+  "sasvi._document_runtime_attachments:DocumentAttachmentOperations.iter_attachment_bytes": {
+    "sha": "bfc45805a977497f7b8ba61a47af7a5bd767961834d64a570559710f90311d7e",
+    "reason": "An async generator cannot use `yield from`, so the async twin loops and yields each chunk. Same iterator, same arguments."
+  },
+  "sasvi._document_write:release_document_lock": {
+    "sha": "723b3344b51051d7835e09e694d59dfd53cf92e64bce49ab0f5bfd67157a6941",
+    "reason": "Native-async-only construct: the async twin runs the unlock in a shielded task held in _PENDING_RELEASES, so a cancelled caller cannot abandon the DELETE and leave the lock behind. The unlock body itself matches the sync twin."
+  },
+  "sasvi._runtime:RetryingClient._request_within_deadline": {
+    "sha": "229b68061676488af3ff1737fe1631ef3e2a22e61c3b8be28fcfc696720f0266",
+    "reason": "The async twin wraps the attempt in asyncio.timeout(remaining), which cancels it at the deadline in any phase. Sync has no equivalent and bounds the read between chunks instead. Every decision after the attempt is the shared _decide()."
+  },
+  "sasvi.admin._alert_metadata:ScenarioTagsService.list_all": {
+    "sha": "7cad4d8e98e3ccffb235ccdd046ba9eae15a2dd8695942baa7e3680dd57fa379",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._config:ConfigService._import_alerts": {
+    "sha": "fea38aabd8297973fb6f48f4c42611013367760be9a9219b02821fadb9de9a67",
+    "reason": "The async twin passes the package File through _async_file_body, which reads its BytesIO payload into bytes: httpx's AsyncClient refuses a synchronous stream as request content. Same ZIP bytes, same request."
+  },
+  "sasvi.admin._configuration:AlertsPackageService.import_package": {
+    "sha": "f3bf887fd80e1cf7714c8b7ede906d8b5cb92e1639be32d88b07b14c25468ccb",
+    "reason": "The facade has no plain coroutine for the alerts HandleImport operation: the name create_handle_import_async belongs to the server's own async-import operation (an allowed generator collision). The async twin awaits create_handle_import_detailed_async and reads .parsed, which is what the plain create_handle_import returns. Same request, same error check."
+  },
+  "sasvi.admin._configuration:AlertsPackageService.import_package_job": {
+    "sha": "cbf25bc694d9fd90adae6b6351ebee215691b2391f65bfc6528ad6c9c0838f78",
+    "reason": "Naming only: the server operation is called create_handle_import_async, so its sync facade method normalizes to create_handle_import and its coroutine create_handle_import_async_async to create_handle_import_async. Same operation, same arguments."
+  },
+  "sasvi.admin._catalog:SearchTypesService.list_all": {
+    "sha": "0f863b45997697151f39a85cf6aa608c1a1b887920d669bbca20377e1fa5dfba",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._data_stores:EnrichmentFieldsService.list_all": {
+    "sha": "e35594120db7021a9b5d184b39b2634718a04079f71935bec56a51558f7baec9",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._data_stores:RoutingRulesService.list_all": {
+    "sha": "349ae6f1d3305af77fee0bc27426b664ddeb2741b9a010f083fb49454fcdbabf",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._data_stores:TriageDefinitionsService.list_all": {
+    "sha": "0c712516981e60c64506ac0cb2efbeaad12f3ed207fc31c92c649415ebe25c23",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._dispositions:AlertDispositionsService.list_all": {
+    "sha": "182efb4dee44c4c7debb0ea00a15a5967e819f5dd6fe7b1f3ea5bcec20ae5168",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._domains:DomainsService.list_all": {
+    "sha": "dce0864069d6e17f3f2bc6c9394d4d69350d11a2bc52ee18b7c6b3ddc778383a",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._logic_expressions:LogicExpressionsService.list_all": {
+    "sha": "e89b4d80e5c4a145c2c888c639a4fb8b530b65e89813b77f22b57e3a750e0bee",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.admin._queues:QueuesService.list_all": {
+    "sha": "2e51d08c88d3f8bde409eb4c20b903264388e97b9ed6269dc4e2c9008e2e8472",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._logic_expressions:LogicExpressionsService.list": {
+    "sha": "6c952841a104b08b7dc2ab2795044b3f85ec853e22a1ef57685a58a54f08daaa",
+    "reason": "Only the truncation hint differs: the sync WARNING names list_all() and the async one names list_all_async(). Same page read, same condition."
+  },
+  "sasvi.admin._strategies:StrategiesService.list": {
+    "sha": "0f41768cbb1f6e9e905de627b9ae9d3c147649214ec162a968434eb31685ed21",
+    "reason": "Only the truncation hint differs: the sync WARNING names list_all() and the async one names list_all_async(). Same page read, same condition."
+  },
+  "sasvi.admin._suppressed_scenarios:SuppressedScenariosService.list": {
+    "sha": "5f737851bca60ba1169a1806fdc83b06a3992368588c0e6738f160b69ab4c1df",
+    "reason": "Only the truncation hint differs: the sync WARNING names list_all() and the async one names list_all_async(). Same page read, same condition."
+  },
+  "sasvi.admin._strategies:StrategiesService.list_all": {
+    "sha": "207dc6f6339d3d0f325670fee3ea12254a801ca2d4b194729f946711b649cbd8",
+    "reason": "The sync twin hands paginate() a lambda and wraps it in list(); the async twin needs a named coroutine for paginate_async() and collects with an async comprehension. Same page fetch, same arguments."
+  },
+  "sasvi.admin._suppressed_scenarios:SuppressedScenariosService.list_all": {
+    "sha": "ca629b6cce21fd6975f0b8a9115f869e43e47575b8e8eabb58ca8a4ea8da1a2d",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.alerts._audit:AlertAuditManager.actions_all": {
+    "sha": "6e29465b4e79528ecce75103a922aa10b5eb21adbd936c72c07bb5c92562e95c",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.alerts._alert:AlertingEvent.alert": {
+    "sha": "adc3e4a64fbfc2edf819a3e1fd1ce5f058527db447ae3abb896e349d96de8502",
+    "reason": "The async twin imports asyncio inside the function. The polling loop is otherwise identical."
+  },
+  "sasvi.alerts._services:AlertingEventsService.list_all": {
+    "sha": "606cb2f64a80433a1799776b7de1ccb57f82603d6f3d72e321157db962b04786",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.alerts._services:AlertsService.list_all": {
+    "sha": "e1ad6c725d6913f95623d6d0d763775777f0f15db8b0879b697913bbad877559",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.auth:AuthorizationCodeTokenProvider.get_token": {
+    "reason": "Kept as a thread bridge on purpose. get_token_async takes the provider's per-loop asyncio.Lock and runs get_token() in a worker thread inside it, so concurrent coroutines share one token request (single flight) and the request runs under the provider's threading lock with the sync path's retry rules: the code exchange and the refresh-token grant are single-use and are sent once under no_retry(). A native twin would duplicate that locking and retry policy for a call made once per token lifetime."
+  },
+  "sasvi.auth:UsernamePasswordTokenProvider.get_token": {
+    "reason": "Kept as a thread bridge on purpose. get_token_async takes the provider's per-loop asyncio.Lock and runs get_token() in a worker thread inside it, so concurrent coroutines share one token POST (single flight) and the POST runs under the provider's threading lock with the sync path's retry rules: the password grant is retried at most twice and the refresh-token grant is sent once under no_retry(). A native twin would duplicate that locking and retry policy for a call made once per token lifetime."
+  },
+  "sasvi.auth:ClientCredentialsTokenProvider.get_token": {
+    "sha": "4904aad18b9d5daec0ec301233e122c8ab742aaedbd6171b4ef6c5845849ea9d",
+    "reason": "The sync twin takes a threading lock; the async twin takes an asyncio.Lock kept per running event loop, because an asyncio.Lock belongs to one loop. The debug log text differs by the word 'Async'."
+  },
+  "sasvi.auth:_close_saslogon_client": {
+    "sha": "df5490e85c377fc830197acea756d7153241298e487922b160fce1d2245fc0ef",
+    "reason": "The async twin closes the provider's sync SAS Logon client as well as the async one, so close_async() alone releases the pair. The sync twin cannot await the async client."
+  },
+  "sasvi.custom:CustomEndpointClient.request": {
+    "sha": "bf9f42392211c1a33a844e3fee5fe4b3a929bf76eaae33b10f3f0c73fcda493c",
+    "reason": "Log text only: the async twin logs 'Sending async custom endpoint request'."
+  },
+  "sasvi.documents._document:DocumentCollection.list_all": {
+    "sha": "eb9aa70e5e0d5c309345c5f846f666bfe6af615a1c4ffcc3d546f8448a0a7f18",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.documents._managers:HistoryManager._actions_page": {
+    "sha": "de595706670c3d79cc07d0a4d921258568e17d0cfe3930a27fb6e88b717ba16e",
+    "reason": "The async twin binds the awaited page to a local before calling .map(); the sync twin chains the call. Same arguments."
+  },
+  "sasvi.documents._managers:HistoryManager._versions_page": {
+    "sha": "fd2fe6242365618b6866b181c0509f3fc962204a5807ce0c5c397aaa62f3ff92",
+    "reason": "The async twin binds the awaited page to a local before calling .map(); the sync twin chains the call. Same arguments."
+  },
+  "sasvi.documents._managers:HistoryManager.actions_all": {
+    "sha": "ae55a651255217f4bf53029d5dbe74fc45adef6806a3671f5db2d38aab954652",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.documents._managers:HistoryManager.versions_all": {
+    "sha": "cc14e82168df084351a638841924a12af06372d071c777b32261ec33beb69255",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.documents._managers:_settle": {
+    "reason": "Native-async-only helper: it waits for a worker-thread disk step to finish while the caller is being cancelled, so an aborted upload cannot leave a half-written private file. The sync writer runs the step inline and has nothing to wait for."
+  },
+  "sasvi.documents._relationships:DocumentRelationshipsService.actions_all": {
+    "sha": "ebff18e45c0022ad4ec26645b29368f0af0d4b2876da8201ac6e174c211196af",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.documents._relationships:DocumentRelationshipsService.versions_all": {
+    "sha": "001bf7328b75a75ebde5c02c0a15e8489f267c7d1e6875d94037b2b4e1647caf",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi.reference_lists.service:ReferenceListsService.list": {
+    "sha": "d4e3ccf0a206b6d9d96267aee0c9dab454c1bce822aed97c2fa15e4d9b4b028c",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.search._search:Search.edges_all": {
+    "sha": "7851f4ff9397c820927df38074e16bed516a925487b0268f542a355a56d72abb",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.search._search:Search.iter": {
+    "sha": "b025f2856fcc2c86947c745c2048364640f58f54665533aed13ce6250d60144d",
+    "reason": "The async twin names its local 'amethod' and re-yields with a for loop, because 'yield from' is not allowed in an async generator."
+  },
+  "sasvi.search.results:PathResults.iter_all": {
+    "sha": "62d440c8abba49182c56eb4e7edf399604360e37ceb0ca42e015bd7d189a8d56",
+    "reason": "The async twin re-yields with a for loop, because 'yield from' is not allowed in an async generator."
+  },
+  "sasvi.search.results:PathResults.next_page": {
+    "sha": "4c9dbbc8c7dbd83adbb22b6cd8d18f3ff277d925c389581f67ea9e20bded30a8",
+    "reason": "Each twin uses its own fetcher slot (_next_fetcher, _anext_fetcher) and names the other mode in its error text. The async twin binds the coroutine to a local to cast it before awaiting."
+  },
+  "sasvi.search.results:SearchResults.hydrate_all": {
+    "sha": "5c296791139eb19a9db334dadbd5690fb33934d8139e3b194940f6fd9bcc30e5",
+    "reason": "The sync method hydrates the hits one after another. The async twin fans out under asyncio.Semaphore(8) with gather(return_exceptions=True), then raises the first failure in hit order once every read has settled. Same GET per hit, same result order, None kept for a deleted hit."
+  },
+  "sasvi.search.results:SearchResults.iter_all": {
+    "sha": "7dc77aa5d7d6234577dcd4f686d766794083a0ca32b1779a95995d7018824173",
+    "reason": "The async twin re-yields with a for loop, because 'yield from' is not allowed in an async generator."
+  },
+  "sasvi.search.results:SearchResults.next_page": {
+    "sha": "2c53d9cef1a114f9d659648e20bd59189c21d6a6da62ff9726355a3f90221b0f",
+    "reason": "Local variable name only: 'method' against 'amethod'."
+  },
+  "sasvi.search.results:_walk_pages": {
+    "sha": "1cc7f98e8863fd0a0a1c5f96542d823f9f0d94ae70d30bc1601b11ddd587f3c8",
+    "reason": "The async twin re-yields with a for loop, because 'yield from' is not allowed in an async generator."
+  },
+  "sasvi.workflows.service:WorkflowDefinitionsService.list_all": {
+    "sha": "5c06eb25ee7fcbb157012084663d379f5e0325c44ad37e95b054b0fbee1982ac",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.workflows.service:WorkflowDefinitionsService.revisions_all": {
+    "sha": "a0342db737f4ec2203049218907336e777ec11d34147df2c5717ee09705c0ee6",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.workflows.service:WorkflowTask.release": {
+    "sha": "48c320f49cfb259feecd2d55df205ebc7c11782b857fc43ddc2003ce1103beee",
+    "reason": "The async twin binds self._workflows_api to a local before the awaited call; the sync twin uses the attribute directly. Same call, same arguments."
+  },
+  "sasvi.workflows.service:WorkflowTasksService.list_all": {
+    "sha": "0a606f77049d1935ba9c6b3d4d405d5f27795fa2c5fa3e667cfd4a528959dd14",
+    "reason": "The sync twin wraps paginate() in list(); the async twin collects the async generator with a comprehension, because list() cannot consume one. Same fetch arguments, same result."
+  },
+  "sasvi.workflows.service:WorkflowsService.list_all": {
+    "sha": "5666546fd7f09065ff4f1f85586db94da114dafb195cfc307977a350bb9e344c",
+    "reason": "The sync twin passes the page fetcher as a lambda; the async twin needs an async def because a lambda cannot await. The async twin also collects with a comprehension where the sync twin calls list(). Same fetch arguments."
+  },
+  "sasvi._runtime:SharedConnectionPool.close": {
+    "sha": "34e95bc49eadaea9ef55d06ae0b6a1b7c19c27108556793c30ccde2731ffd0d4",
+    "reason": "Each twin closes its own side of the shared connection pool: close() the sync HTTPX transport and its flag, aclose() the async transport and its flag. The attribute names differ only by the sync/async token the normalizer strips."
+  },
+  "sasvi._runtime:_SharedTransport.__init__": {
+    "sha": "d90f54c71c9d0f393e36742950d12264af050f4f9cef08a6934390755eb1bb1c",
+    "reason": "The async handle also carries the event-loop binding of the shared pool: async clients on one pool share the loop its connections belong to, so the wrong-loop check reads the binding of the pool. A sync pool has no loop."
+  }
+}

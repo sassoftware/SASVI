@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "ErrorData": {
+      "additionalProperties": false,
+      "description": "The ``error`` member of the stderr document.",
+      "properties": {
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Left out when unknown.",
+          "title": "Exit Code"
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Left out when there is none.",
+          "title": "Hint"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status"
+        }
+      },
+      "required": [
+        "message",
+        "status"
+      ],
+      "title": "ErrorData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.error/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorData"
+    },
+    "schema": {
+      "const": "sasvi.error/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "error"
+  ],
+  "title": "sasvi.error/1",
+  "type": "object"
+}

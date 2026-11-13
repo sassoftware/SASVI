@@ -1,0 +1,133 @@
+{
+  "$defs": {
+    "DryRunData": {
+      "additionalProperties": true,
+      "description": "A ``--dry-run``: the plan, and nothing sent.",
+      "properties": {
+        "plan": {
+          "title": "Plan"
+        },
+        "status": {
+          "const": "dry-run",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "plan"
+      ],
+      "title": "DryRunData",
+      "type": "object"
+    },
+    "ShapeUploadData": {
+      "additionalProperties": false,
+      "description": "``sasvi shape upload``: the shapes stored and the ones refused.",
+      "properties": {
+        "created": {
+          "items": {
+            "$ref": "#/$defs/ShapeUploadEntry"
+          },
+          "title": "Created",
+          "type": "array"
+        },
+        "failed": {
+          "items": {
+            "$ref": "#/$defs/ShapeUploadFailure"
+          },
+          "title": "Failed",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "created",
+        "failed"
+      ],
+      "title": "ShapeUploadData",
+      "type": "object"
+    },
+    "ShapeUploadEntry": {
+      "additionalProperties": false,
+      "description": "One stored shape.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Id"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "ShapeUploadEntry",
+      "type": "object"
+    },
+    "ShapeUploadFailure": {
+      "additionalProperties": false,
+      "description": "One shape the tenant refused.",
+      "properties": {
+        "error": {
+          "title": "Error",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "error"
+      ],
+      "title": "ShapeUploadFailure",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.shape.upload/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DryRunData"
+        },
+        {
+          "$ref": "#/$defs/ShapeUploadData"
+        }
+      ],
+      "title": "Data"
+    },
+    "schema": {
+      "const": "sasvi.shape.upload/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.shape.upload/1",
+  "type": "object"
+}

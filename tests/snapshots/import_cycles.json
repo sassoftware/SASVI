@@ -1,0 +1,9 @@
+{
+  "comment": "Runtime import cycles in handwritten src/sasvi (module-level plus function-level imports). A debt list: tests/test_import_layers.py fails when a cycle grows, appears, or shrinks, so this file is tightened in the change that removes an edge.",
+  "cycles": [
+    [
+      "_runtime",
+      "auth"
+    ]
+  ]
+}

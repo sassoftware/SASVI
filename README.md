@@ -1,141 +1,308 @@
-<!--
-Use this template to structure your project's README.md file.
-Not all sections are required, though we recommend including as many as possible.
-
-* Project name (required)
-* Overview (required)
-  * What's new (optional)
-  * Prerequisites (optional)
-* Installation (required)
-  * Getting Started (optional)
-  * Running (optional)
-  * Examples (optional)
-  * Troubleshooting (optional)
-* Contributing (required)
-* License (required)
-* Third-Party Dependencies (required)
-* Additional Resources (required)
-
-Consider using a table of contents to make lengthy and complex README files easier to navigate.
--->
-
-# PROJECT_NAME
-<!--
-Replace `PROJECT_NAME` with your project's name.
-Your project's name is the first thing people will see when browsing your project.
--->
+# sasvi: an easy-to-use SDK for SAS Visual Investigator
 
 ## Overview
-<!--
-Include a brief project description, written from the perspective of the value your project provides users.
-Be sure to define terms; links to resources where necessary and appropriate.
-A good overview is clear, short, and to the point.
--->
 
-### What's New
-<!--
-If applicable to your project, list new features you want users to be aware of.
-This section might supplement the Changelog file from the repository and only highlight important changes.
--->
+`sasvi` is a Python SDK for SAS Visual Investigator. It gives you task-oriented methods for the
+common work of an investigation, plus raw wrappers over the REST API for everything else. Covered
+today: documents and entities, alerts, search, workflows, attachments, workspaces, insight sheets,
+reference lists, custom endpoints, indexing, and solution configuration.
+
+The SAS Visual Investigator REST API is powerful but schema-driven. Callers assemble payload
+shapes instead of calling a method named after the task. `sasvi` wraps the common tasks in named
+methods and keeps the raw endpoint layer available for everything else.
+
+> [!NOTE]
+> **`sasvi` is in beta.** Releases are numbered `0.x`, and a minor release (`0.1` to `0.2`) may
+> change or remove public API. Every such change is listed in [`CHANGELOG.md`](./CHANGELOG.md).
+> Patch releases only fix bugs, so pin with `sasvi~=0.1.0` to stay on one minor release.
+> Please report what breaks or is missing through a
+> [GitHub issue](https://github.com/sassoftware/SASVI/issues).
+
+- [Overview](#overview)
+  - [What you can do](#what-you-can-do)
+  - [API layers](#api-layers)
+  - [Architecture](#architecture)
+  - [Prerequisites](#prerequisites)
+  - [Compatibility](#compatibility)
+- [Installation](#installation)
+  - [Getting Started](#getting-started)
+  - [Examples](#examples)
+  - [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+- [Third-Party Dependencies](#third-party-dependencies)
+- [Additional Resources](#additional-resources)
+
+### What you can do
+
+The main handwritten domains are:
+
+- **`svi.documents`.** Read and update documents, attachments, child documents, workspaces, and
+  insight sheets.
+- **`svi.alerts`.** Work with alerts as first-class objects and combine alert APIs with Data
+  Hub-backed document updates.
+- **`svi.search`.** Search SAND with a more Pythonic query layer and use results as references in
+  later operations.
+- **`svi.workflows`.** Start processes, inspect tasks, claim or release work, complete actions, and
+  work with bound workflow instances.
+- **`svi.admin`.** Inspect and update entity metadata, reference lists, relationship types,
+  workflows, queues, and other solution configuration, and move a whole solution between tenants
+  with `svi.admin.config`.
+
+### API layers
+
+`SVIClient` exposes both the raw generated layer and the stable handwritten layer.
+
+#### Raw generated layer
+
+Use this for direct, service-shaped coverage of the published OpenAPI definitions:
+
+- `svi.api.alerts`
+- `svi.api.datahub`
+- `svi.api.sand`
+- `svi.api.workflows`
+- `svi.api.files`
+- `svi.api.folders`
+- `svi.api.transport`
+
+#### Handwritten capability layer
+
+Use this for bound objects and task-shaped methods:
+
+- `svi.admin`
+- `svi.documents`
+- `svi.alerts`
+- `svi.search`
+- `svi.workflows`
+
+### Architecture
+
+At a high level, `sasvi` has three layers:
+
+- **Client foundation.** Auth, connection setup, retry-aware HTTP clients, and generated service
+  clients.
+- **Capability layer.** The handwritten public domains such as `documents`, `alerts`, `search`,
+  `workflows`, and `admin`.
+- **Runtime and model layer.** Bound handles, typed helpers, and normalization logic that make SAS
+  Visual Investigator payloads behave consistently in Python.
+
+```mermaid
+flowchart TD
+    app["Application code"] --> client["Client foundation<br/>SVIClient, auth providers, generated clients"]
+    client --> domains["Capability layer<br/>documents, alerts, search, workflows, admin"]
+    domains --> runtime["Runtime and model layer<br/>bound handles, typed helpers, payload normalization"]
+    runtime --> generated["Generated API layer<br/>schema-driven clients and models"]
+```
 
 ### Prerequisites
-<!--
-Provide guidelines on any prerequisites that may be useful in configuring the user's environment.
-Prerequisites typically take the form of a list of required software that must be available.
-Each piece of software might require its own setup steps.
-Use lists and subtopics as appropriate.
--->
+
+- Python 3.11, 3.12, 3.13, or 3.14.
+- A SAS Viya environment with SAS Visual Investigator, and an account that can sign in to it.
+
+### Compatibility
+
+SAS Viya `Stable` releases ship monthly and `LTS` releases ship every 6 months. `sasvi` compatibility
+is determined by the API versions of the endpoints it calls. For the SAS APIs themselves, see
+[developer.sas.com](https://developer.sas.com).
+
+To find the SAS Viya version you are on, run `%put &=SYSVIYAVERSION;` in a SAS session. See
+[Find your SAS Viya version](./website/docs/concepts/compatibility-and-viya-cadence.md#find-your-sas-viya-version).
+To see what your installed `sasvi` was built against, run `sasvi version` or call
+`sasvi.compatibility()`.
+
+| sasvi package version | Viya Stable | Viya LTS | Notes |
+| --- | --- | --- | --- |
+| `0.1.0` | 2026.10 | None yet | Initial version, live-verified on Stable 2026.10, Python 3.11 to 3.14 |
+
+Full matrix:
+- [`website/docs/concepts/compatibility-and-viya-cadence.md`](./website/docs/concepts/compatibility-and-viya-cadence.md)
 
 ## Installation
-<!--
-Provide step-by-step instructions for installing your software project.
-Use subtopics and screenshots as appropriate.
--->
+
+Install from GitHub. Update pip first.
+
+```bash
+pip install --upgrade pip
+```
+
+Pick the form that matches how you authenticate to GitHub.
+
+Supported Python versions for this release: 3.11, 3.12, 3.13, and 3.14.
+
+HTTPS
+```bash
+pip install "git+https://github.com/sassoftware/SASVI.git"
+```
+
+SSH Keys
+```bash
+pip install "git+ssh://git@github.com/sassoftware/SASVI.git"
+```
+
+To check which one your git uses by default, run:
+```bash
+git remote -v
+```
+Output:
+```bash
+git@github.com:... → using SSH
+https://github.com/... → using HTTPS
+```
+
+GitHub documents both:
+- [Connecting to GitHub with SSH](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
+- [Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+
+Or install from a local copy of the repository:
+
+```bash
+python -m pip install .
+```
+
+<details>
+  <summary><b style="font-size: 1.17em;">More about installation</b></summary>
+
+  Pin a branch, tag, or commit when needed:
+  ```bash
+  python -m pip install "git+https://github.com/sassoftware/SASVI.git@main"
+  ```
+
+  Development install
+  ```bash
+  uv venv .venv
+  uv pip install --python .venv/bin/python -e '.[dev]'
+  ```
+
+  For optional performance benchmarking:
+
+  ```bash
+  uv pip install --python .venv/bin/python -e '.[dev,perf]'
+  ```
+
+  Installing into the SAS Viya Python (`sas-pyconfig`)
+
+  To make `sasvi` importable from PROC PYTHON, SAS Studio Python steps, and SAS
+  Intelligent Decisioning, add it to the package list that SAS Configurator for
+  Open Source installs. The build image has no `git`, so reference the
+  **source archive URL** for a pinned commit rather than a `git+https://`
+  requirement, and make the change durable in `site-config` rather than in the
+  live ConfigMap.
+
+  Full walkthrough:
+  [`website/docs/Guides/sas-viya-python.md`](./website/docs/Guides/sas-viya-python.md).
+</details>
 
 ### Getting Started
-<!--
-Provide users with initial steps for getting started using your project after they have installed it.
-This is a good place to include screenshots, animated GIFs, or short example videos.
--->
 
-### Running
-<!--
-Provide users with steps for running your project after they have installed it.
-This is a good place to include screenshots, recordings, or short usage videos.
--->
+Create a client:
+
+```python
+from sasvi import SVIClient
+from sasvi.auth import AuthorizationCodeTokenProvider
+
+svi = SVIClient(
+    base_url="https://viya.example.com",
+    auth=AuthorizationCodeTokenProvider(open_browser=True),
+)
+
+svi.verify_connection()
+```
+
+> The [authentication guide](website/docs/Guides/authentication.md) covers the other providers.
+
+Use the handwritten capability layer for task-oriented workflows:
+
+```python
+# list alerts
+alerts = svi.alerts.list(limit=5)
+
+# take the first one
+alert = alerts[0]
+
+# read a property
+alert.current_score
+
+# add a comment
+alert.comments.create(text="Test comment from sasvi.")
+```
+
+Use the raw generated layer when you want direct endpoint access:
+
+```python
+workflows = svi.api.workflows.get_workflows()
+types = svi.api.sand.get_types(names_only=True)
+```
 
 ### Examples
-<!--
-Provide additional examples of using the software, or point to further documentation. 
-Make learning and using your project as easy as possible!
--->
+
+Notebook examples live in [`examples/`](./examples/README.md):
+
+- [`examples/documents_examples.ipynb`](./examples/documents_examples.ipynb)
+- [`examples/insights_examples.ipynb`](./examples/insights_examples.ipynb)
+- [`examples/workspaces_examples.ipynb`](./examples/workspaces_examples.ipynb)
+- [`examples/alerts_examples.ipynb`](./examples/alerts_examples.ipynb)
+- [`examples/admin_examples.ipynb`](./examples/admin_examples.ipynb)
+- [`examples/bulk_examples.ipynb`](./examples/bulk_examples.ipynb)
+- [`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`](./examples/custom_endpoints/custom_endpoints_cascading_data.ipynb)
+- [`examples/custom_endpoints/custom_endpoints_entity_fields.ipynb`](./examples/custom_endpoints/custom_endpoints_entity_fields.ipynb)
+- [`examples/search_examples.ipynb`](./examples/search_examples.ipynb)
+- [`examples/workflows_examples.ipynb`](./examples/workflows_examples.ipynb)
+
+The companion docs page is [`website/docs/Guides/examples.md`](./website/docs/Guides/examples.md).
 
 ### Troubleshooting
-<!--
-Provide workarounds and solutions to known problems.
-Organize troubleshooting information using subtopics, as appropriate.
--->
+
+The [troubleshooting guide](./website/docs/Guides/troubleshooting.md) maps each error to its cause and
+fix. The [FAQ](./website/docs/Guides/faq.md) covers the questions that come up most often.
 
 ## Contributing
-<!--
-Specify whether your project accepts contributions.
-Language you use in this section should mirror the language in your CONTRIBUTING.md file.
-Use the default text below if you accept contributions.
-If you do not accept contributions, note that here.
--->
 
-<!-- Use this text if your project is not accepting contributions.-->
-Maintainers are not currently accepting patches and contributions to this project.
-
-<!--Use this text if your project is accepting contributions.-->
 Maintainers are accepting patches and contributions to this project.
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details about submitting contributions to this project.
 
+To report a security issue, follow the [security policy](SECURITY.md). For help using the project,
+see [SUPPORT.md](SUPPORT.md).
+
 ## License
-<!--
-Choose from the default text already in place below.
-Do not alter the text without prior approval from SAS Legal and the Open Source Program Office.
--->
 
 This project is licensed under the [Apache 2.0 License](LICENSE).
 
-<!--
-Substitute the text below if your project contains trademarked elements not intended for license under the open source license.
-In this case, add all trademarked images to the same folder and replace `XXX` in the statement with the name of that folder.
--->
-Except for the the contents of the `XXX` folder, this project is licensed under the [Apache 2.0 License](LICENSE). Elements in the `XXX` folder are owned by SAS and are not released under an open source license. SAS and all other SAS Institute Inc. product or service names are registered trademarks or trademarks of SAS Institute Inc. in the USA and other countries. ® indicates USA registration.
-
-<!--
-If your projects ships with/as a container image for a package registry, keep the following statement in place.
-Otherwise, remove it.
--->
-As with any container image, direct and indirect dependencies are governed by their own licenses.
-Users of the published container image are responsible for ensuring that their use complies with all applicable licenses.
-
 ## Third-Party Dependencies
-<!--
-List all third-party dependencies required for using your project, then list and link to each dependency's license.
-Use the table to organize your dependency list.
-Do not include version numbers.
-Consult (and then remove) the provided example.
--->
+
 This project requires the following dependencies.
 
 | Dependency | License |
 | ---------- | ------- |
-| `github.com/sassoftware/dpmm` | [Apache 2.0](https://github.com/sassoftware/dpmm/blob/main/LICENSE) |
+| `attrs` | [MIT](https://github.com/python-attrs/attrs/blob/main/LICENSE) |
+| `httpx` | [BSD 3-Clause](https://github.com/encode/httpx/blob/master/LICENSE.md) |
+| `pydantic` | [MIT](https://github.com/pydantic/pydantic/blob/main/LICENSE) |
+
+The optional command-line interface (`pip install "sasvi[cli] @ git+https://github.com/sassoftware/SASVI.git"`) adds the following dependencies.
+
+| Dependency | License |
+| ---------- | ------- |
+| `typer` | [MIT](https://github.com/fastapi/typer/blob/master/LICENSE) |
+| `click` | [BSD 3-Clause](https://github.com/pallets/click/blob/main/LICENSE.txt) |
+| `rich` | [MIT](https://github.com/Textualize/rich/blob/master/LICENSE) |
 
 ## Additional Resources
-<!--
-Include any additional materials users may need or find useful when using your software. Additional resources might include:
 
-* Documentation links
-* Research papers
-* Blog posts
-* Articles from SAS Communities
-* Other relevant documentation (i.e., from Tech Support, Education, etc.)
--->
+The canonical long-form docs live in [`website/docs/`](./website/docs/) and are rendered by the
+Docusaurus site in [`website/`](./website/README.md).
 
-* `Resource link`
-* `Resource link`
-* `Resource link`
+Start here:
+
+- [`website/docs/index.md`](./website/docs/index.md)
+- [`website/docs/before-you-start.md`](./website/docs/before-you-start.md)
+- [`website/docs/quickstart.md`](./website/docs/quickstart.md)
+- [`website/docs/Guides/index.md`](./website/docs/Guides/index.md)
+- [`website/docs/api/index.md`](./website/docs/api/index.md)
+
+Useful concept docs:
+
+- [`website/docs/Guides/SVIClient-and-API-Layers.md`](./website/docs/Guides/SVIClient-and-API-Layers.md)
+- [`website/docs/concepts/runtime-architecture.md`](./website/docs/concepts/runtime-architecture.md)
+- [`website/docs/concepts/compatibility-and-viya-cadence.md`](./website/docs/concepts/compatibility-and-viya-cadence.md)
+
+- [`CHANGELOG.md`](./CHANGELOG.md) for the changes in each release.
+- [SAS Visual Investigator REST APIs](https://developer.sas.com) on developer.sas.com.

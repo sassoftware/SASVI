@@ -1,0 +1,266 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error_2 import Error2
+from ...models.file_resource import FileResource
+from ...models.quarantine_file_to_patch import QuarantineFileToPatch
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    file_id: str,
+    *,
+    body: QuarantineFileToPatch | QuarantineFileToPatch | QuarantineFileToPatch | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    if_unmodified_since: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(if_match, Unset):
+        headers["If-Match"] = if_match
+
+    if not isinstance(if_unmodified_since, Unset):
+        headers["If-Unmodified-Since"] = if_unmodified_since
+
+    _kwargs: dict[str, Any] = {
+        "method": "patch",
+        "url": "/files/{file_id}/quarantine".format(
+            file_id=quote(str(file_id), safe=""),
+        ),
+    }
+
+    if isinstance(body, QuarantineFileToPatch):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/vnd.sas.file+json"
+    if isinstance(body, QuarantineFileToPatch):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/json"
+    if isinstance(body, QuarantineFileToPatch):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/vnd.sas.file+json;version=4"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Error2 | FileResource | None:
+    if response.status_code == 200:
+        response_200 = FileResource.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = errors.parse_error_model(Error2, response)
+
+        return response_400
+
+    if response.status_code == 403:
+        response_403 = errors.parse_error_model(Error2, response)
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = errors.parse_error_model(Error2, response)
+
+        return response_404
+
+    if response.status_code == 412:
+        response_412 = errors.parse_error_model(Error2, response)
+
+        return response_412
+
+    if response.status_code == 428:
+        response_428 = errors.parse_error_model(Error2, response)
+
+        return response_428
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[Error2 | FileResource]:
+    return Response(
+        status_code=errors.response_status(response),
+        content=response.content,
+        headers=response.headers,
+        parsed=errors.checked_parse(_parse_response, client=client, response=response),
+    )
+
+
+def sync_detailed(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: QuarantineFileToPatch | QuarantineFileToPatch | QuarantineFileToPatch | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    if_unmodified_since: str | Unset = UNSET,
+) -> Response[Error2 | FileResource]:
+    """Update the quarantine status of file resource
+
+     Updates the quarantine file resource information. The user can change only `quarantine` status. This
+    end-Point is only accessible to SAS Administrators.
+
+    Args:
+        file_id (str):
+        if_match (str | Unset):
+        if_unmodified_since (str | Unset):
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error2 | FileResource]
+    """
+
+    kwargs = _get_kwargs(
+        file_id=file_id,
+        body=body,
+        if_match=if_match,
+        if_unmodified_since=if_unmodified_since,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: QuarantineFileToPatch | QuarantineFileToPatch | QuarantineFileToPatch | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    if_unmodified_since: str | Unset = UNSET,
+) -> Error2 | FileResource | None:
+    """Update the quarantine status of file resource
+
+     Updates the quarantine file resource information. The user can change only `quarantine` status. This
+    end-Point is only accessible to SAS Administrators.
+
+    Args:
+        file_id (str):
+        if_match (str | Unset):
+        if_unmodified_since (str | Unset):
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error2 | FileResource
+    """
+
+    return sync_detailed(
+        file_id=file_id,
+        client=client,
+        body=body,
+        if_match=if_match,
+        if_unmodified_since=if_unmodified_since,
+    ).parsed
+
+
+async def asyncio_detailed(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: QuarantineFileToPatch | QuarantineFileToPatch | QuarantineFileToPatch | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    if_unmodified_since: str | Unset = UNSET,
+) -> Response[Error2 | FileResource]:
+    """Update the quarantine status of file resource
+
+     Updates the quarantine file resource information. The user can change only `quarantine` status. This
+    end-Point is only accessible to SAS Administrators.
+
+    Args:
+        file_id (str):
+        if_match (str | Unset):
+        if_unmodified_since (str | Unset):
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error2 | FileResource]
+    """
+
+    kwargs = _get_kwargs(
+        file_id=file_id,
+        body=body,
+        if_match=if_match,
+        if_unmodified_since=if_unmodified_since,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    file_id: str,
+    *,
+    client: AuthenticatedClient | Client,
+    body: QuarantineFileToPatch | QuarantineFileToPatch | QuarantineFileToPatch | Unset = UNSET,
+    if_match: str | Unset = UNSET,
+    if_unmodified_since: str | Unset = UNSET,
+) -> Error2 | FileResource | None:
+    """Update the quarantine status of file resource
+
+     Updates the quarantine file resource information. The user can change only `quarantine` status. This
+    end-Point is only accessible to SAS Administrators.
+
+    Args:
+        file_id (str):
+        if_match (str | Unset):
+        if_unmodified_since (str | Unset):
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+        body (QuarantineFileToPatch): File to Patch for quarantine status
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error2 | FileResource
+    """
+
+    return (
+        await asyncio_detailed(
+            file_id=file_id,
+            client=client,
+            body=body,
+            if_match=if_match,
+            if_unmodified_since=if_unmodified_since,
+        )
+    ).parsed

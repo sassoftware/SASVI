@@ -1,0 +1,38 @@
+{
+  "$defs": {
+    "UnlockData": {
+      "additionalProperties": false,
+      "description": "``sasvi doc unlock``: whether a lock was released.",
+      "properties": {
+        "released": {
+          "title": "Released",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "released"
+      ],
+      "title": "UnlockData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.doc.unlock/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/UnlockData"
+    },
+    "schema": {
+      "const": "sasvi.doc.unlock/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.doc.unlock/1",
+  "type": "object"
+}

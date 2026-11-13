@@ -1,0 +1,23 @@
+{
+  "$id": "sasvi.index.make-searchable/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+    },
+    "schema": {
+      "const": "sasvi.index.make-searchable/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.index.make-searchable/1",
+  "type": "object"
+}

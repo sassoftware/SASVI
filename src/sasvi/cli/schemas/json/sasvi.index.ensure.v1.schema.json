@@ -1,0 +1,34 @@
+{
+  "$id": "sasvi.index.ensure/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        }
+      ],
+      "title": "Data"
+    },
+    "schema": {
+      "const": "sasvi.index.ensure/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.index.ensure/1",
+  "type": "object"
+}

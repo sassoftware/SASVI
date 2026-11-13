@@ -1,0 +1,197 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Any
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.relationship_link import RelationshipLink
+from ...models.sas_error import SasError
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    field_id: str,
+    field_include_display_label: bool | Unset = UNSET,
+) -> dict[str, Any]:
+    params: dict[str, Any] = {}
+
+    params["_id"] = field_id
+
+    params["_includeDisplayLabel"] = field_include_display_label
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/links/@item",
+        "params": params,
+    }
+
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> RelationshipLink | SasError | None:
+    if response.status_code == 200:
+        response_200 = RelationshipLink.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = errors.parse_error_model(SasError, response)
+
+        return response_400
+
+    if response.status_code == 404:
+        response_404 = errors.parse_error_model(SasError, response)
+
+        return response_404
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[RelationshipLink | SasError]:
+    return Response(
+        status_code=errors.response_status(response),
+        content=response.content,
+        headers=response.headers,
+        parsed=errors.checked_parse(_parse_response, client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    field_id: str,
+    field_include_display_label: bool | Unset = UNSET,
+) -> Response[RelationshipLink | SasError]:
+    """Get an individual link
+
+     Retrieves an individual link using an ID string.
+
+    Args:
+        field_id (str):
+        field_include_display_label (bool | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[RelationshipLink | SasError]
+    """
+
+    kwargs = _get_kwargs(
+        field_id=field_id,
+        field_include_display_label=field_include_display_label,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    field_id: str,
+    field_include_display_label: bool | Unset = UNSET,
+) -> RelationshipLink | SasError | None:
+    """Get an individual link
+
+     Retrieves an individual link using an ID string.
+
+    Args:
+        field_id (str):
+        field_include_display_label (bool | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        RelationshipLink | SasError
+    """
+
+    return sync_detailed(
+        client=client,
+        field_id=field_id,
+        field_include_display_label=field_include_display_label,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    field_id: str,
+    field_include_display_label: bool | Unset = UNSET,
+) -> Response[RelationshipLink | SasError]:
+    """Get an individual link
+
+     Retrieves an individual link using an ID string.
+
+    Args:
+        field_id (str):
+        field_include_display_label (bool | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[RelationshipLink | SasError]
+    """
+
+    kwargs = _get_kwargs(
+        field_id=field_id,
+        field_include_display_label=field_include_display_label,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    field_id: str,
+    field_include_display_label: bool | Unset = UNSET,
+) -> RelationshipLink | SasError | None:
+    """Get an individual link
+
+     Retrieves an individual link using an ID string.
+
+    Args:
+        field_id (str):
+        field_include_display_label (bool | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        RelationshipLink | SasError
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            field_id=field_id,
+            field_include_display_label=field_include_display_label,
+        )
+    ).parsed

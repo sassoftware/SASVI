@@ -1,0 +1,73 @@
+name: perf
+
+# Tenant credentials are scoped to the single step that needs them.
+# Setting them at the job level previously exposed them to every step
+# (including the unpinned `pip install uv` and dev/perf install closure),
+# meaning a single malicious dev/perf transitive could exfiltrate them.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 8 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  micro-perf:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        # `--frozen` installs the exact committed uv.lock closure with hashes.
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev --extra perf
+      - run: .venv/bin/python -m tools.perf_check --enforce-budgets
+      - uses: actions/upload-artifact@v4.6.0
+        if: always()
+        with:
+          name: micro-perf-artifacts
+          path: artifacts/perf/
+
+  live-perf:
+    # GitHub's runners cannot reach a SAS tenant, so the weekly
+    # schedule only runs micro-perf. Run this job by hand from a runner that
+    # can (a self-hosted one), or run `tools.live_perf` locally.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-22.04
+    environment: perf-live
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        # `--frozen` installs the exact committed uv.lock closure with hashes.
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev --extra perf
+      - name: "Run live perf suite (secrets scoped to this step only)"
+        # The dev/perf install closure above runs WITHOUT tenant credentials
+        # in env, so a compromised transitive cannot harvest SASVI_PASSWORD.
+        env:
+          SASVI_BASE_URL: ${{ secrets.SASVI_BASE_URL }}
+          SASVI_USERNAME: ${{ secrets.SASVI_USERNAME }}
+          SASVI_PASSWORD: ${{ secrets.SASVI_PASSWORD }}
+          SASVI_VERIFY_SSL: ${{ secrets.SASVI_VERIFY_SSL }}
+          SASVI_TIMEOUT: ${{ secrets.SASVI_TIMEOUT }}
+        run: .venv/bin/python -m tools.live_perf --enforce-budgets
+      - uses: actions/upload-artifact@v4.6.0
+        if: always()
+        with:
+          name: live-perf-artifacts
+          path: artifacts/perf/

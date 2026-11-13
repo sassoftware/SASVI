@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "RemovedFileData": {
+      "additionalProperties": false,
+      "description": "``sasvi auth logout``: whether the cached login was removed.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "removed": {
+          "title": "Removed",
+          "type": "boolean"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "removed",
+        "path"
+      ],
+      "title": "RemovedFileData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.auth.logout/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/RemovedFileData"
+    },
+    "schema": {
+      "const": "sasvi.auth.logout/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.auth.logout/1",
+  "type": "object"
+}

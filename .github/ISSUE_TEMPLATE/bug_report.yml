@@ -1,0 +1,42 @@
+name: Bug report
+description: Report something that fails or behaves differently from the documentation.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security issues here. Follow the [security policy](../blob/main/SECURITY.md) instead.
+        Remove host names, tokens and customer data from everything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest code that reproduces it
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message or traceback
+      render: text
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Environment
+      description: Paste the output of `sasvi --json doctor`. Without the CLI, give the output of `sasvi.compatibility()`, your Python version and your operating system.
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: viya
+    attributes:
+      label: SAS Viya version
+      description: Run `%put &=SYSVIYAVERSION;` in a SAS session.
+      placeholder: "Stable 2026.03"

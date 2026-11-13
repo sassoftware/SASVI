@@ -1,0 +1,217 @@
+[build-system]
+requires = ["setuptools>=80", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sasvi"
+version = "0.1.0"
+description = "Python SDK and CLI for SAS Visual Investigator: task-oriented services over the REST APIs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "SAS Institute Inc." }]
+keywords = [
+  "sas",
+  "visual-investigator",
+  "vi",
+  "sdk",
+  "rest-api",
+  "openapi",
+  "investigation",
+  "alerts",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  "attrs>=23.2,<26",
+  "httpx>=0.28,<0.29",
+  "pydantic>=2.12,<3",
+]
+
+[project.optional-dependencies]
+cli = [
+  # Typer before 0.15.4 rejects the CLI's `Path | None` options, so a
+  # minimum install failed on `sasvi --help`.
+  "typer>=0.15.4,<1",
+  # The CLI imports click directly (sasvi.cli.app, sasvi.cli.errors). It used
+  # to arrive through typer; typer 0.27 dropped that dependency, so a fresh
+  # `pip install "sasvi[cli]"` failed with ModuleNotFoundError: click.
+  "click>=8.1,<9",
+  "rich>=13,<15",
+]
+dev = [
+  "build==1.2.2.post1",
+  # PyYAML was a runtime dependency that src/sasvi never imports; only the
+  # generator, the live-fixture manifest and the tests read YAML. 6.0 has
+  # no wheel for Python 3.12+ and its sdist no longer builds.
+  "PyYAML>=6.0.3,<7",
+  "coverage==7.10.6",
+  "mypy==1.17.1",
+  "openapi-python-client==0.29.1",
+  "pydoc-markdown>=4.8,<5",
+  # Docspec-python 2.2.1 pins black<24, which carries three advisories.
+  "docspec-python>=2.2.2,<3",
+  "pytest==9.0.3",
+  "pytest-timeout>=2.3,<3",
+  "pytest-benchmark>=5,<6",
+  "ruff==0.12.10",
+  "setuptools>=80",
+  "tomli>=2,<3",
+  "typer>=0.15.4,<1",
+  "click>=8.1,<9",
+  "rich>=13,<15",
+  "wheel",
+]
+perf = [
+  "pytest-benchmark>=5,<6",
+  "tomli>=2,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/sassoftware/SASVI"
+Documentation = "https://sassoftware.github.io/SASVI/"
+Changelog = "https://github.com/sassoftware/SASVI/blob/main/CHANGELOG.md"
+Issues = "https://github.com/sassoftware/SASVI/issues"
+
+[project.scripts]
+sasvi = "sasvi.cli.app:main"
+
+[tool.setuptools.package-data]
+sasvi = ["py.typed", "cli/schemas/json/*.schema.json"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["sasvi*"]
+
+[tool.ruff]
+line-length = 100
+# Target the minimum supported interpreter (matches requires-python >=3.11).
+target-version = "py311"
+preview = true
+extend-exclude = [
+  "build",
+  "dist",
+  "src/sasvi/_generated",
+  "src/sasvi/api",
+  "*.ipynb",
+  # svi-investigator is a separate untracked subproject; keep it out of the gate.
+  "svi-investigator",
+]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "D"]
+ignore = ["UP017", "UP038", "UP040", "UP043", "UP047"]
+
+[tool.ruff.lint.pydocstyle]
+# Full pydocstyle docstring coverage on the public surface, Google style.
+# The "google" convention exempts non-semantic magic-method docstrings (D105).
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"src/sasvi/cli/app.py" = ["B008"]
+"src/sasvi/cli/commands/*.py" = ["B008"]
+"tests/test_capabilities.py" = ["E501"]
+"tests/test_document_runtime.py" = ["E501"]
+"tests/test_handwritten_contracts.py" = ["E501"]
+# Docstring coverage (D) is a public-API standard; internal test/tooling/script
+# code and the generated re-export shims are exempt.
+"tests/**" = ["D"]
+"tools/**" = ["D"]
+"scripts/**" = ["D"]
+"src/sasvi/types/*.py" = ["D"]
+# PROC PYTHON injects `SAS` into the namespace at runtime, so it is genuinely
+# undefined at lint time in a SAS Studio example.
+"examples/sas_studio_example.py" = ["F821"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# A misspelled marker outside tests/live (``perf_micr``) was accepted
+# silently, and the test it decorated ran in the wrong selection.
+addopts = ["--strict-markers"]
+# A retry or backoff regression that really sleeps, or an event that is
+# never set, used to hang the suite until someone noticed. Offline tests finish
+# in well under a second each; tests/conftest.py gives live and perf tests more.
+timeout = 120
+timeout_method = "thread"
+markers = [
+  "live: tests that exercise a real VI environment",
+  "live_read: live tests needing only read access (tier >= 1)",
+  "live_data: live tests writing data-plane objects (tier >= 2)",
+  "live_config: live tests needing the provisioned sdt_ fixture config (tier >= 3)",
+  "smoke: quick live checks (the tools.live_run --smoke subset)",
+  "perf: opt-in performance and benchmark tests",
+  "perf_micro: deterministic local SDK performance tests",
+  "perf_live: controlled-tenant live performance tests",
+  "specs: needs the pinned OpenAPI spec files (skipped when absent; run python -m tools.generate_sdk --fetch)",
+]
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["src/sasvi"]
+omit = [
+  "src/sasvi/_generated/*",
+  "src/sasvi/api/*",
+]
+
+[tool.coverage.report]
+fail_under = 85
+precision = 2
+show_missing = true
+skip_empty = true
+omit = [
+  "src/sasvi/_generated/*",
+  "src/sasvi/api/*",
+]
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
+
+[tool.coverage.xml]
+output = "coverage.xml"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src/sasvi"]
+exclude = "(^build/|^dist/)"
+warn_return_any = true
+warn_unused_configs = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_optional = true
+
+# "silent", not "skip". Skipping made every generated model `Any`, so
+# the raw facades' annotations resolved to nothing and checked nothing. Silent
+# analyses them properly while keeping their own errors out of the gate.
+[[tool.mypy.overrides]]
+module = ["sasvi._generated", "sasvi._generated.*", "sasvi._generated.*.*"]
+follow_imports = "silent"
+ignore_errors = true
+
+
+# The typing consumer must itself be fully typed, or an untyped helper
+# in it could swallow the very errors it exists to assert.
+[[tool.mypy.overrides]]
+module = ["tests.type_checks.*"]
+disallow_untyped_defs = true
+disallow_untyped_calls = true
+
+[[tool.mypy.overrides]]
+module = ["yaml"]
+ignore_missing_imports = true

@@ -1,0 +1,34 @@
+name: Build the docs site
+description: >-
+  Regenerate the API reference from the locked environment and build the
+  Docusaurus site into website/build. Shared by deploy-doc.yml and release.yml
+  so both publish the same output ci.yml's drift check verified.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5.4.0
+      with:
+        python-version: "3.12"
+    - name: Regenerate the API reference
+      shell: bash
+      # Same lock, same tool, same output as ci.yml's drift check.
+      run: |
+        python -m pip install --upgrade pip "uv==0.9.22"
+        uv lock --check
+        uv sync --frozen --extra dev
+        rm -rf website/docs/api/generated
+        .venv/bin/python -m tools.render_api_reference
+        .venv/bin/python -m tools.merge_api_reference website/docs/api/generated
+    - uses: actions/setup-node@v4.2.0
+      with:
+        # Node 22, as in ci.yml and website/package.json engines.
+        node-version: 22
+        cache: npm
+        cache-dependency-path: website/package-lock.json
+    - name: Build the site
+      shell: bash
+      working-directory: ./website
+      run: |
+        npm ci
+        npm run build

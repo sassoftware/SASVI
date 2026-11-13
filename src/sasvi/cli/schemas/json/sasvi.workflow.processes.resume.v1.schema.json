@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "WorkflowActionData": {
+      "additionalProperties": false,
+      "description": "A workflow action on one or more ids.",
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ids",
+          "type": "array"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "action",
+        "ids"
+      ],
+      "title": "WorkflowActionData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.workflow.processes.resume/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/WorkflowActionData"
+    },
+    "schema": {
+      "const": "sasvi.workflow.processes.resume/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.workflow.processes.resume/1",
+  "type": "object"
+}

@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "ConfigExportData": {
+      "additionalProperties": true,
+      "description": "``sasvi config export``: the file written, plus the archive or bundle summary.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "path"
+      ],
+      "title": "ConfigExportData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.config.export/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/ConfigExportData"
+    },
+    "schema": {
+      "const": "sasvi.config.export/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.config.export/1",
+  "type": "object"
+}

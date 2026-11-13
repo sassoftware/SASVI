@@ -1,0 +1,54 @@
+{
+  "$defs": {
+    "ProfileDeleteData": {
+      "additionalProperties": false,
+      "description": "``sasvi profile delete``: what was removed.",
+      "properties": {
+        "login_removed": {
+          "title": "Login Removed",
+          "type": "boolean"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "removed": {
+          "title": "Removed",
+          "type": "boolean"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "removed",
+        "login_removed",
+        "path"
+      ],
+      "title": "ProfileDeleteData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.profile.delete/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/ProfileDeleteData"
+    },
+    "schema": {
+      "const": "sasvi.profile.delete/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.profile.delete/1",
+  "type": "object"
+}

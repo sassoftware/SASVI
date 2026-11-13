@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "DryRunData": {
+      "additionalProperties": true,
+      "description": "A ``--dry-run``: the plan, and nothing sent.",
+      "properties": {
+        "plan": {
+          "title": "Plan"
+        },
+        "status": {
+          "const": "dry-run",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "plan"
+      ],
+      "title": "DryRunData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.refs.create/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DryRunData"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      ],
+      "title": "Data"
+    },
+    "schema": {
+      "const": "sasvi.refs.create/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.refs.create/1",
+  "type": "object"
+}

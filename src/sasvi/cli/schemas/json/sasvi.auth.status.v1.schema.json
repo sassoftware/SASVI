@@ -1,0 +1,283 @@
+{
+  "$defs": {
+    "AuthStatusData": {
+      "additionalProperties": false,
+      "description": "``sasvi auth status``: which credential the next command uses, and why.",
+      "properties": {
+        "base_url_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Base Url Source"
+        },
+        "cache_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Note"
+        },
+        "cached_token": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CachedTokenInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effective_mode": {
+          "enum": [
+            "env: SASVI_ACCESS_TOKEN",
+            "cached login",
+            "env: SASVI_CLIENT_ID + SASVI_CLIENT_SECRET",
+            "env: SASVI_USERNAME + SASVI_PASSWORD",
+            "unconfigured"
+          ],
+          "title": "Effective Mode",
+          "type": "string"
+        },
+        "env": {
+          "$ref": "#/$defs/AuthStatusEnv"
+        },
+        "env_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Env File"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile"
+        },
+        "profile_auth": {
+          "anyOf": [
+            {
+              "enum": [
+                "login",
+                "client-credentials",
+                "password",
+                "token"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Profile Auth"
+        },
+        "token_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Token File"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "effective_mode",
+        "cached_token",
+        "env",
+        "env_file",
+        "profile",
+        "profile_auth",
+        "token_file",
+        "base_url_source",
+        "cache_note",
+        "warnings"
+      ],
+      "title": "AuthStatusData",
+      "type": "object"
+    },
+    "AuthStatusEnv": {
+      "additionalProperties": false,
+      "description": "The credential settings, with secret values replaced by ``<set>``.",
+      "properties": {
+        "SASVI_ACCESS_TOKEN": {
+          "anyOf": [
+            {
+              "const": "<set>",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Access Token"
+        },
+        "SASVI_BASE_URL": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Base Url"
+        },
+        "SASVI_CLIENT_ID": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Client Id"
+        },
+        "SASVI_CLIENT_SECRET": {
+          "anyOf": [
+            {
+              "const": "<set>",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Client Secret"
+        },
+        "SASVI_PASSWORD": {
+          "anyOf": [
+            {
+              "const": "<set>",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Password"
+        },
+        "SASVI_USERNAME": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sasvi Username"
+        }
+      },
+      "required": [
+        "SASVI_BASE_URL",
+        "SASVI_ACCESS_TOKEN",
+        "SASVI_USERNAME",
+        "SASVI_PASSWORD",
+        "SASVI_CLIENT_ID",
+        "SASVI_CLIENT_SECRET"
+      ],
+      "title": "AuthStatusEnv",
+      "type": "object"
+    },
+    "CachedTokenInfo": {
+      "additionalProperties": false,
+      "description": "The cached login ``sasvi auth status`` reports. It never carries the token.",
+      "properties": {
+        "base_url": {
+          "title": "Base Url",
+          "type": "string"
+        },
+        "client_id": {
+          "title": "Client Id",
+          "type": "string"
+        },
+        "expired": {
+          "title": "Expired",
+          "type": "boolean"
+        },
+        "expires_at": {
+          "title": "Expires At",
+          "type": "number"
+        },
+        "expires_at_iso": {
+          "title": "Expires At Iso",
+          "type": "string"
+        },
+        "usable_for_base_url": {
+          "title": "Usable For Base Url",
+          "type": "boolean"
+        },
+        "verify_ssl": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Verify Ssl"
+        }
+      },
+      "required": [
+        "base_url",
+        "client_id",
+        "expires_at",
+        "expires_at_iso",
+        "expired",
+        "usable_for_base_url",
+        "verify_ssl"
+      ],
+      "title": "CachedTokenInfo",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.auth.status/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/AuthStatusData"
+    },
+    "schema": {
+      "const": "sasvi.auth.status/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.auth.status/1",
+  "type": "object"
+}

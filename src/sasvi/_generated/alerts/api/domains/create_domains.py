@@ -1,0 +1,235 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Any
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.create_domains_accept_item import (
+    CreateDomainsAcceptItem,
+)
+from ...models.domain_collection_rep import DomainCollectionRep
+from ...models.domain_rep import DomainRep
+from ...models.error_2 import Error2
+from ...models.validation_failure import ValidationFailure
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    body: DomainRep | DomainCollectionRep | DomainRep | Unset = UNSET,
+    accept_item: CreateDomainsAcceptItem | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(accept_item, Unset):
+        headers["Accept-Item"] = str(accept_item)
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/domains",
+    }
+
+    if isinstance(body, DomainRep):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/vnd.sas.investigation.triage.domain+json"
+    if isinstance(body, DomainCollectionRep):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/vnd.sas.collection+json"
+    if isinstance(body, DomainRep):
+        _kwargs["json"] = body.to_dict()
+
+        headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> DomainRep | Error2 | Error2 | ValidationFailure | None:
+    if response.status_code == 201:
+        response_201 = DomainRep.from_dict(response.json())
+
+        return response_201
+
+    if response.status_code == 400:
+
+        def _parse_response_400(data: object) -> Error2 | ValidationFailure:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_400_type_0 = Error2.from_dict(data)
+
+                return response_400_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            response_400_type_1 = ValidationFailure.from_dict(data)
+
+            return response_400_type_1
+
+        response_400 = errors.parse_error_model(Error2, response, parse=_parse_response_400)
+
+        return response_400
+
+    if response.status_code == 500:
+        response_500 = errors.parse_error_model(Error2, response)
+
+        return response_500
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[DomainRep | Error2 | Error2 | ValidationFailure]:
+    return Response(
+        status_code=errors.response_status(response),
+        content=response.content,
+        headers=response.headers,
+        parsed=errors.checked_parse(_parse_response, client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: DomainRep | DomainCollectionRep | DomainRep | Unset = UNSET,
+    accept_item: CreateDomainsAcceptItem | Unset = UNSET,
+) -> Response[DomainRep | Error2 | Error2 | ValidationFailure]:
+    """Create a domain
+
+     Creates or updates a domain.
+
+    Args:
+        accept_item (CreateDomainsAcceptItem | Unset):
+        body (DomainRep): A domain representation.
+        body (DomainCollectionRep): A collection of domain representations.
+        body (DomainRep): A domain representation.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[DomainRep | Error2 | Error2 | ValidationFailure]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+        accept_item=accept_item,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    body: DomainRep | DomainCollectionRep | DomainRep | Unset = UNSET,
+    accept_item: CreateDomainsAcceptItem | Unset = UNSET,
+) -> DomainRep | Error2 | Error2 | ValidationFailure | None:
+    """Create a domain
+
+     Creates or updates a domain.
+
+    Args:
+        accept_item (CreateDomainsAcceptItem | Unset):
+        body (DomainRep): A domain representation.
+        body (DomainCollectionRep): A collection of domain representations.
+        body (DomainRep): A domain representation.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        DomainRep | Error2 | Error2 | ValidationFailure
+    """
+
+    return sync_detailed(
+        client=client,
+        body=body,
+        accept_item=accept_item,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: DomainRep | DomainCollectionRep | DomainRep | Unset = UNSET,
+    accept_item: CreateDomainsAcceptItem | Unset = UNSET,
+) -> Response[DomainRep | Error2 | Error2 | ValidationFailure]:
+    """Create a domain
+
+     Creates or updates a domain.
+
+    Args:
+        accept_item (CreateDomainsAcceptItem | Unset):
+        body (DomainRep): A domain representation.
+        body (DomainCollectionRep): A collection of domain representations.
+        body (DomainRep): A domain representation.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[DomainRep | Error2 | Error2 | ValidationFailure]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+        accept_item=accept_item,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    body: DomainRep | DomainCollectionRep | DomainRep | Unset = UNSET,
+    accept_item: CreateDomainsAcceptItem | Unset = UNSET,
+) -> DomainRep | Error2 | Error2 | ValidationFailure | None:
+    """Create a domain
+
+     Creates or updates a domain.
+
+    Args:
+        accept_item (CreateDomainsAcceptItem | Unset):
+        body (DomainRep): A domain representation.
+        body (DomainCollectionRep): A collection of domain representations.
+        body (DomainRep): A domain representation.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        DomainRep | Error2 | Error2 | ValidationFailure
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            body=body,
+            accept_item=accept_item,
+        )
+    ).parsed

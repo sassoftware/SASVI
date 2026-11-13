@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "StatusPathData": {
+      "additionalProperties": false,
+      "description": "A file the command wrote.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "path"
+      ],
+      "title": "StatusPathData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.refs.export/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/StatusPathData"
+    },
+    "schema": {
+      "const": "sasvi.refs.export/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.refs.export/1",
+  "type": "object"
+}

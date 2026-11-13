@@ -1,0 +1,98 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""Public surface for the documents feature layer.
+
+Re-exports the document, child-document, insight, and workspace handles along
+with the bulk-operation result types so callers can import them from
+``sasvi.documents`` without reaching into private submodules.
+"""
+
+from ._bulk import (
+    BulkLinkOperationResult,
+    BulkOperationResult,
+    JobHandle,
+    raise_on_errors,
+)
+from ._wrappers import (
+    ActionItemRecord,
+    ActionRecord,
+    ActionSummaryRecord,
+    AttachmentRecord,
+    ChildVersionRecord,
+    ChildVersionSummaryRecord,
+    CommentCategoryRecord,
+    CommentRecord,
+    FieldHistoryRecord,
+    HistoryInfoRecord,
+    RelationshipLinkRecord,
+    SheetRecord,
+    VersionRecord,
+    VersionSummaryRecord,
+    VersionValueRecord,
+)
+from .service import (
+    ChildDocument,
+    ChildDocumentCollection,
+    ChildImageCreateInput,
+    Document,
+    DocumentCollection,
+    ImageInsightCellHandle,
+    InsightCellHandle,
+    InsightHandle,
+    MapInsightCellHandle,
+    NetworkInsightCellHandle,
+    RelationshipCreateInput,
+    RelationshipLinkUpdate,
+    SheetHandle,
+    SummaryInsightCellHandle,
+    TableInsightCellHandle,
+    TextAnalyticsInsightCellHandle,
+    TextInsightCellHandle,
+    TimelineInsightCellHandle,
+    WorkspaceHandle,
+    WorkspaceNode,
+    WorkspaceRelationship,
+)
+
+__all__ = [
+    "ActionItemRecord",
+    "ActionRecord",
+    "ActionSummaryRecord",
+    "AttachmentRecord",
+    "BulkLinkOperationResult",
+    "BulkOperationResult",
+    "ChildDocument",
+    "ChildDocumentCollection",
+    "ChildImageCreateInput",
+    "ChildVersionRecord",
+    "ChildVersionSummaryRecord",
+    "CommentCategoryRecord",
+    "CommentRecord",
+    "Document",
+    "DocumentCollection",
+    "FieldHistoryRecord",
+    "HistoryInfoRecord",
+    "ImageInsightCellHandle",
+    "InsightCellHandle",
+    "InsightHandle",
+    "JobHandle",
+    "MapInsightCellHandle",
+    "NetworkInsightCellHandle",
+    "RelationshipCreateInput",
+    "RelationshipLinkRecord",
+    "RelationshipLinkUpdate",
+    "SheetRecord",
+    "SummaryInsightCellHandle",
+    "TableInsightCellHandle",
+    "TextAnalyticsInsightCellHandle",
+    "TextInsightCellHandle",
+    "TimelineInsightCellHandle",
+    "VersionRecord",
+    "VersionSummaryRecord",
+    "VersionValueRecord",
+    "SheetHandle",
+    "WorkspaceHandle",
+    "WorkspaceNode",
+    "WorkspaceRelationship",
+    "raise_on_errors",
+]

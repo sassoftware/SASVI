@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "ProfileUseData": {
+      "additionalProperties": false,
+      "description": "``sasvi profile use``: the new default, or ``null`` after ``--clear``.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Default"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "default",
+        "path"
+      ],
+      "title": "ProfileUseData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.profile.use/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/ProfileUseData"
+    },
+    "schema": {
+      "const": "sasvi.profile.use/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.profile.use/1",
+  "type": "object"
+}

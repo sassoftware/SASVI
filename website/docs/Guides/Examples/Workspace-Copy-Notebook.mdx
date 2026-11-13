@@ -1,0 +1,42 @@
+---
+sidebar_position: 2
+---
+
+import RepoLink from '@site/src/components/RepoLink';
+
+# Workspace notebook
+
+This notebook shows the workspace layer of the SDK: the link-analysis canvases that
+Visual Investigator stores on a document.
+
+It covers:
+
+- reading the workspaces on existing records with `document.workspaces.list()` and
+  `workspaces.get(workspace_id=...)`, and resolving a node back to its document
+- following a record's relationship links with `link.other_end(...)` to find two linked
+  documents
+- creating a record to hold a new workspace, and `workspaces.create(name=...)`
+- adding nodes with `nodes.add_document(...)` and `nodes.add_entity(...)`
+- drawing a custom link with `relationships.add(..., custom=True)`
+- styling a node with `node.style(...)` and labelling it with `node.update(label=...)`
+- reading and replacing the layout with `layout.get()` and `layout.set(...)`
+- copying a workspace with `duplicate(name=...)`, removing a node from the copy, and
+  deleting the copy
+- deleting the record the notebook created
+
+Open the source notebook here:
+
+- <RepoLink path="examples/workspaces_examples.ipynb">`examples/workspaces_examples.ipynb`</RepoLink>
+
+The reading sections only read. The rest of the notebook creates one record and
+workspaces on it, and runs only after you set `RUN_WRITES = True` in its settings cell.
+Run it against a non-production tenant. Existing records appear on the canvas as nodes,
+but the notebook does not change them, and its last code cell deletes the record it
+created.
+
+Some Visual Investigator versions accept node styling and custom labels and do not store
+them. The SDK reads the node back after each write and logs a WARNING that names every
+field the server did not keep.
+
+For the full workspace API, see the
+[workspaces section of the documents guide](../documents.md#workspaces).

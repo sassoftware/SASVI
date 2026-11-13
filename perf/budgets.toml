@@ -1,0 +1,116 @@
+version = 1
+
+[defaults.live]
+median_pct = 0.25
+median_ms = 25
+p95_pct = 0.35
+p95_ms = 50
+
+[defaults.micro]
+median_pct = 0.15
+median_ms = 0.02
+median_floor_pct = 1
+
+[provenance.live]
+baselines = "set before provenance was recorded; tenant and client machine unknown"
+
+[provenance.micro]
+implementation = "CPython"
+machine = "arm64"
+platform = "macOS-26.7.1-arm64-arm-64bit-Mach-O"
+processor = "arm"
+python = "3.14.2"
+recorded = "2026-10-16"
+
+[benchmarks."live.alerts.create.investigation"]
+suite = "live"
+baseline_median_ms = 900
+optional = true
+
+[benchmarks."live.alerts.list"]
+suite = "live"
+baseline_median_ms = 200
+baseline_p95_ms = 260
+
+[benchmarks."live.attachments.upload.investigation"]
+suite = "live"
+baseline_median_ms = 400
+
+[benchmarks."live.config.entity_types.list"]
+suite = "live"
+baseline_median_ms = 150
+baseline_p95_ms = 220
+
+[benchmarks."live.documents.create.investigation"]
+suite = "live"
+baseline_median_ms = 450
+
+[benchmarks."live.documents.update_fields.investigation"]
+suite = "live"
+baseline_median_ms = 300
+
+[benchmarks."live.insights.create.investigation"]
+suite = "live"
+baseline_median_ms = 450
+
+[benchmarks."live.insights.update.investigation"]
+suite = "live"
+baseline_median_ms = 400
+
+[benchmarks."live.reference_lists.create"]
+suite = "live"
+baseline_median_ms = 500
+
+[benchmarks."live.reference_lists.update_metadata"]
+suite = "live"
+baseline_median_ms = 250
+
+[benchmarks."live.search.count.investigation"]
+suite = "live"
+baseline_median_ms = 180
+baseline_p95_ms = 260
+
+[benchmarks."live.search.summary.investigation"]
+suite = "live"
+baseline_median_ms = 220
+baseline_p95_ms = 320
+
+[benchmarks."live.workspaces.create.investigation"]
+suite = "live"
+baseline_median_ms = 450
+
+[benchmarks."micro.client.bootstrap"]
+suite = "micro"
+baseline_median_ms = 0.201133
+
+[benchmarks."micro.documents.cell_payload.table"]
+suite = "micro"
+baseline_median_ms = 0.003583
+
+[benchmarks."micro.documents.sheet_payload.notesheet"]
+suite = "micro"
+baseline_median_ms = 0.008892
+
+[benchmarks."micro.entity_type_fields.large"]
+suite = "micro"
+baseline_median_ms = 0.347676
+
+[benchmarks."micro.entity_type_fields.medium"]
+suite = "micro"
+baseline_median_ms = 0.086104
+
+[benchmarks."micro.normalize_insight_cell_payload.table"]
+suite = "micro"
+baseline_median_ms = 0.003335
+
+[benchmarks."micro.search_request_payload.complex"]
+suite = "micro"
+baseline_median_ms = 0.046772
+
+[benchmarks."micro.serialize_field_values.large"]
+suite = "micro"
+baseline_median_ms = 0.037715
+
+[benchmarks."micro.serialize_field_values.medium"]
+suite = "micro"
+baseline_median_ms = 0.009445

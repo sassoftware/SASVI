@@ -1,0 +1,66 @@
+{
+  "$defs": {
+    "LoginData": {
+      "additionalProperties": false,
+      "description": "``sasvi auth login``: where the token was cached and for which tenant.",
+      "properties": {
+        "base_url": {
+          "title": "Base Url",
+          "type": "string"
+        },
+        "expires_at": {
+          "title": "Expires At",
+          "type": "number"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        },
+        "verify_ssl": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Verify Ssl"
+        }
+      },
+      "required": [
+        "status",
+        "path",
+        "base_url",
+        "expires_at",
+        "verify_ssl"
+      ],
+      "title": "LoginData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.auth.login/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/LoginData"
+    },
+    "schema": {
+      "const": "sasvi.auth.login/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.auth.login/1",
+  "type": "object"
+}

@@ -1,0 +1,84 @@
+loaders:
+  - type: python
+    search_path:
+      - src
+    # Single-file public modules, each keeping its own reference page.
+    modules:
+      - sasvi
+      - sasvi.config
+      - sasvi.errors
+      - sasvi.handles
+      - sasvi.values
+      - sasvi.redaction
+      - sasvi.settings
+      - sasvi.profiles
+      - sasvi.auth
+      - sasvi.custom
+      # Private top-level modules that define public top-level exports:
+      # SVIClient, compatibility()/CompatibilityInfo, configure_logging.
+      # tools/merge_api_reference.py folds their pages into sasvi/index.md.
+      - sasvi._client
+      - sasvi._compatibility
+      - sasvi._logging
+      # RequestPreview is exported from sasvi.search but defined here, so without
+      # this entry the class renders nowhere and the recipe that links to it
+      # breaks the build on a missing anchor.
+      - sasvi._preview
+      # Records that sasvi.admin re-exports but that are defined below the document
+      # runtime, so the runtime can import them without importing sasvi.admin.
+      - sasvi._condition_records
+      # The same, for sasvi.documents.JobHandle and the sasvi.admin relationship-type
+      # records and service.
+      - sasvi._job_handle
+      - sasvi._relationship_types
+      # sasvi.types re-exports the JSON aliases this module defines. An import
+      # renders no heading, so without this entry the three names appear nowhere.
+      - sasvi._typing
+    # Loaded as packages, not modules. Listing a package under `modules:` renders
+    # its __init__.py alone, so every re-exported name came out as a bare heading
+    # with no signature and no docstring: sasvi.workflows was 16 names in 39 lines.
+    # `packages:` walks the submodules that actually define those classes.
+    packages:
+      - sasvi.types
+      - sasvi.alerts
+      - sasvi.documents
+      - sasvi.search
+      - sasvi.workflows
+      - sasvi.reference_lists
+      - sasvi.insights
+      - sasvi.admin
+      - sasvi.entities
+
+processors:
+  - type: filter
+    skip_empty_modules: true
+    # Three clauses, in order:
+    #  - drop Indirection objects: these are `import` statements, and without this
+    #    the reference published `annotations`, `copy`, `Mapping`, `Any`,
+    #    `TypeVar`, `cast` and `overload` as if they were SDK API.
+    #  - drop underscore-prefixed members: private functions, attributes, classes.
+    #  - keep underscore-prefixed Modules: the public classes live in private
+    #    modules (sasvi/documents/_managers.py), and merge_api_reference.py folds
+    #    their pages into the package index so no private path is published.
+    #  - drop module loggers, TypeVars and ParamSpecs: ``logger =
+    #    logging.getLogger(...)``, ``DocT = TypeVar(...)`` and ``ParamSpec(...)``
+    #    are public-named data, not API (C3a-6, C5-12). They are told apart by
+    #    name or value, so a public type alias or constant that has no
+    #    docstring still renders as before.
+    expression: 'obj.__class__.__name__ != "Indirection" and (not name.startswith("_") or obj.__class__.__name__ == "Module") and not (obj.__class__.__name__ == "Variable" and (name == "logger" or "TypeVar(" in str(obj.value or "") or (obj.parent.__class__.__name__ == "Module" and str(obj.value or "").startswith(("logging.getLogger(", "TypeVar(", "ParamSpec(")))))'
+  - type: smart
+  - type: crossref
+
+renderer:
+  type: docusaurus
+  docs_base_path: website/docs
+  relative_output_path: api/generated
+  sidebar_top_level_label: API Reference
+  markdown:
+    use_fixed_header_levels: true
+    header_level_by_type:
+      Module: 2
+      Class: 3
+      Method: 4
+      Function: 3
+      Data: 3

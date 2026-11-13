@@ -1,0 +1,208 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+from __future__ import annotations
+
+from http import HTTPStatus
+from typing import Any
+
+import httpx
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.domain_node_collection_rep import DomainNodeCollectionRep
+from ...models.error_2 import Error2
+from ...models.get_summary_hierarchy_accept_item import (
+    GetSummaryHierarchyAcceptItem,
+)
+from ...models.validation_failure import ValidationFailure
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    user_id: str | Unset = UNSET,
+    accept_item: GetSummaryHierarchyAcceptItem | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(accept_item, Unset):
+        headers["Accept-Item"] = str(accept_item)
+
+    params: dict[str, Any] = {}
+
+    params["userId"] = user_id
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/reports/dispositionHierarchy/summary",
+        "params": params,
+    }
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> DomainNodeCollectionRep | Error2 | ValidationFailure | None:
+    if response.status_code == 200:
+        response_200 = DomainNodeCollectionRep.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = errors.parse_error_model(ValidationFailure, response)
+
+        return response_400
+
+    if response.status_code == 500:
+        response_500 = errors.parse_error_model(Error2, response)
+
+        return response_500
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[DomainNodeCollectionRep | Error2 | ValidationFailure]:
+    return Response(
+        status_code=errors.response_status(response),
+        content=response.content,
+        headers=response.headers,
+        parsed=errors.checked_parse(_parse_response, client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    user_id: str | Unset = UNSET,
+    accept_item: GetSummaryHierarchyAcceptItem | Unset = UNSET,
+) -> Response[DomainNodeCollectionRep | Error2 | ValidationFailure]:
+    """Get a summary hierarchy
+
+     Returns the hierarchy for the summary management reports. The full tree is returned if no user is
+    given.
+
+    Args:
+        user_id (str | Unset):
+        accept_item (GetSummaryHierarchyAcceptItem | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[DomainNodeCollectionRep | Error2 | ValidationFailure]
+    """
+
+    kwargs = _get_kwargs(
+        user_id=user_id,
+        accept_item=accept_item,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    user_id: str | Unset = UNSET,
+    accept_item: GetSummaryHierarchyAcceptItem | Unset = UNSET,
+) -> DomainNodeCollectionRep | Error2 | ValidationFailure | None:
+    """Get a summary hierarchy
+
+     Returns the hierarchy for the summary management reports. The full tree is returned if no user is
+    given.
+
+    Args:
+        user_id (str | Unset):
+        accept_item (GetSummaryHierarchyAcceptItem | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        DomainNodeCollectionRep | Error2 | ValidationFailure
+    """
+
+    return sync_detailed(
+        client=client,
+        user_id=user_id,
+        accept_item=accept_item,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    user_id: str | Unset = UNSET,
+    accept_item: GetSummaryHierarchyAcceptItem | Unset = UNSET,
+) -> Response[DomainNodeCollectionRep | Error2 | ValidationFailure]:
+    """Get a summary hierarchy
+
+     Returns the hierarchy for the summary management reports. The full tree is returned if no user is
+    given.
+
+    Args:
+        user_id (str | Unset):
+        accept_item (GetSummaryHierarchyAcceptItem | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[DomainNodeCollectionRep | Error2 | ValidationFailure]
+    """
+
+    kwargs = _get_kwargs(
+        user_id=user_id,
+        accept_item=accept_item,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    user_id: str | Unset = UNSET,
+    accept_item: GetSummaryHierarchyAcceptItem | Unset = UNSET,
+) -> DomainNodeCollectionRep | Error2 | ValidationFailure | None:
+    """Get a summary hierarchy
+
+     Returns the hierarchy for the summary management reports. The full tree is returned if no user is
+    given.
+
+    Args:
+        user_id (str | Unset):
+        accept_item (GetSummaryHierarchyAcceptItem | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        DomainNodeCollectionRep | Error2 | ValidationFailure
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            user_id=user_id,
+            accept_item=accept_item,
+        )
+    ).parsed

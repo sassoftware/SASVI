@@ -1,0 +1,240 @@
+# Live-test fixture manifest — the sdt_ ("SDK test") namespace.
+#
+# Declarative desired state for the config-plane fixtures the live suite runs
+# against. Parsed by tests/live_fixtures/provision.py (load_manifest) into the
+# vendored TenantManifest specs and reconciled against the tenant with
+# plan_provision / apply_provision. Every object name is sdt_-prefixed — the
+# harness refuses to stage actions outside that namespace.
+#
+# Conventions that keep the diff idempotent (empty plan on a provisioned tenant):
+# - No field labels: the server stores the titleized default, which
+#   scoping.normalize_observed strips back to None. Never set a field label
+#   equal to its titleized default.
+# - Event items carry no `id` (server-assigned on write, stripped on read-back).
+# - permissions.principal_label matches the auto-grant label create_entity
+#   writes ("Visual Investigator Users").
+
+version: 1
+
+reference_lists:
+  # Labels must be title-case: the server title-cases reference-list labels on
+  # write ("SDT Status" would come back "Sdt Status" and never converge).
+  # Enum-wired: sdt_person.status constrains against this list.
+  - name: sdt_status
+    label: Sdt Status
+    items:
+      - code: new
+        label: New
+      - code: open
+        label: Open
+      - code: closed
+        label: Closed
+  # Free-standing: exercised by reference-list CRUD tests.
+  - name: sdt_category
+    label: Sdt Category
+    items:
+      - code: alpha
+        label: Alpha
+      - code: beta
+        label: Beta
+
+entities:
+  # Full FieldKind matrix — one business field per kind (string, text, enum,
+  # ref, user_ref, boolean, date, datetime, integer, number, object_json,
+  # list_json) plus a masked string and lat/lon numbers for the location event.
+  - name: sdt_person
+    table_name: sdt_person
+    primary_key_name: sdt_person_id
+    display_field_name: full_name
+    # Document history assertions (documents/child suites) need the DH history
+    # endpoint, which is per-type opt-in.
+    history_enabled: true
+    fields:
+      - name: full_name
+        kind: string
+        required: true
+      - name: bio
+        kind: text
+        required: false
+      - name: status
+        kind: enum
+        required: false
+        reference_list_name: sdt_status
+      - name: employer_ref
+        kind: ref
+        required: false
+      # Added 2026-10-06 to test a multi-select list write. The server
+      # accepts allowMultipleSelections only on USER_GROUP fields (DH3153 on
+      # reference data), and a storedObjects PUT cannot remove a field, so it
+      # stays as a second single-select enum.
+      - name: tags
+        kind: enum
+        required: false
+        reference_list_name: sdt_status
+      - name: assigned_to
+        kind: user_ref
+        required: false
+      - name: is_active
+        kind: boolean
+        required: false
+      - name: born_on
+        kind: date
+        required: false
+      - name: last_seen_at
+        kind: datetime
+        required: false
+      - name: visit_count
+        kind: integer
+        required: false
+      - name: risk_score
+        kind: number
+        required: false
+        precision: 10
+        scale: 2
+      - name: profile_json
+        kind: object_json
+        required: false
+      - name: aliases_json
+        kind: list_json
+        required: false
+      - name: national_id
+        kind: string
+        required: false
+        masked: true
+        authorized_to_reveal_masked:
+          - id: sviusrs
+            type: group
+      - name: last_lat
+        kind: number
+        required: false
+      - name: last_lon
+        kind: number
+        required: false
+    events:
+      # Timeline (date) item: point timestamps are tokenized text.
+      - category: seen
+        label: Last seen
+        point_timestamp: '{last_seen_at}'
+      # Map (location) item: lat/lon are bare field specifiers.
+      - category: position
+        label: Last position
+        latitude: last_lat
+        longitude: last_lon
+    # Image categories: the image tests upload into the first one.
+    # The wire label is `displayName`; the server rejects a category without one.
+    file_categories:
+      - name: photo
+        label: Photo
+        allow_multiple: true
+    children:
+      - name: sdt_note
+        table_name: sdt_note
+        primary_key_name: sdt_note_id
+        display_field_name: title
+        history_enabled: true
+        fields:
+          - name: title
+            kind: string
+            required: true
+          - name: body
+            kind: text
+            required: false
+          - name: noted_at
+            kind: datetime
+            required: false
+        file_categories:
+          - name: scan
+            label: Scan
+            allow_multiple: true
+
+  - name: sdt_org
+    table_name: sdt_org
+    primary_key_name: sdt_org_id
+    display_field_name: org_name
+    history_enabled: true
+    fields:
+      - name: org_name
+        kind: string
+        required: true
+      - name: summary
+        kind: text
+        required: false
+      - name: founded_on
+        kind: date
+        required: false
+      - name: employee_count
+        kind: integer
+        required: false
+      - name: hq_lat
+        kind: number
+        required: false
+      - name: hq_lon
+        kind: number
+        required: false
+    events:
+      - category: hq
+        label: Headquarters
+        latitude: hq_lat
+        longitude: hq_lon
+    file_categories:
+      - name: logo
+        label: Logo
+        allow_multiple: true
+
+# key == relationship_name (validated); all names <= 25 chars (wire limit);
+# reverse_name is mandatory (the API rejects a blank one — DH3700).
+relationships:
+  - key: sdt_employment
+    relationship_name: sdt_employment
+    label: Works at
+    reverse_name: sdt_employs
+    reverse_label: Employs
+    table_name: sdt_employment
+    from_entity: sdt_person
+    to_entity: sdt_org
+    cardinality: MANY_TO_MANY
+    color: '#1F77B4'
+    width: 2
+    dash_type: dashed
+  # Symmetric self-referencing LINK. The server only allows `symmetric` when
+  # from == to (DH4140), and self-relationships need the vendored payload
+  # builder's bridge-FK disambiguation patch (see _provision/__init__).
+  - key: sdt_knows
+    relationship_name: sdt_knows
+    label: Knows
+    reverse_name: sdt_known_by
+    reverse_label: Known by
+    table_name: sdt_knows
+    from_entity: sdt_person
+    to_entity: sdt_person
+    cardinality: MANY_TO_MANY
+    symmetric: true
+
+# Full CRUD to the standard sviusrs group on every entity and child. Explicit
+# even though create_entity auto-grants the same rule — keeps the diff
+# idempotent (principal_label matches the auto-grant's conditionName).
+permissions:
+  - target_entity_name: sdt_person
+    principal: sviusrs
+    principal_label: Visual Investigator Users
+    perms:
+      create: true
+      read: true
+      update: true
+      delete: true
+  - target_entity_name: sdt_org
+    principal: sviusrs
+    principal_label: Visual Investigator Users
+    perms:
+      create: true
+      read: true
+      update: true
+      delete: true
+  - target_entity_name: sdt_note
+    principal: sviusrs
+    principal_label: Visual Investigator Users
+    perms:
+      create: true
+      read: true
+      update: true
+      delete: true

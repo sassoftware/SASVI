@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "VersionData": {
+      "additionalProperties": false,
+      "description": "``sasvi version``: the SDK version and its compatibility record.",
+      "properties": {
+        "compatibility": {
+          "additionalProperties": true,
+          "title": "Compatibility",
+          "type": "object"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "compatibility"
+      ],
+      "title": "VersionData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.version/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/VersionData"
+    },
+    "schema": {
+      "const": "sasvi.version/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.version/1",
+  "type": "object"
+}

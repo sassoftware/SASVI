@@ -1,0 +1,40 @@
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+artifacts/
+website/.docusaurus/
+website/build/
+website/node_modules/
+.coverage
+.coverage.*
+coverage.xml
+live-coverage.xml
+# Screenshots and base64 dumps must never be committed; only
+# two fixed names were, so a token dump under any other name was one `git add .`
+# from a commit.
+*.png
+# The one exception. Docs screenshots are reviewed images of public pages;
+# tests/test_workflow_hygiene.py keeps this the only re-included PNG path.
+!website/static/img/contributing/*.png
+*.b64
+.env
+# Local scratch artifacts — never commit (dev.ipynb leaked a JWT once).
+dev.ipynb
+test.ipynb
+.ipynb_checkpoints/
+alert_refs.json
+.playwright-mcp/
+.DS_Store
+.cache/
+.captures/
+# The OpenAPI specs are SAS's files. They are not redistributed here;
+# `python -m tools.generate_sdk --fetch` downloads them and checks each against
+# the SHA-256 pinned in tools/generate_sdk/_specs.py.
+openapi_definitions/*.yml
+openapi_definitions/*.yaml

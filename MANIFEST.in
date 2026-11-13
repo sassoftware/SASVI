@@ -1,0 +1,15 @@
+# Setuptools' default sdist pattern copied the 192 top-level tests/test_*.py
+# files without conftest.py, the subpackages or the repository files they read, so a
+# packager running the tests from the sdist failed at import. The tests need the
+# whole repository (tools/, .github/, website/docs/, examples/); they run from a
+# checkout, not from the sdist. The changelog ships because project.urls points at it.
+# Nothing outside the package and its packaging files belongs in the sdist.
+prune tests
+prune website
+prune examples
+prune internal
+prune security
+prune artifacts
+prune openapi_definitions
+exclude .env .env.* backlog.md LEARNINGS.md
+include CHANGELOG.md

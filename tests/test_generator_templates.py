@@ -1,0 +1,64 @@
+# Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""Guards for the custom generator template.
+
+``tools/generate_sdk/templates/endpoint_module.py.jinja`` replaces the
+generator's own endpoint template so that operations with a binary response get
+``stream()`` and ``stream_async()``. The template has no blocks to extend, so it
+is a full copy. These tests keep the copy honest across generator upgrades and
+pin which generated modules carry the stream functions.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import openapi_python_client
+
+from tools.generate_sdk._generator import TEMPLATE_DIR
+
+_ROOT = Path(__file__).resolve().parents[1]
+_GENERATED = _ROOT / "src" / "sasvi" / "_generated"
+_PACKAGE_TEMPLATES = Path(openapi_python_client.__file__).resolve().parent / "templates"
+_OUR_BLOCK = re.compile(r"\{# sasvi-stream:start #\}.*?\{# sasvi-stream:end #\}\n", re.DOTALL)
+
+#: Every generated operation with a binary 2xx response, as ``<service>/api/...``.
+_STREAMING_MODULES = {
+    "alerts/api/config/get_config.py",
+    "datahub/api/files/get_detached_file.py",
+    "datahub/api/files/get_file_associated_with_child_object.py",
+    "datahub/api/files/get_file_associated_with_object.py",
+    "datahub/api/icons/get_icon_bytes.py",
+    "datahub/api/icons/get_icon_bytes_by_name.py",
+    "transport/api/export/export_all.py",
+}
+
+
+def test_only_the_endpoint_template_is_replaced() -> None:
+    """A second replaced template would need its own drift check."""
+    assert sorted(path.name for path in TEMPLATE_DIR.iterdir()) == ["endpoint_module.py.jinja"]
+
+
+def test_the_endpoint_template_is_the_packages_own_plus_the_stream_blocks() -> None:
+    """Fails when a generator upgrade changes the upstream template.
+
+    Re-sync the copy: take the new upstream file and put the two
+    ``sasvi-stream`` blocks back in the same places.
+    """
+    ours = (TEMPLATE_DIR / "endpoint_module.py.jinja").read_text(encoding="utf-8")
+    upstream = (_PACKAGE_TEMPLATES / "endpoint_module.py.jinja").read_text(encoding="utf-8")
+    assert len(_OUR_BLOCK.findall(ours)) == 2
+    assert _OUR_BLOCK.sub("", ours) == upstream
+
+
+def test_stream_functions_exist_exactly_where_the_response_is_binary() -> None:
+    carrying = {
+        path.relative_to(_GENERATED).as_posix()
+        for path in _GENERATED.rglob("*.py")
+        if "\ndef stream(" in path.read_text(encoding="utf-8")
+    }
+    assert carrying == _STREAMING_MODULES
+    for relative in _STREAMING_MODULES:
+        source = (_GENERATED / relative).read_text(encoding="utf-8")
+        assert "\nasync def stream_async(" in source, relative

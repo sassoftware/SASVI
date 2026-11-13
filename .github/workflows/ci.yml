@@ -1,0 +1,290 @@
+name: ci
+
+# Every `uses:` is pinned to a specific patch version, enforced by
+# `tools/check_actions_pinned.py` via `python -m tools.verify`. Operators
+# should convert these to 40-char commit SHAs (one per line, with the version
+# in a trailing comment). Enable Dependabot for the github-actions ecosystem
+# so bumps surface as PRs.
+#
+# Tenant credentials in the perf workflow are scoped at the step level,
+# not the job level — see perf.yml.
+#
+# This workflow installs the exact uv.lock closure with
+# `uv sync --frozen` (which installs the lock's pins and hashes without
+# resolving) and runs pip-audit against that closure on every PR.
+# `--frozen` does not check that the lock matches pyproject.toml, so a
+# stale lock installed and passed. Every frozen install now runs after
+# `uv lock --check`, and the uv version is pinned so its lock format and
+# checks cannot change under the gate.
+
+on:
+  pull_request:
+  push:
+    # Feature branches are exercised via their PR; pushing to a shared branch
+    # (or the rare direct push) still runs the gate. This avoids the duplicate
+    # PR-plus-push run for in-repo branches.
+    branches: [main, dev]
+
+# Cancel a superseded run when new commits land on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          # Do not leave GITHUB_TOKEN in .git/config for downstream steps
+          # (any malicious install script during dependency installation could
+          # otherwise harvest it).
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Cache uv downloads
+        uses: actions/cache@v4.2.0
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-py${{ matrix.python-version }}-
+      - name: Install from lockfile
+        # `uv lock --check` fails a lock that no longer matches pyproject.toml;
+        # `--frozen` then installs exactly its pinned closure and hashes.
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Export the audited dependency closures
+        # The scan below used to be a bare `uvx pip-audit --strict`.
+        # `uvx` runs the tool in its own ephemeral environment, and pip-audit
+        # with no requirements file audits whatever environment it is in --
+        # so CI was scanning pip-audit's own dependencies. `httpx` and
+        # `pydantic` were never in the inventory. Export what the project
+        # actually installs, and hand the scanner that.
+        #
+        # `--no-dev` drops the dev dependency *group*; `dev` here is an
+        # extra, which uv already leaves out by default. The flag is a no-op,
+        # so "core" rests on that default rather than on anything asserted --
+        # which is why the next step checks what actually came back.
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt \
+            --output-file audit-core.txt
+          uv export --frozen --no-dev --no-emit-project --extra cli \
+            --format requirements-txt --output-file audit-cli.txt
+          uv export --frozen --no-dev --no-emit-project --extra dev \
+            --format requirements-txt --output-file audit-dev.txt
+      - name: Assert the audited closures are the real ones
+        # `pip-audit --strict -r <empty file>` exits 0. Pointing the scanner at
+        # an export without checking what came back means a renamed uv
+        # flag or a silently short export reproduces the original failure -- a
+        # green gate covering nothing -- one level removed. Name the packages
+        # whose absence means the scan was not covering the SDK.
+        run: |
+          set -euo pipefail
+          check() {
+            file="$1"; shift
+            # `|| true` on the counts only: an empty export must reach the
+            # named-package check below and fail with a message that says why,
+            # not die on grep's "no matches" exit.
+            echo "--- $file: $(grep -cE '^[a-z0-9._-]+==' "$file" || true) pinned packages ---"
+            grep -oE '^[a-z0-9._-]+==[^ ]+' "$file" | tr '\n' ' ' || true
+            echo
+            for pkg in "$@"; do
+              if ! grep -qE "^${pkg}==" "$file"; then
+                echo "::error::${pkg} is missing from ${file}; the audit did not cover it"
+                exit 1
+              fi
+            done
+          }
+          check audit-core.txt httpx pydantic
+          check audit-cli.txt httpx pydantic typer rich
+          check audit-dev.txt mypy ruff pytest
+      - name: Vulnerability scan
+        # A known CVE in any pinned dependency fails the build. Soft-failing on
+        # transient PyPI hiccups by piping through `|| true` is *not* used here
+        # on purpose: security findings must fail loud. The scanner is pinned so
+        # the gate cannot change under us. The dev extra is scanned too: those
+        # tools run on maintainer machines and in this workflow, so a CVE there
+        # is worth stopping for even though it never ships to users.
+        # Reviewed exceptions live in audit-exceptions.json with a
+        # review_by date, one closure each. tools/check_pip_audit.py prints the
+        # --ignore-vuln flags for the closure and fails once a date has passed,
+        # the way tools/check_npm_audit.py does for the website lock. The one
+        # exception written as a literal flag here had its date in a comment,
+        # which nothing could enforce.
+        run: |
+          set -euo pipefail
+          for closure in core cli dev; do
+            ignore=$(python -m tools.check_pip_audit --closure "$closure")
+            # shellcheck disable=SC2086 # the flags are one `--ignore-vuln <id>` per line
+            uvx --quiet --from 'pip-audit==2.10.1' pip-audit --strict $ignore \
+              --format json --output "audit-${closure}.json" -r "audit-${closure}.txt"
+          done
+      - name: Prove the audit gate can fail
+        # A gate nobody has seen go red is a gate nobody has tested.
+        # Install a release with known advisories into a throwaway environment
+        # and require pip-audit to reject it. `--path` reads installed
+        # distributions, so this needs no dependency resolution of its own.
+        run: |
+          set -euo pipefail
+          uv venv --quiet audit-canary-venv
+          uv pip install --quiet --python audit-canary-venv/bin/python --no-deps 'jinja2==2.10'
+          site=$(audit-canary-venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+          # Any non-zero exit used to count as "tripped", so a scanner
+          # that could not run (feed down, bad install) passed the canary. The
+          # report has to name the planted Jinja2 release and its advisories.
+          status=0
+          uvx --quiet --from 'pip-audit==2.10.1' pip-audit --strict --path "$site" \
+            --format json --output audit-canary.json || status=$?
+          rm -rf audit-canary-venv
+          python - "$status" audit-canary.json <<'PY'
+          import json
+          import sys
+
+          status, report = int(sys.argv[1]), sys.argv[2]
+          if status != 1:
+              sys.exit(f"::error::pip-audit exited {status}, not 1: the scanner failed, it did not detect")
+          try:
+              data = json.load(open(report))
+          except (OSError, ValueError) as exc:
+              sys.exit(f"::error::pip-audit wrote no readable report: {exc}")
+          found = [
+              dep for dep in data.get("dependencies", [])
+              if dep.get("name", "").lower() == "jinja2" and dep.get("vulns")
+          ]
+          if not found:
+              sys.exit("::error::the report does not list the planted jinja2 advisories, so the gate proves nothing")
+          print(f"audit canary tripped as expected: {len(found[0]['vulns'])} jinja2 advisories")
+          PY
+      - name: Retain the audit inventories
+        # The review asked for machine-readable results that outlive the run.
+        if: always()
+        uses: actions/upload-artifact@v4.6.0
+        with:
+          name: dependency-audit-py${{ matrix.python-version }}
+          path: |
+            audit-*.txt
+            audit-*.json
+          if-no-files-found: warn
+      - name: Run verification suite
+        run: .venv/bin/python -m tools.verify
+
+  cli-highest:
+    # Every job above installs the frozen lock, which pins typer 0.24
+    # and click 8.4. The declared ranges admit typer 0.27 and click 8.5, which
+    # is what a fresh `pip install "sasvi[cli]"` resolves, and typer 0.27
+    # vendors click. This cell upgrades the declared requirements to their
+    # newest allowed releases over the locked environment and runs the suite,
+    # so the install users get is the one that is tested.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.14"
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Offline suite against the highest allowed dependencies
+        run: .venv/bin/python -m tools.verify_matrix --highest --skip-suite --python 3.14
+
+  package:
+    # Tools/wheel_smoke.py builds the wheel, installs it into a clean
+    # venv and imports it from a directory holding no source. It was written
+    # as a release check, named in the release-acceptance doc, and run by nobody. The
+    # project claims "Operating System :: OS Independent"; nothing tested that
+    # either, and tools/wheel_smoke.py carries a win32 branch no run reached.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        run: |
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Wheel smoke test
+        run: uv run python -m tools.wheel_smoke
+
+  docs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./website
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Install docs tooling
+        working-directory: .
+        # This was an unpinned editable install of the dev extra, a
+        # fresh resolution, while the verify job installs the committed
+        # closure. The reference-drift check below compares generated output,
+        # so an upstream pydoc-markdown release could turn this job red with no
+        # change here.
+        run: |
+          python -m pip install --upgrade pip "uv==0.9.22"
+          uv lock --check
+          uv sync --frozen --extra dev
+      - name: Regenerate API reference and fail on drift
+        working-directory: .
+        # The published reference is generated from docstrings. Regenerate it and
+        # fail if the committed pages under website/docs/api/generated are stale, so a
+        # docstring edit can never silently diverge from the reference.
+        run: |
+          rm -rf website/docs/api/generated
+          .venv/bin/python -m tools.render_api_reference
+          .venv/bin/python -m tools.merge_api_reference website/docs/api/generated
+          git diff --exit-code -- website/docs/api/generated \
+            || (echo "::error::website/docs/api/generated is stale. Run scripts/build_docs.sh and commit." && exit 1)
+      - uses: actions/setup-node@v4.2.0
+        with:
+          # The locked mermaid 12 needs Node 22.12 or later, and Node 20
+          # reached end of life on 2026-04-30. Matches engines in package.json.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      # The documented typecheck failed on TypeScript 7 (TS5102) and no
+      # job ran it, so nobody saw.
+      - run: npm run typecheck
+      - name: Audit the website lock
+        working-directory: .
+        # npm audit cannot accept a single advisory, so it ran nowhere and the
+        # lock collected 90 vulnerable packages. The checker fails on any
+        # advisory without a dated entry in website/audit-exceptions.json, and
+        # on a report that is not one (npm could not reach the registry).
+        run: |
+          (cd website && npm audit --json) > npm-audit.json || true
+          .venv/bin/python -m tools.check_npm_audit npm-audit.json
+      - run: npm run build

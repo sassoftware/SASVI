@@ -1,0 +1,23 @@
+{
+  "$id": "sasvi.alert.scorecard/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+    },
+    "schema": {
+      "const": "sasvi.alert.scorecard/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.alert.scorecard/1",
+  "type": "object"
+}

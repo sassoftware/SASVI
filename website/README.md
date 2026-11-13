@@ -1,17 +1,18 @@
 # Website
 
 This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+The pages live in [`docs/`](./docs/index.md), and [`sidebars.ts`](./sidebars.ts) sets the navigation.
 
 ### Installation
 
 ```
-$ yarn
+$ npm ci
 ```
 
 ### Local Development
 
 ```
-$ yarn start
+$ npm start
 ```
 
 This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
@@ -19,23 +20,14 @@ This command starts a local development server and opens up a browser window. Mo
 ### Build
 
 ```
-$ yarn build
+$ npm run build
 ```
 
 This command generates static content into the `build` directory and can be served using any static contents hosting service.
 
+The API reference under `docs/api/generated` is generated from the package docstrings.
+To regenerate it and build the site in one step, run `scripts/build_docs.sh` from the repository root.
+
 ### Deployment
 
-Using SSH:
-
-```
-$ USE_SSH=true yarn deploy
-```
-
-Not using SSH:
-
-```
-$ GIT_USER=<Your GitHub username> yarn deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+The [`deploy-doc.yml`](../.github/workflows/deploy-doc.yml) workflow rebuilds the site and pushes it to the `gh-pages` branch when CI passes on `main`.

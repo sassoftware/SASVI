@@ -1,0 +1,31 @@
+---
+sidebar_position: 3
+---
+
+import RepoLink from '@site/src/components/RepoLink';
+
+# Custom endpoint cascading data notebook
+
+This notebook uses `sasvi.custom` to work with Visual Investigator cascading reference data
+at `/svi-datahub/admin/cascadingData`. That endpoint is not in the public Data Hub API
+specification the SDK is generated from, so the SDK has no typed helper for it and the notebook
+owns the payload shape. Check the payloads against your tenant, because the endpoint can change
+between releases.
+
+It covers:
+
+- reading an existing hierarchy, named in the settings cell, and printing it as a tree
+- creating a disposable hierarchy with a timestamped name
+- adding a code and changing a label by sending the full hierarchy back with `PUT`, with
+  `If-Match` when the read returned an ETag
+- deleting the disposable hierarchy
+
+The writes stay off until you set `RUN_WRITES = True`, and they touch only the hierarchy the
+notebook creates.
+
+Open the source notebook here:
+
+- <RepoLink path="examples/custom_endpoints/custom_endpoints_cascading_data.ipynb">`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`</RepoLink>
+
+Read it after [Custom endpoint requests](../custom-endpoints.md) if you want a concrete example
+of raw requests that still reuse the SDK's auth, retry, TLS, timeout, and logging configuration.

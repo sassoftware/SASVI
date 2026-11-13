@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "RawBodyData": {
+      "additionalProperties": false,
+      "description": "``sasvi raw`` when the body is not JSON.",
+      "properties": {
+        "body": {
+          "title": "Body"
+        },
+        "status_code": {
+          "title": "Status Code",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status_code",
+        "body"
+      ],
+      "title": "RawBodyData",
+      "type": "object"
+    },
+    "RawHeadersData": {
+      "additionalProperties": false,
+      "description": "``sasvi raw --show-headers``: the status line, headers and body.",
+      "properties": {
+        "body": {
+          "title": "Body"
+        },
+        "headers": {
+          "additionalProperties": true,
+          "title": "Headers",
+          "type": "object"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "status_code": {
+          "title": "Status Code",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "method",
+        "path",
+        "status_code",
+        "headers",
+        "body"
+      ],
+      "title": "RawHeadersData",
+      "type": "object"
+    },
+    "RawItemsData": {
+      "additionalProperties": false,
+      "description": "``sasvi raw`` when the body is a JSON array.",
+      "properties": {
+        "items": {
+          "items": {},
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "RawItemsData",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.raw.get/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RawHeadersData"
+        },
+        {
+          "$ref": "#/$defs/RawItemsData"
+        },
+        {
+          "$ref": "#/$defs/RawBodyData"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      ],
+      "title": "Data"
+    },
+    "schema": {
+      "const": "sasvi.raw.get/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.raw.get/1",
+  "type": "object"
+}

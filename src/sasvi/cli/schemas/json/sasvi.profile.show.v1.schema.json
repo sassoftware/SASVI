@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "ProfileRecord": {
+      "additionalProperties": false,
+      "description": "One profile, as ``sasvi profile list`` and ``show`` print it.",
+      "properties": {
+        "auth": {
+          "anyOf": [
+            {
+              "enum": [
+                "login",
+                "client-credentials",
+                "password",
+                "token"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Auth"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Base Url"
+        },
+        "client_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Client Id"
+        },
+        "default": {
+          "title": "Default",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "verify_ssl": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verify Ssl"
+        }
+      },
+      "required": [
+        "name",
+        "default",
+        "base_url",
+        "verify_ssl",
+        "client_id",
+        "auth"
+      ],
+      "title": "ProfileRecord",
+      "type": "object"
+    }
+  },
+  "$id": "sasvi.profile.show/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "$ref": "#/$defs/ProfileRecord"
+    },
+    "schema": {
+      "const": "sasvi.profile.show/1",
+      "title": "Schema",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "data"
+  ],
+  "title": "sasvi.profile.show/1",
+  "type": "object"
+}
