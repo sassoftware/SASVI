@@ -58,7 +58,7 @@ dev = [
   # no wheel for Python 3.12+ and its sdist no longer builds.
   "PyYAML>=6.0.3,<7",
   "coverage==7.10.6",
-  "mypy==1.17.1",
+  "mypy==2.4.1",
   "openapi-python-client==0.29.1",
   "pydoc-markdown>=4.8,<5",
   # Docspec-python 2.2.1 pins black<24, which carries three advisories.
