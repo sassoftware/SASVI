@@ -52,7 +52,7 @@ cli = [
   "rich>=13,<15",
 ]
 dev = [
-  "build==1.2.2.post1",
+  "build==1.6.1",
   # PyYAML was a runtime dependency that src/sasvi never imports; only the
   # generator, the live-fixture manifest and the tests read YAML. 6.0 has
   # no wheel for Python 3.12+ and its sdist no longer builds.
