@@ -17,7 +17,7 @@ jobs:
   micro-perf:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5.4.0
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-22.04
     environment: perf-live
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5.4.0
