@@ -267,7 +267,7 @@ jobs:
           .venv/bin/python -m tools.merge_api_reference website/docs/api/generated
           git diff --exit-code -- website/docs/api/generated \
             || (echo "::error::website/docs/api/generated is stale. Run scripts/build_docs.sh and commit." && exit 1)
-      - uses: actions/setup-node@v4.2.0
+      - uses: actions/setup-node@v7.1.0
         with:
           # The locked mermaid 12 needs Node 22.12 or later, and Node 20
           # reached end of life on 2026-04-30. Matches engines in package.json.
