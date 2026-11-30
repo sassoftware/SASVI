@@ -119,15 +119,18 @@ Full matrix:
 
 ## Installation
 
-Install from GitHub. Update pip first.
+Install from PyPI:
 
 ```bash
 pip install --upgrade pip
+pip install sasvi
 ```
 
-Pick the form that matches how you authenticate to GitHub.
+For the command-line interface too, install `sasvi[cli]`.
 
 Supported Python versions for this release: 3.11, 3.12, 3.13, and 3.14.
+
+To install the current `main` instead, pick the form that matches how you authenticate to GitHub.
 
 HTTPS
 ```bash
@@ -277,7 +280,7 @@ This project requires the following dependencies.
 | `httpx2` | [BSD 3-Clause](https://github.com/pydantic/httpx2/blob/main/LICENSE.md) |
 | `pydantic` | [MIT](https://github.com/pydantic/pydantic/blob/main/LICENSE) |
 
-The optional command-line interface (`pip install "sasvi[cli] @ git+https://github.com/sassoftware/SASVI.git"`) adds the following dependencies.
+The optional command-line interface (`pip install "sasvi[cli]"`) adds the following dependencies.
 
 | Dependency | License |
 | ---------- | ------- |

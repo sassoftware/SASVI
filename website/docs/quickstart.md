@@ -22,24 +22,18 @@ If those env vars aren't set, follow the full quickstart below.
 
 ## 1. Install
 
-The package is not on PyPI. Install it from GitHub, over HTTPS:
+Install the package from PyPI:
 
 ```bash
 python -m pip install --upgrade pip
-pip install "git+https://github.com/sassoftware/SASVI.git"
-```
-
-If you authenticate to GitHub with an SSH key, use:
-
-```bash
-pip install "git+ssh://git@github.com/sassoftware/SASVI.git"
+pip install sasvi
 ```
 
 The `sasvi` command-line tool ships behind an extra, so ask for it if you want the
 CLI as well as the library:
 
 ```bash
-pip install "sasvi[cli] @ git+https://github.com/sassoftware/SASVI.git"
+pip install "sasvi[cli]"
 ```
 
 Contributors working from a clone install the checkout itself:

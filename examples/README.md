@@ -39,11 +39,11 @@ with a self-signed certificate, set `SASVI_VERIFY_SSL` to the path of its CA bun
 `false` on a test tenant only. Each notebook loads a `.env` file from the repository root
 with `python-dotenv` when there is one.
 
-The package is not on PyPI, and neither `python-dotenv` nor Jupyter
-is a dependency of `sasvi`, so install all three from their sources:
+Neither `python-dotenv` nor Jupyter
+is a dependency of `sasvi`, so install all three:
 
 ```bash
-pip install "git+https://github.com/sassoftware/SASVI.git" python-dotenv jupyter
+pip install sasvi python-dotenv jupyter
 ```
 
 Set the variables in your shell, or put them in `.env` at the repository root (it is

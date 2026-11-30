@@ -9,19 +9,15 @@ automatable in CI.
 
 ## Install
 
-`sasvi` is not published on PyPI, so install it from GitHub the way
-[the README](https://github.com/sassoftware/SASVI/blob/main/README.md) describes. The CLI
+Install `sasvi` from PyPI. The CLI
 ships as an optional extra to keep the core SDK dependency-light, so ask for the `cli` extra:
 
 ```bash
-pip install "sasvi[cli] @ git+https://github.com/sassoftware/SASVI.git"
+pip install "sasvi[cli]"
 ```
 
-Use `git+ssh://git@github.com/sassoftware/SASVI.git` instead if your git is set up for SSH
-keys rather than a personal access token.
-
 That installs `typer` and `rich` and puts a `sasvi` script on your `PATH`. The plain
-`pip install "git+https://github.com/sassoftware/SASVI.git"` keeps working for library
+`pip install sasvi` keeps working for library
 consumers; they just don't get the `sasvi` command.
 
 Verify the install:
