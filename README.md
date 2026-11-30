@@ -1,25 +1,27 @@
 # sasvi: an easy-to-use SDK for SAS Visual Investigator
 
-## Overview
-
 `sasvi` is a Python SDK for SAS Visual Investigator. It gives you task-oriented methods for the
-common work of an investigation, plus raw wrappers over the REST API for everything else. Covered
-today: documents and entities, alerts, search, workflows, attachments, workspaces, insight sheets,
-reference lists, custom endpoints, indexing, and solution configuration.
+common work of an investigation, plus raw wrappers over the REST API for everything else.
 
-The SAS Visual Investigator REST API is powerful but schema-driven. Callers assemble payload
-shapes instead of calling a method named after the task. `sasvi` wraps the common tasks in named
-methods and keeps the raw endpoint layer available for everything else.
+```bash
+pip install sasvi
+```
 
-**Documentation: [sassoftware.github.io/SASVI](https://sassoftware.github.io/SASVI/)**
+Needs Python 3.11 or later. [More install options](#installation) ·
+[Documentation](https://sassoftware.github.io/SASVI/)
 
 > [!NOTE]
 > **`sasvi` is in beta.** Releases are numbered `0.x`, and a minor release (`0.1` to `0.2`) may
 > change or remove public API. Every such change is listed in the
 > [changelog](https://github.com/sassoftware/SASVI/blob/main/CHANGELOG.md).
-> Patch releases only fix bugs, so pin a minor release, for example `sasvi~=0.2.0`.
+> Patch releases only fix bugs, so [pin a minor release](#installation).
 > Please report what breaks or is missing through a
 > [GitHub issue](https://github.com/sassoftware/SASVI/issues).
+
+## Overview
+
+Covered today: entities, alerts, search, workflows, attachments, workspaces, insight pages,
+reference lists, custom endpoints, indexing, and solution configuration.
 
 - [Overview](#overview)
   - [What you can do](#what-you-can-do)
@@ -87,14 +89,22 @@ See the [full matrix](https://sassoftware.github.io/SASVI/concepts/compatibility
 
 ## Installation
 
+Install `sasvi` from [PyPI](https://pypi.org/project/sasvi/):
+
 ```bash
 pip install sasvi
 ```
 
-For the command-line interface too:
+To get the `sasvi` command as well, install the `cli` extra:
 
 ```bash
 pip install "sasvi[cli]"
+```
+
+In a project you deploy, pin the minor release:
+
+```bash
+pip install "sasvi~=0.2.0"
 ```
 
 To use `sasvi` from PROC PYTHON, SAS Studio or SAS Intelligent Decisioning, see
