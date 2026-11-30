@@ -3,14 +3,14 @@
   "date": "2026-11-30",
   "tier": "3",
   "counts": {
-    "passed": 153,
+    "passed": 155,
     "failed": 0,
     "errors": 0,
     "skipped": 5
   },
   "trees": {
-    "src": "efa94ba9a36007289bd33bb15a33531bcd547bbc",
-    "tests": "0df48556495840a300649ba08bf999feb589bc2c"
+    "src": "32033da2a5eb7023efc16fc4eb796d1cd355c7b9",
+    "tests": "15e90fc29acaed7f1c7a9991aad42122d5e686bb"
   },
   "service_api_versions": {
     "svi-alert": 2,
