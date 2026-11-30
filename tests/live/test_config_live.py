@@ -385,21 +385,16 @@ def test_live_reindex_recipe_on_a_manifest_entity(
 
     Scoped to one manifest type so nothing outside the ``sdt_`` namespace is
     touched. There is no published job-status endpoint, so the load is waited
-    for through the search hit count of the promoted generation, which the
-    ``reindex_document`` fixture guarantees is at least one.
+    for until the promoted generation returns the ``reindex_document``.
     """
     entity = next(iter(fixture_map.entities.values()))
     indexing = live_client.admin.indexing
-    # ``.text("*")`` escapes the asterisk and searched for a literal
-    # "*", which matches nothing, so the precondition below never held. The
-    # match-all wildcard is raw Lucene: ``Q.text("*")``.
-    search = live_client.search.types(entity.name).query(Q.text("*"))
-    # ``count() >= expected_hits`` was trivially true at zero, so the
-    # reindex was never shown to have loaded anything. A document of the
-    # manifest entity must be searchable before the recipe starts.
-    eventually(lambda: search.count() >= 1, timeout_seconds=120.0, interval_seconds=3.0)
-    expected_hits = search.count()
-    assert expected_hits >= 1
+    # Counting every hit of the type compared the reload with deleted
+    # documents: a tenant kept returning 20 of them until the reload dropped
+    # them, so a correct load of the one live document could never match. Only
+    # this document counts, and it must be searchable before the recipe starts.
+    search = live_client.search.query(Q.ids((entity.name, reindex_document.document_id)))
+    eventually(lambda: search.count() == 1, timeout_seconds=120.0, interval_seconds=3.0)
     before = indexing.index_name(type_name=entity.name)
     assert before is not None
 
@@ -425,7 +420,7 @@ def test_live_reindex_recipe_on_a_manifest_entity(
     assert after is not None
     assert after.name == pending.name
 
-    eventually(lambda: search.count() >= expected_hits, timeout_seconds=180.0, interval_seconds=3.0)
+    eventually(lambda: search.count() == 1, timeout_seconds=180.0, interval_seconds=3.0)
     status = indexing.refresh_configuration(type_name=entity.name, status_only=True)
     assert status.status_only is True
     assert status.type_name == entity.name
