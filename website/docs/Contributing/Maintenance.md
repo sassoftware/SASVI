@@ -14,8 +14,7 @@ SDK.
 ## Prerequisites
 
 ```bash
-uv venv .venv
-uv pip install --python .venv/bin/python -e '.[dev]'
+uv sync --frozen
 ```
 
 ## What to edit

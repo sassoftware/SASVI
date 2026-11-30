@@ -4,7 +4,7 @@
 # Regenerate the auto-generated API reference and build the Docusaurus site.
 #
 # Prereqs:
-#   pip install -e '.[dev]'
+#   uv sync --frozen
 #   (cd website && npm ci)
 
 set -euo pipefail

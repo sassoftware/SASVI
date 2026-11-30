@@ -1549,6 +1549,8 @@ cli = [
     { name = "rich" },
     { name = "typer" },
 ]
+
+[package.dev-dependencies]
 dev = [
     { name = "build" },
     { name = "click" },
@@ -1577,33 +1579,39 @@ perf = [
 [package.metadata]
 requires-dist = [
     { name = "attrs", specifier = ">=23.2,<27" },
-    { name = "build", marker = "extra == 'dev'", specifier = "==1.6.1" },
     { name = "click", marker = "extra == 'cli'", specifier = ">=8.1,<9" },
-    { name = "click", marker = "extra == 'dev'", specifier = ">=8.1,<9" },
-    { name = "coverage", marker = "extra == 'dev'", specifier = "==7.17.4" },
-    { name = "docspec-python", marker = "extra == 'dev'", specifier = ">=2.2.2,<3" },
     { name = "httpx2", specifier = ">=2.16,<3" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = "==2.4.1" },
-    { name = "openapi-python-client", marker = "extra == 'dev'", specifier = "==0.30.0" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = "==4.7.0" },
     { name = "pydantic", specifier = ">=2.12,<3" },
-    { name = "pydoc-markdown", marker = "extra == 'dev'", specifier = ">=4.8,<5" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
-    { name = "pytest-benchmark", marker = "extra == 'dev'", specifier = ">=5,<6" },
-    { name = "pytest-benchmark", marker = "extra == 'perf'", specifier = ">=5,<6" },
-    { name = "pytest-timeout", marker = "extra == 'dev'", specifier = ">=2.3,<3" },
-    { name = "pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.3,<7" },
     { name = "rich", marker = "extra == 'cli'", specifier = ">=13,<16" },
-    { name = "rich", marker = "extra == 'dev'", specifier = ">=13,<16" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.6" },
-    { name = "setuptools", marker = "extra == 'dev'", specifier = ">=80" },
-    { name = "tomli", marker = "extra == 'dev'", specifier = ">=2,<3" },
-    { name = "tomli", marker = "extra == 'perf'", specifier = ">=2,<3" },
     { name = "typer", marker = "extra == 'cli'", specifier = ">=0.15.4,<1" },
-    { name = "typer", marker = "extra == 'dev'", specifier = ">=0.15.4,<1" },
-    { name = "wheel", marker = "extra == 'dev'" },
 ]
-provides-extras = ["cli", "dev", "perf"]
+provides-extras = ["cli"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "build", specifier = "==1.6.1" },
+    { name = "click", specifier = ">=8.1,<9" },
+    { name = "coverage", specifier = "==7.17.4" },
+    { name = "docspec-python", specifier = ">=2.2.2,<3" },
+    { name = "mypy", specifier = "==2.4.1" },
+    { name = "openapi-python-client", specifier = "==0.30.0" },
+    { name = "pre-commit", specifier = "==4.7.0" },
+    { name = "pydoc-markdown", specifier = ">=4.8,<5" },
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pytest-benchmark", specifier = ">=5,<6" },
+    { name = "pytest-timeout", specifier = ">=2.3,<3" },
+    { name = "pyyaml", specifier = ">=6.0.3,<7" },
+    { name = "rich", specifier = ">=13,<16" },
+    { name = "ruff", specifier = "==0.17.6" },
+    { name = "setuptools", specifier = ">=80" },
+    { name = "tomli", specifier = ">=2,<3" },
+    { name = "typer", specifier = ">=0.15.4,<1" },
+    { name = "wheel" },
+]
+perf = [
+    { name = "pytest-benchmark", specifier = ">=5,<6" },
+    { name = "tomli", specifier = ">=2,<3" },
+]
 
 [[package]]
 name = "setuptools"

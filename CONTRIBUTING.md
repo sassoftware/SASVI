@@ -20,8 +20,7 @@ See the documentation [README](./website/README.md) for details.
 ## Development environment
 
 ```bash
-uv venv .venv
-uv pip install --python .venv/bin/python -e '.[dev]'
+uv sync --frozen
 .venv/bin/pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
 

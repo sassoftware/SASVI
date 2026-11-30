@@ -16,7 +16,7 @@ runs:
       run: |
         python -m pip install --upgrade pip "uv==0.9.22"
         uv lock --check
-        uv sync --frozen --extra dev
+        uv sync --frozen --group dev
         rm -rf website/docs/api/generated
         .venv/bin/python -m tools.render_api_reference
         .venv/bin/python -m tools.merge_api_reference website/docs/api/generated

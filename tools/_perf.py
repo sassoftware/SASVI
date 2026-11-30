@@ -112,7 +112,7 @@ def ensure_perf_dependencies() -> None:
         import pytest_benchmark  # noqa: F401
     except ModuleNotFoundError as exc:  # pragma: no cover - dependency check
         raise RuntimeError(
-            "pytest-benchmark is required for perf runs. Install with `.[dev,perf]`."
+            "pytest-benchmark is required for perf runs. Run `uv sync --frozen`."
         ) from exc
 
 

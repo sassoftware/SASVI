@@ -23,7 +23,7 @@ allow, then runs the offline suite against them. The lock pins what CI
 installs, so a fresh ``pip install "sasvi[cli]"`` can resolve a typer or click
 the suite has never seen; this cell is where that install gets tested.
 
-``--latest-typer`` adds a CLI check per interpreter. The lock pins typer 0.24,
+``--latest-typer`` adds a CLI check per interpreter. The lock pins one typer,
 but ``pip install "sasvi[cli]"`` resolves the latest typer, which vendors click
 and raises that copy's exceptions. The locked environment is copied, typer is
 upgraded to the newest release the package accepts, and ``tests/cli`` runs on
@@ -132,7 +132,7 @@ def offline_suite(python: str, workspace: Path, root: Path = ROOT) -> CellResult
     environment = workspace / f"locked-py{python}"
     env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
     ok, detail = _run(
-        ["uv", "sync", "--frozen", "--extra", "dev", "--python", python, "--quiet"],
+        ["uv", "sync", "--frozen", "--group", "dev", "--python", python, "--quiet"],
         cwd=root,
         env=env,
     )
@@ -241,9 +241,8 @@ def lowest_install(python: str, wheel: Path, workspace: Path, root: Path = ROOT)
 def highest_install(python: str, workspace: Path, root: Path = ROOT) -> CellResult:
     """Upgrade the declared requirements to their newest allowed releases and run the suite.
 
-    ``uv.lock`` pinned typer 0.24 while the declared range admitted
-    0.27, which vendors click; every CI job installed the frozen lock, so the
-    release candidate's own typer-0.27 code path ran nowhere.
+    Every other CI job installs the frozen lock, which can be older than what
+    a fresh ``pip install "sasvi[cli]"`` resolves.
 
     Args:
         python: Interpreter version.
@@ -256,7 +255,7 @@ def highest_install(python: str, workspace: Path, root: Path = ROOT) -> CellResu
     environment = workspace / f"highest-py{python}"
     env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
     ok, detail = _run(
-        ["uv", "sync", "--frozen", "--extra", "dev", "--python", python, "--quiet"],
+        ["uv", "sync", "--frozen", "--group", "dev", "--python", python, "--quiet"],
         cwd=root,
         env=env,
     )
@@ -318,7 +317,7 @@ def latest_typer_cli(python: str, workspace: Path, root: Path = ROOT) -> CellRes
     environment = workspace / f"typer-latest-py{python}"
     env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(environment)}
     ok, detail = _run(
-        ["uv", "sync", "--frozen", "--extra", "dev", "--python", python, "--quiet"],
+        ["uv", "sync", "--frozen", "--group", "dev", "--python", python, "--quiet"],
         cwd=root,
         env=env,
     )

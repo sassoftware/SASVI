@@ -51,6 +51,10 @@ cli = [
   "click>=8.1,<9",
   "rich>=13,<16",
 ]
+
+# Groups, not extras: neither is published in the package metadata, so users
+# cannot install them. `uv sync` installs `dev` by default.
+[dependency-groups]
 dev = [
   "build==1.6.1",
   # PyYAML was a runtime dependency that src/sasvi never imports; only the
@@ -66,10 +70,9 @@ dev = [
   "docspec-python>=2.2.2,<3",
   "pytest==9.2.0",
   "pytest-timeout>=2.3,<3",
-  "pytest-benchmark>=5,<6",
   "ruff==0.17.6",
   "setuptools>=80",
-  "tomli>=2,<3",
+  { include-group = "perf" },
   "typer>=0.15.4,<1",
   "click>=8.1,<9",
   "rich>=13,<16",

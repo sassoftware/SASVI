@@ -19,6 +19,9 @@ update with a single grep.
 - Changed (breaking). The raw Data Hub `EntityTypeExpression*` models require
   `type_`, because the Data Hub spec now does.
   **Migration:** pass `type_`.
+- Changed (breaking). The package no longer has the `dev` and `perf` extras. They held
+  the tools for working on `sasvi` itself.
+  **Migration:** in a clone of the repository, run `uv sync --frozen`.
 - The Alerts, Data Hub and Workflows clients are generated from the specs that
   developer.sas.com served on 2026-11-30, when Stable 2026.11 was its newest release.
   The live suite ran on Stable 2026.10.
