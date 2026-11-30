@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-Contributing/Maintenance" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">Maintenance guide | SASVI Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://sassoftware.github.io/SASVI/Contributing/Maintenance/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Maintenance guide | SASVI Documentation"><meta data-rh="true" name="description" content="This document is the operational guide for updating, validating, and releasing the"><meta data-rh="true" property="og:description" content="This document is the operational guide for updating, validating, and releasing the"><link data-rh="true" rel="icon" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><link data-rh="true" rel="canonical" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/" hreflang="en"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Maintenance guide","item":"https://sassoftware.github.io/SASVI/Contributing/Maintenance"}]}</script><link rel="stylesheet" href="/SASVI/assets/css/styles.f99caa3e.css">
+<script src="/SASVI/assets/js/runtime~main.7af09d7c.js" defer="defer"></script>
+<script src="/SASVI/assets/js/main.45dbfd0b.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||"light"),document.documentElement.setAttribute("data-theme-choice",t||"light")}(),function(){try{const a=new URLSearchParams(window.location.search).entries();for(var[t,e]of a)if(t.startsWith("docusaurus-data-")){var n=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(n,e)}}catch(t){}}(),document.documentElement.setAttribute("data-announcement-bar-initially-dismissed",function(){try{return"true"===localStorage.getItem("docusaurus.announcement.dismiss")}catch(t){}return!1}())</script><div id="__docusaurus"><link rel="preload" as="image" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><div role="region" aria-label="Skip to main content"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">Skip to main content</a></div><div class="theme-announcement-bar announcementBar_mb4j" role="banner"><div class="announcementBarPlaceholder_vyr4"></div><div class="content_knG7 announcementBarContent_xLdY">sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.1.0</code> and <a href="https://github.com/sassoftware/SASVI/issues">report issues on GitHub</a>.</div><button type="button" aria-label="Close" class="clean-btn close closeButton_CVFx announcementBarClose_gvF7"><svg viewBox="0 0 15 15" width="14" height="14"><g stroke="currentColor" stroke-width="3.1"><path d="M.75.75l13.5 13.5M14.25.75L.75 14.25"></path></g></svg></button></div><nav aria-label="Main" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/SASVI/"><div class="navbar__logo"><img src="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png" alt="SAS" class="themedComponent_mlkZ themedComponent--light_NVdE"><img src="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png" alt="SAS" class="themedComponent_mlkZ themedComponent--dark_xIcU"></div><b class="navbar__title text--truncate">SASVI Documentation</b></a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><a href="https://github.com/sassoftware/SASVI" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link header-github-link" title="GitHub repository"></a><div class="toggle_vylO colorModeToggle_DEke"><button class="clean-btn toggleButton_gllP toggleButtonDisabled_aARS" type="button" disabled="" title="system mode" aria-label="Switch between dark and light mode (currently system mode)"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP lightToggleIcon_pyhR"><path fill="currentColor" d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP darkToggleIcon_wfgR"><path fill="currentColor" d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP systemToggleIcon_QzmC"><path fill="currentColor" d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"></path></svg></button></div><div class="navbarSearchContainer_Bca1"><div class="navbar__search searchBarContainer_NW3z" dir="ltr"><svg aria-hidden="true" class="searchIcon_T3tP" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" d="M6.02945 10.20327a4.17382 4.17382 0 1 1 4.17382-4.17382 4.15609 4.15609 0 0 1-4.17382 4.17382Zm9.69195 4.2199-4.8225-4.82338A5.88021 5.88021 0 0 0 12.058 6.02856 6.00467 6.00467 0 1 0 9.59979 10.8989l4.82338 4.82338a.89729.89729 0 0 0 1.29912 0 .89749.89749 0 0 0-.00087-1.29909Z"></path></svg><input placeholder="Search" aria-label="Search" class="navbar__search-input searchInput_YFbd" value=""><div class="loadingRing_RJI3 searchBarLoadingRing_YnHq"><div></div><div></div><div></div><div></div></div></div></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG menuWithAnnouncementBar_GW3s"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/SASVI/"><span class="linkLabel_WmDU">sasvi</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/SASVI/before-you-start/"><span class="linkLabel_WmDU">Before you start</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/SASVI/quickstart/"><span class="linkLabel_WmDU">Quickstart</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/SASVI/Guides/"><span class="categoryLinkLabel_W154">How-to Guides</span></a><button aria-label="Expand sidebar category &#x27;How-to Guides&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/SASVI/concepts/"><span class="categoryLinkLabel_W154">Concepts</span></a><button aria-label="Expand sidebar category &#x27;Concepts&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/SASVI/api/"><span class="categoryLinkLabel_W154">API Reference</span></a><button aria-label="Expand sidebar category &#x27;API Reference&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--sublist-caret menu__link--active" role="button" aria-expanded="true" href="/SASVI/Contributing/Architecture/"><span class="categoryLinkLabel_W154">Contributing</span></a></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SASVI/Contributing/Architecture/"><span class="linkLabel_WmDU">Architecture</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SASVI/Contributing/Development-Workflow/"><span class="linkLabel_WmDU">Development workflow</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" tabindex="0" href="/SASVI/Contributing/Maintenance/"><span class="linkLabel_WmDU">Maintenance guide</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SASVI/Contributing/Documentation-Style/"><span class="linkLabel_WmDU">Documentation style guide</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/SASVI/Contributing/Api-Version-Updates/"><span class="linkLabel_WmDU">API version updates</span></a></li></ul></li></ul></nav><button type="button" title="Collapse sidebar" aria-label="Collapse sidebar" class="button button--secondary button--outline collapseSidebarButton_PEFL"><svg width="20" height="20" aria-hidden="true" class="collapseSidebarButtonIcon_kv0_"><g fill="#7a7a7a"><path d="M9.992 10.023c0 .2-.062.399-.172.547l-4.996 7.492a.982.982 0 01-.828.454H1c-.55 0-1-.453-1-1 0-.2.059-.403.168-.551l4.629-6.942L.168 3.078A.939.939 0 010 2.528c0-.548.45-.997 1-.997h2.996c.352 0 .649.18.828.45L9.82 9.472c.11.148.172.347.172.55zm0 0"></path><path d="M19.98 10.023c0 .2-.058.399-.168.547l-4.996 7.492a.987.987 0 01-.828.454h-3c-.547 0-.996-.453-.996-1 0-.2.059-.403.168-.551l4.625-6.942-4.625-6.945a.939.939 0 01-.168-.55 1 1 0 01.996-.997h3c.348 0 .649.18.828.45l4.996 7.492c.11.148.168.347.168.55zm0 0"></path></g></svg></button></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_VOVn"><div class="docItemContainer_Djhp"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="Breadcrumbs"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="Home page" class="breadcrumbs__link" href="/SASVI/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item"><span class="breadcrumbs__link">Contributing</span></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">Maintenance guide</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><header><h1>Maintenance guide</h1></header>
+<p>This document is the operational guide for updating, validating, and releasing the
+SDK.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="principles">Principles<a href="#principles" class="hash-link" aria-label="Direct link to Principles" title="Direct link to Principles" translate="no">​</a></h2>
+<ul>
+<li class="">Treat <code>src/sasvi/_generated</code> as generated output, not as source of truth.</li>
+<li class="">Make source-of-truth changes in <code>openapi_definitions</code>, <code>tools/generate_sdk/</code>, or
+the handwritten runtime under <code>src/sasvi</code>.</li>
+<li class="">Keep regeneration deterministic.</li>
+<li class="">Run the full verification flow before shipping any API or runtime change.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="prerequisites">Prerequisites<a href="#prerequisites" class="hash-link" aria-label="Direct link to Prerequisites" title="Direct link to Prerequisites" translate="no">​</a></h2>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">uv venv .venv</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">uv pip </span><span class="token function" style="color:#d73a49">install</span><span class="token plain"> </span><span class="token parameter variable" style="color:#36acaa">--python</span><span class="token plain"> .venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-e</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">&#x27;.[dev]&#x27;</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-to-edit">What to edit<a href="#what-to-edit" class="hash-link" aria-label="Direct link to What to edit" title="Direct link to What to edit" translate="no">​</a></h2>
+<p>Edit these locations depending on the type of change:</p>
+<ul>
+<li class="">OpenAPI service changes: the spec lock in <code>tools/generate_sdk/_specs.py</code>
+(the spec files themselves are downloaded, not committed)</li>
+<li class="">Generation behavior changes: <code>tools/generate_sdk/</code></li>
+<li class="">Raw binding and client wiring: <code>src/sasvi/api</code>, <code>src/sasvi/_client.py</code>, <code>src/sasvi/_runtime.py</code></li>
+<li class="">Runtime, auth, and config behavior: <code>src/sasvi/auth.py</code>, <code>src/sasvi/config.py</code></li>
+<li class="">Capability and object layer: <code>src/sasvi/documents</code>, <code>src/sasvi/alerts</code>,
+<code>src/sasvi/reference_lists</code>, <code>src/sasvi/search</code>, <code>src/sasvi/workflows</code>,
+<code>src/sasvi/entities</code></li>
+<li class="">User-facing docs: <code>README.md</code>, <code>website/docs/*.md</code>, <code>examples/*</code></li>
+<li class="">Version numbers: <code>pyproject.toml</code>, <code>src/sasvi/_version.py</code></li>
+</ul>
+<p>Do not manually edit <code>src/sasvi/_generated/*</code> or the generated service facade files in
+<code>src/sasvi/api/*.py</code>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="standard-update-workflow">Standard update workflow<a href="#standard-update-workflow" class="hash-link" aria-label="Direct link to Standard update workflow" title="Direct link to Standard update workflow" translate="no">​</a></h2>
+<blockquote>
+<p>Updating to a <strong>new API version</strong>? Follow the dedicated
+<a class="" href="/SASVI/Contributing/Api-Version-Updates/">API version-update runbook</a>. It covers spec
+provenance, diffing the new spec with <code>tools.spec_diff</code>, the patch-failure
+triage guide, and the verification checklist. The steps below are the
+general regeneration mechanics.</p>
+</blockquote>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-update-the-source-specs">1. Update the source specs<a href="#1-update-the-source-specs" class="hash-link" aria-label="Direct link to 1. Update the source specs" title="Direct link to 1. Update the source specs" translate="no">​</a></h3>
+<p>Update the spec lock in <code>tools/generate_sdk/_specs.py</code> and
+<code>openapi_definitions/SOURCES.md</code> as described in
+<a class="" href="/SASVI/Contributing/Api-Version-Updates/#1-get-the-specs">API version updates</a>. Diff the new spec against the pinned one
+first:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.spec_diff openapi_definitions/</span><span class="token operator" style="color:#393A34">&lt;</span><span class="token plain">old</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain">.yml build/spec_refresh/</span><span class="token operator" style="color:#393A34">&lt;</span><span class="token plain">new</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain">.yml</span><br></div></code></pre></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-regenerate-the-sdk">2. Regenerate the SDK<a href="#2-regenerate-the-sdk" class="hash-link" aria-label="Direct link to 2. Regenerate the SDK" title="Direct link to 2. Regenerate the SDK" translate="no">​</a></h3>
+<p>Regenerate everything:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.generate_sdk</span><br></div></code></pre></div></div>
+<p>Or regenerate selected services only:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.generate_sdk </span><span class="token parameter variable" style="color:#36acaa">--service</span><span class="token plain"> alerts </span><span class="token parameter variable" style="color:#36acaa">--service</span><span class="token plain"> workflows</span><br></div></code></pre></div></div>
+<p>Generation writes transient artifacts into:</p>
+<ul>
+<li class=""><code>build/sdk_codegen/generate/&lt;service&gt;/normalized.yml</code></li>
+<li class=""><code>build/sdk_codegen/generate/&lt;service&gt;/openapi-python-client.json</code></li>
+<li class=""><code>build/sdk_codegen/generate/&lt;service&gt;/output/</code></li>
+</ul>
+<p>Then it syncs the generated output into <code>src/sasvi/_generated/&lt;service&gt;/</code> and the
+generated raw facade into <code>src/sasvi/api/&lt;service&gt;.py</code>.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-review-the-generated-result">3. Review the generated result<a href="#3-review-the-generated-result" class="hash-link" aria-label="Direct link to 3. Review the generated result" title="Direct link to 3. Review the generated result" translate="no">​</a></h3>
+<p>Review both the normalized spec and the synced generated tree.</p>
+<p>Focus on:</p>
+<ul>
+<li class="">operation ID changes</li>
+<li class="">removed or added endpoints</li>
+<li class="">media type override changes</li>
+<li class="">schema renames or collisions</li>
+<li class="">request and response typing regressions</li>
+<li class="">unexpected file churn across unrelated services</li>
+</ul>
+<p>If the generated result looks wrong, fix the normalization logic rather than patching
+the generated output by hand.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-adjust-the-handwritten-layer-if-needed">4. Adjust the handwritten layer if needed<a href="#4-adjust-the-handwritten-layer-if-needed" class="hash-link" aria-label="Direct link to 4. Adjust the handwritten layer if needed" title="Direct link to 4. Adjust the handwritten layer if needed" translate="no">​</a></h3>
+<p>Regeneration can require follow-up changes in handwritten code when:</p>
+<ul>
+<li class="">new services or service paths are introduced</li>
+<li class="">public raw binding needs to expose regenerated services under <code>client.api</code></li>
+<li class="">a feature module depends on renamed raw operations</li>
+<li class="">auth or request semantics changed in a way the runtime should absorb</li>
+<li class="">README or examples need new guidance</li>
+</ul>
+<p>Common handwritten follow-up locations:</p>
+<ul>
+<li class=""><code>src/sasvi/api</code></li>
+<li class=""><code>src/sasvi/_client.py</code></li>
+<li class=""><code>src/sasvi/auth.py</code></li>
+<li class=""><code>src/sasvi/config.py</code></li>
+<li class=""><code>src/sasvi/documents</code></li>
+<li class=""><code>src/sasvi/alerts</code></li>
+<li class=""><code>src/sasvi/reference_lists</code></li>
+<li class=""><code>src/sasvi/search</code></li>
+<li class=""><code>src/sasvi/workflows</code></li>
+<li class=""><code>src/sasvi/entities</code></li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="5-run-the-full-verification-suite">5. Run the full verification suite<a href="#5-run-the-full-verification-suite" class="hash-link" aria-label="Direct link to 5. Run the full verification suite" title="Direct link to 5. Run the full verification suite" translate="no">​</a></h3>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.verify</span><br></div></code></pre></div></div>
+<p>This performs, in order:</p>
+<ul>
+<li class="">spec download and SHA-256 check (<code>tools.generate_sdk --fetch</code>)</li>
+<li class="">generated drift check (<code>tools.generate_sdk --check</code>)</li>
+<li class="">CI action pinning (<code>tools.check_actions_pinned</code>)</li>
+<li class="">Copyright and license header on every source file (<code>tools.check_source_headers</code>)</li>
+<li class="">Ruff lint</li>
+<li class="">Ruff format check</li>
+<li class="">docstring coverage (<code>tools.check_docstrings</code>)</li>
+<li class="">sync/async twin parity (<code>tools.check_twins</code>, see <a href="#sync-and-async-twins" class="">Sync and async twins</a>)</li>
+<li class="">public API snapshot (<code>tools.api_snapshot --check</code>, see <a href="#public-api-snapshot" class="">Public API snapshot</a>)</li>
+<li class="">CLI <code>--json</code> schemas (<code>tools.build_cli_schemas --check</code>): the JSON Schema files in
+<code>src/sasvi/cli/schemas/json/</code> match the pydantic models. After changing a model or a version,
+run <code>.venv/bin/python -m tools.build_cli_schemas</code> and commit the files.</li>
+<li class="">mypy on <code>src/sasvi</code> and <code>tests/type_checks</code></li>
+<li class="">non-live pytest with coverage enforcement and <code>coverage.xml</code> output</li>
+<li class="">package build</li>
+</ul>
+<p>It then prints two report-only advisories that never change the exit code: the
+live-coverage surface check (exported symbols with no live test and no
+<code># live-waiver:</code>) and API-reference drift.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="additional-validation-commands">Additional validation commands<a href="#additional-validation-commands" class="hash-link" aria-label="Direct link to Additional validation commands" title="Direct link to Additional validation commands" translate="no">​</a></h3>
+<p>Run non-live tests with enforced coverage directly:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.coverage_check</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="live-test-suite">Live test suite<a href="#live-test-suite" class="hash-link" aria-label="Direct link to Live test suite" title="Direct link to Live test suite" translate="no">​</a></h2>
+<p>The live suite (<code>tests/live</code>) runs against a real tenant and is opt-in
+(<code>pytest --run-live</code>). All the fixture configuration it needs (the entity types,
+relationships, and reference lists in the reserved <code>sdt_</code> namespace) is declared
+in <code>tests/live_fixtures/manifest.yaml</code> and provisioned or verified automatically
+at session start.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="tiers">Tiers<a href="#tiers" class="hash-link" aria-label="Direct link to Tiers" title="Direct link to Tiers" translate="no">​</a></h3>
+<p>Every live test carries a tier marker (<code>live_read</code>, <code>live_data</code>, or
+<code>live_config</code>); the session tier caps what may run. Tests above the session
+tier are skipped with an explicit <code>tier-gated:</code> reason.</p>
+<table><thead><tr><th>Tier</th><th>Alias</th><th>Marker</th><th>The session may</th></tr></thead><tbody><tr><td>1</td><td><code>read</code></td><td><code>live_read</code></td><td>read only</td></tr><tr><td>2</td><td><code>data</code></td><td><code>live_data</code></td><td>write data-plane records against the provisioned <code>sdt_</code> fixtures</td></tr><tr><td>3</td><td><code>config</code></td><td><code>live_config</code></td><td>provision config-plane objects (entity types, relationships, reference lists)</td></tr></tbody></table>
+<p>Set the session tier with <code>SASVI_TEST_TIER</code>, which accepts <code>1</code>/<code>2</code>/<code>3</code> or the
+aliases <code>read</code>/<code>data</code>/<code>config</code> (default: <code>2</code>). At tier 2 the fixture
+namespace is only <em>verified</em>. If it does not match the manifest, the session
+fails with the residual plan: every fixture-bound test errors, the report
+records the drifted or missing objects, and the exit status is non-zero. A
+tenant that was never provisioned cannot produce a green tier-2 run. Tier 3
+provisions any missing or drifted objects before the run; set
+<code>SASVI_TEST_ALLOW_PROVISION=0</code> to forbid applying changes (the session then
+fails with the pending plan instead of mutating the tenant).</p>
+<p>One test is opt-in on top of the tier: the tenant self-import
+(<code>test_live_tenant_self_import_round_trips</code>) sends the tenant&#x27;s own transport
+archive and SDK bundle back into it. That rewrites every configuration
+provider with no dry run, so it skips unless <code>SASVI_TEST_ALLOW_TENANT_IMPORT=1</code>
+is set, and it belongs on a throwaway tenant only.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="tenant-prerequisites">Tenant prerequisites<a href="#tenant-prerequisites" class="hash-link" aria-label="Direct link to Tenant prerequisites" title="Direct link to Tenant prerequisites" translate="no">​</a></h3>
+<ul>
+<li class="">The test user must be a member of the standard <code>sviusrs</code> group, which is
+the only principal the manifest grants CRUD on every fixture entity. A user
+outside it sees the <code>sdt_</code> types in the config plane while every data-plane
+call answers &quot;entity type not found or no permission&quot; (53 red tests with one
+cause on a blank tenant), so <code>apply</code> now refuses to provision until the
+membership exists: <code>PUT /identities/groups/sviusrs/userMembers/&lt;user&gt;</code>.</li>
+<li class="">Tier 3 also requires config-plane administration rights (creating
+and altering entity types, relationships, and reference lists).</li>
+<li class="">The workflow lifecycle test needs <code>SASVI_WORKFLOW_TASK_ASSIGNEE=&lt;user&gt;</code> (no
+default); it skips when unset.</li>
+<li class="">The image tests need one image (file) category on <code>sdt_person</code> and on the
+<code>sdt_note</code> child. The manifest cannot declare file categories, so configure
+the category in the entity-type administration page. At tier 3 the image
+tests fail when it is absent; below tier 3 they skip with the reason
+<code>residual-missing: image-category</code>.</li>
+</ul>
+<p>The manifest provisions the <code>sdt_</code> namespace and nothing else. The tests
+below discover what they need at session start and skip with a named
+<code>residual-missing:</code> reason when the tenant lacks it, so a blank tenant
+produces skips, not failures. Read the <code>skipped</code> outcomes of a report against
+this list:</p>
+<table><thead><tr><th>Tests</th><th>The tenant must have</th></tr></thead><tbody><tr><td>alert tests</td><td>at least one alert; an alert domain with an <code>active</code> queue; at least one alert disposition, one of which prompts for a note, a reason or a document; an <code>investigation</code> entity type for the prompted-document flow</td></tr><tr><td>scenario tests</td><td>a strategy with a scenario, or an alert that carries a scenario-fired event</td></tr><tr><td>workflow tests</td><td>an enabled workflow definition bound to a listable, writable entity type; <code>SASVI_WORKFLOW_TASK_ASSIGNEE</code></td></tr><tr><td>routing tests</td><td>at least one alert routing rule</td></tr><tr><td>transport tests</td><td>the <code>svi-transport</code> service deployed</td></tr><tr><td>search tests</td><td>the SAND search index for <code>sdt_person</code> (below tier 2 the suite falls back to any indexed type with two readable documents)</td></tr><tr><td>validation tests</td><td>the SAND validation endpoint</td></tr><tr><td>identity tests</td><td><code>/identities</code> reachable by the test user</td></tr><tr><td>reference-list tests</td><td>a tenant that title-cases reference-list labels on write</td></tr></tbody></table>
+<p>Connection settings come from the standard flags, the environment
+(<code>SASVI_BASE_URL</code>, <code>SASVI_USERNAME</code>, <code>SASVI_PASSWORD</code>, <code>SASVI_VERIFY_SSL</code>,
+<code>SASVI_TIMEOUT</code>), or a repo-root <code>.env</code> (autoloaded).</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="writes-outside-the-sdt_-namespace">Writes outside the <code>sdt_</code> namespace<a href="#writes-outside-the-sdt_-namespace" class="hash-link" aria-label="Direct link to writes-outside-the-sdt_-namespace" title="Direct link to writes-outside-the-sdt_-namespace" translate="no">​</a></h3>
+<p>Most writes go to documents of the <code>sdt_</code> types, which the per-test cleanup
+registry deletes and <code>tools.live_janitor</code> sweeps. A few tests change tenant
+objects the manifest does not own. Each restores what it changed at teardown,
+but a killed run or a tenant outage between the write and the teardown leaves
+the change behind, and no sweep reclaims it:</p>
+<table><thead><tr><th>Test</th><th>What it changes</th><th>How to undo it by hand</th></tr></thead><tbody><tr><td>routing-rule tests in <code>test_config_live.py</code></td><td>attaches a logic expression to the tenant&#x27;s first alert routing rule</td><td>remove the <code>currentScore EQ 2</code> expression from the rule</td></tr><tr><td>suppressed-scenario test in <code>test_config_live.py</code></td><td>suppresses a scenario of a suite-created alert for 24 hours</td><td>delete the suppression, or wait for it to expire</td></tr><tr><td>alert-domain test in <code>test_config_live.py</code></td><td>creates an alert domain whose id starts with <code>sdt_</code></td><td><code>tools.live_janitor --yes</code> sweeps it once its token has expired</td></tr><tr><td>workflow-definition test in <code>test_workflows_live.py</code></td><td>renames a workflow definition, then renames it back</td><td>restore the original name</td></tr><tr><td>alert tests in <code>test_alerts_live.py</code></td><td>checks out and checks in alerts the suite created; dispositions them at teardown</td><td>disposition the alert</td></tr></tbody></table>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="timeouts">Timeouts<a href="#timeouts" class="hash-link" aria-label="Direct link to Timeouts" title="Direct link to Timeouts" translate="no">​</a></h3>
+<p>Every live test gets a 1800-second timeout unless it sets its own. Live tests
+use pytest-timeout&#x27;s <code>signal</code> method where <code>SIGALRM</code> exists (Linux, macOS),
+so an overrun raises inside the test and the fixtures tear down, including
+the cleanup registry. The offline suite keeps the <code>thread</code> method, which
+ends the whole process; on Windows live tests fall back to it, and a timed-out
+live test there leaves its documents for the janitor.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="commands">Commands<a href="#commands" class="hash-link" aria-label="Direct link to Commands" title="Direct link to Commands" translate="no">​</a></h3>
+<p>Run the quick live smoke subset:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_run </span><span class="token parameter variable" style="color:#36acaa">--smoke</span><br></div></code></pre></div></div>
+<p>Run the full live suite at a given tier (<code>--fresh</code> destroys and
+re-provisions the <code>sdt_</code> namespace first; needs tier 3):</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_run </span><span class="token parameter variable" style="color:#36acaa">--tier</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">3</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_run </span><span class="token parameter variable" style="color:#36acaa">--tier</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">3</span><span class="token plain"> </span><span class="token parameter variable" style="color:#36acaa">--fresh</span><br></div></code></pre></div></div>
+<p>Manage the <code>sdt_</code> fixture namespace directly (plan/verify are read-only;
+<code>destroy</code> requires <code>--yes</code>; <code>gc</code> removes config-plane <code>sdt_</code> orphans not in
+the manifest and is dry-run unless <code>--yes</code>):</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_provision plan</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_provision apply</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_provision verify</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_provision destroy </span><span class="token parameter variable" style="color:#36acaa">--yes</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_provision gc</span><br></div></code></pre></div></div>
+<p>Inspect the tenant catalogue and <code>sdt_</code> namespace drift (read-only):</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_drift</span><br></div></code></pre></div></div>
+<p>Sweep expired live-test documents (dry-run unless <code>--yes</code>):</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_janitor --ttl-hours </span><span class="token number" style="color:#36acaa">24</span><br></div></code></pre></div></div>
+<p>Measure the live suite under coverage without enforcing a live-only threshold:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_coverage_check</span><br></div></code></pre></div></div>
+<p>This reports tenant-only coverage from <code>.coverage.live</code>. Add <code>--include-offline</code>
+to also run the offline suite into <code>.coverage.offline</code> and print the union;
+the two figures are always labelled, because only the first is tenant evidence.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="release-runbook">Release runbook<a href="#release-runbook" class="hash-link" aria-label="Direct link to Release runbook" title="Direct link to Release runbook" translate="no">​</a></h2>
+<p>One ordered list. <code>tools.verify</code> proves the source tree is sound; the rest proves
+the artifact is, that a tenant has run the code, and that what gets published is
+what was tested. Keep the order: the API baseline has to be in the release
+commit, and the live report has to cite a commit that is not dirty.</p>
+<ol>
+<li class="">
+<p><strong>Bump the version</strong> in <code>pyproject.toml</code> and <code>src/sasvi/_version.py</code>. They are
+two copies of one value; <code>tests/test_wheel_smoke.py</code> checks they agree.</p>
+</li>
+<li class="">
+<p><strong>Move <code>## Unreleased</code></strong> in <code>CHANGELOG.md</code> under a <code>## &lt;version&gt;</code> heading with
+today&#x27;s date.</p>
+</li>
+<li class="">
+<p><strong>Rewrite the API baseline</strong> in the same change:
+<code>python -m tools.api_snapshot --write-baseline</code>. The next release&#x27;s breaking
+changes are measured from this baseline. Written after publishing, it absorbs
+every change that is still pending and hides it from the next release&#x27;s check.</p>
+</li>
+<li class="">
+<p><strong>The gate.</strong> <code>python -m tools.verify</code> exits 0, with no new advisory warnings.</p>
+</li>
+<li class="">
+<p><strong>Every supported Python.</strong> <code>python -m tools.verify_matrix --lowest</code>. The
+gate runs on one interpreter, and CI only runs where GitHub Actions does.
+This syncs the locked dev environment for each of Python 3.11 to 3.14 and
+runs the offline suite, then installs the declared minimum core and CLI
+requirements with the built wheel and runs the CLI from outside the tree. A
+defect that only an older interpreter hits, or a lower bound nobody
+installs, fails here. It needs <code>uv</code> and network access.</p>
+</li>
+<li class="">
+<p><strong>Performance budgets.</strong> <code>python -m tools.perf_check --enforce-budgets</code>.
+The micro baselines are machine-specific: compare on the machine and
+interpreter named under <code>[provenance.micro]</code> in <code>perf/budgets.toml</code>. A run
+on a slower machine is not a regression, and refreshing the baselines to
+make a red run green is not a fix. <code>--refresh-baselines</code> rewrites that
+provenance from the current environment, and the check prints a warning
+when the running machine, interpreter or Python version differs from that
+provenance. The allowed median delta is the larger of <code>median_pct</code> of the
+baseline and an absolute floor of <code>median_ms</code>, and the floor is capped at
+<code>median_floor_pct</code> of the baseline (1.0 for the micro suite), so a
+doubling fails for every benchmark while timer jitter on a 3 us function
+still passes. The check fails on a measurement that is not a finite,
+non-negative duration, and on a live benchmark with a p95 budget whose run
+has no per-round samples or fewer than five rounds; a refresh records no
+p95 for such a run, which is why the write benchmarks carry none.</p>
+</li>
+<li class="">
+<p><strong>Wheel smoke.</strong> <code>python -m tools.wheel_smoke</code> on the oldest and newest
+supported Python. It builds the wheel, installs it into a clean venv, and
+imports it from a directory holding no source, so a module missing from the
+wheel or a broken entry point fails here rather than on a user&#x27;s machine.
+It is opt-in because it needs a build and network access.</p>
+</li>
+<li class="">
+<p><strong>Dependency and website checks.</strong>
+<code>uvx pip-audit --path .venv --progress-spinner off</code>, then
+<code>(cd website &amp;&amp; npm audit --json) &gt; npm-audit.json; python -m tools.check_npm_audit npm-audit.json</code>,
+which fails on any advisory without a current entry in
+<code>website/audit-exceptions.json</code> (each entry gives a reason and a <code>review_by</code>
+date; renew one only after checking that no patched release fits the
+Docusaurus ranges). Then <code>npm run typecheck</code> and <code>npm run build</code> from
+<code>website/</code> on Node 22.12 or later.</p>
+</li>
+<li class="">
+<p><strong>Commit the release candidate.</strong> Set <code>live_verified_on</code> in the compatibility
+metadata to today&#x27;s date, the day of the live run below. <code>git status --short</code>
+shows only the version, changelog, baseline, that date and any intentional
+source, test, docs and lockfile changes. Commit them; the live run must test
+this commit, and nothing under <code>src/</code> or <code>tests/</code> may change after it.</p>
+</li>
+<li class="">
+<p><strong>A full tier-3 live run with evidence</strong> on a tenant provisioned from
+<code>tests/live_fixtures/manifest.yaml</code>:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token assign-left variable" style="color:#36acaa">SASVI_TEST_VIYA_CADENCE</span><span class="token operator" style="color:#393A34">=</span><span class="token operator" style="color:#393A34">&lt;</span><span class="token plain">cadence</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain"> python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.live_run </span><span class="token parameter variable" style="color:#36acaa">--tier</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">3</span><span class="token plain"> </span><span class="token parameter variable" style="color:#36acaa">--evidence</span><br></div></code></pre></div></div>
+<p><code>--evidence</code> refuses a dirty tree, a narrowed run (<code>-k</code>, <code>-m</code>, a test path)
+and any tier but 3. After a clean run it writes
+<code>release-evidence/v&lt;version&gt;.json</code>: the counts, the API versions each
+service reported, and the git tree hashes of <code>src/</code> and <code>tests/</code>. It never
+records the tenant&#x27;s host name. GitHub&#x27;s runners cannot reach a tenant, so
+this file is how the release workflow knows the code it publishes was run
+against one.</p>
+<p>Then read <code>artifacts/live/capability_report-&lt;run_id&gt;.json</code> and check:</p>
+<ul>
+<li class=""><code>exit_status</code> is <code>0</code> and <code>failed</code> is empty (<code>failed</code> also lists any
+fixture object that was <code>drifted</code> or <code>failed</code>, as <code>kind:name</code>)</li>
+<li class=""><code>git_commit</code> is the candidate commit from step 9 and <code>git_dirty</code> is <code>false</code></li>
+<li class=""><code>sdk_version</code> matches the version being released</li>
+<li class=""><code>declared_viya_cadence</code> names the cadence the release claims</li>
+<li class=""><code>exercised</code> is non-zero, and <code>outcomes</code> shows the tier-3 capabilities as
+<code>verified</code>/<code>passed</code> rather than <code>tier-gated</code></li>
+<li class="">every <code>skipped</code> record is explained line by line: each <code>reason</code> names a
+tenant prerequisite from the table under
+<a href="#tenant-prerequisites" class="">Tenant prerequisites</a> that the tenant lacks, or
+an opt-in the run did not set. A skip with no such explanation is a
+test that did not run for a reason nobody has looked at.</li>
+</ul>
+<p>A report whose <code>git_dirty</code> is <code>true</code> proves nothing about the release: it
+cannot be tied to a commit.</p>
+</li>
+<li class="">
+<p><strong>Commit the evidence file.</strong> This is the release commit. It differs from
+the candidate only by <code>release-evidence/</code>, so the tree hashes still match.
+To release without a live run, commit
+<code>{&quot;waived&quot;: &quot;&lt;reason&gt;&quot;}</code> as that file instead. The release notes then say
+so, and the decision stays in the history.</p>
+</li>
+<li class="">
+<p><strong>Open the release pull request</strong> from the branch that holds the release
+commit, against <code>main</code>. CI runs on it.</p>
+</li>
+<li class="">
+<p><strong>Merge the pull request</strong> (squash). The <code>release</code> workflow sees a version
+with no tag yet and runs:
+<code>release_check</code> and the gate, one build smoke-tested and attested, an upload
+to TestPyPI, an install of that upload on Python 3.11 and 3.14, and then
+<strong>waits for approval</strong> of the <code>pypi</code> environment.</p>
+</li>
+<li class="">
+<p><strong>Approve the PyPI upload</strong> in the workflow run once the TestPyPI page and
+the install job look right. The workflow then uploads to PyPI, creates the
+<code>v&lt;version&gt;</code> tag and the GitHub release with the CHANGELOG section as notes,
+and deploys the docs. A <code>v*</code> tag therefore always names a version that is on
+PyPI, and the site never describes one that is not.</p>
+</li>
+</ol>
+<p>A merge whose version is already tagged releases nothing: the workflow stops
+after its first job.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="when-a-release-fails">When a release fails<a href="#when-a-release-fails" class="hash-link" aria-label="Direct link to When a release fails" title="Direct link to When a release fails" translate="no">​</a></h3>
+<ul>
+<li class=""><strong>Before the PyPI upload</strong> (a check, the build, TestPyPI): fix the cause in
+a new pull request and merge it. Nothing permanent happened. A TestPyPI upload of the
+same version is reused only if it holds the same bytes; otherwise bump the
+version, because TestPyPI, like PyPI, never accepts a version twice.</li>
+<li class=""><strong>After the PyPI upload</strong> (tag, GitHub release, docs): re-run the workflow
+with <strong>Run workflow</strong> on <code>main</code>. <code>release_check</code> then fails, because the
+version is on PyPI. Create the missing tag and release by hand with
+<code>gh release create v&lt;version&gt; --target &lt;merged commit&gt;</code>, and run the
+<code>deploy-doc</code> workflow for the site.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="one-time-setup-for-publishing">One-time setup for publishing<a href="#one-time-setup-for-publishing" class="hash-link" aria-label="Direct link to One-time setup for publishing" title="Direct link to One-time setup for publishing" translate="no">​</a></h3>
+<p>These need admin rights on the GitHub repository and on the PyPI project.</p>
+<ul>
+<li class=""><strong>PyPI and TestPyPI:</strong> add a trusted publisher for <code>sasvi</code> (a <em>pending</em>
+publisher until the first upload creates the project): owner <code>sassoftware</code>,
+repository <code>SASVI</code>, workflow <code>release.yml</code>, environment <code>pypi</code> on PyPI
+and <code>testpypi</code> on TestPyPI. No API token exists anywhere.</li>
+<li class=""><strong>GitHub environments:</strong> <code>testpypi</code> and <code>pypi</code>, both limited to the <code>main</code>
+branch. <code>pypi</code> has the release maintainers as required reviewers.</li>
+<li class=""><strong>Branch protection on <code>main</code>:</strong> changes only through pull requests, every
+<code>verify</code>, <code>package</code>, <code>cli-highest</code> and <code>docs</code> job from <code>ci.yml</code> as a
+required check, linear history (squash merges), and no direct pushes,
+including for admins.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="reading-the-capability-report">Reading the capability report<a href="#reading-the-capability-report" class="hash-link" aria-label="Direct link to Reading the capability report" title="Direct link to Reading the capability report" translate="no">​</a></h3>
+<p><code>records[]</code> holds one entry per test and per fixture object. <code>kind</code> is one of:</p>
+<table><thead><tr><th><code>kind</code></th><th>One record per</th></tr></thead><tbody><tr><td><code>test</code></td><td>collected live test (node id)</td></tr><tr><td><code>entity</code>, <code>child_entity</code>, <code>relationship</code>, <code>reference_list</code>, <code>permission</code></td><td>manifest object, after the session verified it</td></tr><tr><td><code>provision</code></td><td>provisioning step that failed (<code>apply</code>, <code>destroy</code>)</td></tr></tbody></table>
+<p><code>status</code> depends on the kind:</p>
+<table><thead><tr><th><code>status</code></th><th>Kind</th><th>Meaning</th></tr></thead><tbody><tr><td><code>passed</code>, <code>failed</code>, <code>skipped</code></td><td>test</td><td>the pytest outcome; a teardown failure after a passing call records <code>failed</code></td></tr><tr><td><code>tier-gated</code></td><td>test</td><td>skipped because the test&#x27;s tier is above the session tier</td></tr><tr><td><code>verified</code></td><td>object</td><td>present and matching the manifest at tier 2</td></tr><tr><td><code>provisioned</code></td><td>object</td><td>written by this session at tier 3; <code>reason</code> says <code>created</code> or <code>updated</code></td></tr><tr><td><code>reused</code></td><td>object</td><td>present at tier 3 with nothing to change</td></tr><tr><td><code>drifted</code></td><td>object</td><td>present but different from the manifest</td></tr><tr><td><code>failed</code></td><td>object or provision</td><td>missing from the tenant, or the step that failed; <code>reason</code> says which</td></tr></tbody></table>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="drift-checking">Drift checking<a href="#drift-checking" class="hash-link" aria-label="Direct link to Drift checking" title="Direct link to Drift checking" translate="no">​</a></h2>
+<p>To verify that committed generated output matches what the current generator would
+produce:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.generate_sdk </span><span class="token parameter variable" style="color:#36acaa">--check</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="regeneration-invariants">Regeneration invariants<a href="#regeneration-invariants" class="hash-link" aria-label="Direct link to Regeneration invariants" title="Direct link to Regeneration invariants" translate="no">​</a></h2>
+<p>These properties should continue to hold after maintenance changes:</p>
+<ul>
+<li class="">generated output is deterministic between runs</li>
+<li class="">internal SAS operations marked with <code>x-sas-internal</code> are excluded</li>
+<li class="">weak or duplicate operation IDs are normalized into unique names</li>
+<li class="">bearer auth security metadata is injected into normalized specs</li>
+<li class="">unsupported media types are rewritten into forms the generator handles</li>
+<li class=""><code>_operation_index.py</code> exists for every generated service</li>
+<li class="">a generated concrete raw facade exists for each public raw service under <code>src/sasvi/api</code></li>
+<li class="">every facade method carries the generated operation&#x27;s parameter and return
+types, and those annotations resolve at runtime (<code>get_type_hints</code> works)</li>
+<li class="">no two operations claim the same facade method name, unless the name is in
+<code>ALLOWED_OPERATION_NAME_COLLISIONS</code> with its reason</li>
+<li class="">importing a facade loads no operation module and no model. Each facade alias
+is <code>_op_&lt;operation module&gt;</code> bound to a <code>_LazyOp</code>, and each generated
+<code>models/__init__.py</code> imports a model when it is named
+(<code>tests/test_lazy_generated_imports.py</code>). Two operation modules with one name
+stop generation</li>
+<li class=""><code>SVIClient</code> still exposes one raw facade per generated service:
+<code>client.api.alerts</code>, <code>client.api.datahub</code>, <code>client.api.files</code>,
+<code>client.api.folders</code>, <code>client.api.sand</code>, <code>client.api.transport</code> and
+<code>client.api.workflows</code></li>
+</ul>
+<p>The tests in <code>tests/test_generation.py</code> and <code>tests/test_normalize.py</code> exist primarily
+to protect those invariants.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="changing-the-generator">Changing the generator<a href="#changing-the-generator" class="hash-link" aria-label="Direct link to Changing the generator" title="Direct link to Changing the generator" translate="no">​</a></h2>
+<p>When you modify <code>tools/generate_sdk/</code> (module map in its in-repo <code>README.md</code>):</p>
+<ol>
+<li class="">regenerate the affected services</li>
+<li class="">inspect <code>build/sdk_codegen/generate/*/normalized.yml</code></li>
+<li class="">review the generated file churn carefully</li>
+<li class="">add or update tests in <code>tests/test_generation.py</code> or <code>tests/test_normalize.py</code></li>
+<li class="">run <code>tools.verify</code></li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-custom-endpoint-template">The custom endpoint template<a href="#the-custom-endpoint-template" class="hash-link" aria-label="Direct link to The custom endpoint template" title="Direct link to The custom endpoint template" translate="no">​</a></h3>
+<p><code>tools/generate_sdk/templates/endpoint_module.py.jinja</code> replaces the
+generator&#x27;s own endpoint template. It is the upstream file plus two blocks
+marked <code>sasvi-stream</code>. They give every operation with a binary 2xx response a
+<code>stream()</code> and a <code>stream_async()</code> function. These open the response with its
+body unread. The handwritten layer reads the body through <code>sasvi._streaming</code>,
+which applies <code>max_response_bytes</code> and maps transport failures, because a
+stream skips the retry loop that does both. The stream functions are not on the
+<code>client.api</code> facades.</p>
+<p>The upstream template has no blocks to extend, so the file is a full copy.
+<code>tests/test_generator_templates.py</code> strips the two <code>sasvi-stream</code> blocks and
+compares the rest with the installed generator&#x27;s template. After a generator
+upgrade that changes the template, that test fails. To fix it:</p>
+<ol>
+<li class="">copy the new upstream <code>endpoint_module.py.jinja</code> over ours</li>
+<li class="">put the two <code>sasvi-stream</code> blocks back: the first after the
+<code>from ... import errors</code> line, the second at the end of the file</li>
+<li class="">regenerate every service and check that only the binary operations gained
+<code>stream()</code> (the same test lists them)</li>
+</ol>
+<p>Keep the <code>_build_response</code> body as upstream writes it: patch P-46 rewrites it
+and expects it exactly once per operation module.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="changing-the-handwritten-runtime">Changing the handwritten runtime<a href="#changing-the-handwritten-runtime" class="hash-link" aria-label="Direct link to Changing the handwritten runtime" title="Direct link to Changing the handwritten runtime" translate="no">​</a></h2>
+<p>When you modify handwritten behavior:</p>
+<ul>
+<li class="">add or update focused tests in <code>tests/test_runtime.py</code></li>
+<li class="">preserve the raw <code>client.api.*</code> coverage</li>
+<li class="">avoid coupling handwritten behavior to unstable generated filenames unless the
+operation index already provides that contract</li>
+<li class="">keep generated-vs-handwritten boundaries explicit</li>
+<li class="">send every request through the hardened client
+(<code>get_httpx_client()</code> / <code>get_async_httpx_client()</code>).
+<code>tests/test_raw_http_inventory.py</code> parses every handwritten module and fails on
+one that builds or subclasses an <code>httpx2</code> client, calls <code>httpx2.get()</code> and its
+siblings, or imports <code>requests</code>, <code>urllib.request</code>, <code>urllib3</code>, <code>aiohttp</code> or
+<code>http.client</code>. An exemption goes in that test&#x27;s <code>_ALLOWED</code> with its reason</li>
+</ul>
+<p>The handwritten layer should stay generic unless it is implementing a real feature
+module. Raw operation facades are generated artifacts; do not hand-write or hand-edit
+method-by-method aliases for generated operations.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="calling-a-generated-operation-from-an-admin-service">Calling a generated operation from an admin service<a href="#calling-a-generated-operation-from-an-admin-service" class="hash-link" aria-label="Direct link to Calling a generated operation from an admin service" title="Direct link to Calling a generated operation from an admin service" translate="no">​</a></h3>
+<p>Admin services never name a generated operation in a string. They pass the
+bound facade method to <code>_invoke</code>, and its <code>ParamSpec</code> lets mypy check the
+operation name, the keywords, their types and the required arguments:</p>
+<table><thead><tr><th>Call</th><th>Use</th></tr></thead><tbody><tr><td><code>self._invoke(self._api.op, **kw)</code></td><td>raises the <code>Admin*</code> error on failure</td></tr><tr><td><code>self._invoke_or_none(self._api.op, **kw)</code></td><td>returns <code>None</code> on a 404</td></tr><tr><td><code>await self._invoke_async(self._api.op_async, **kw)</code></td><td>the generated <code>_async</code> twin</td></tr><tr><td><code>await self._invoke_or_none_async(self._api.op_async, **kw)</code></td><td>the twin, <code>None</code> on a 404</td></tr></tbody></table>
+<p>Wrap the result in <code>pythonize(...)</code>, <code>bind_one(..., Record)</code> or
+<code>bind_many(..., Record)</code> from <code>sasvi._service_utils</code> when the method returns
+plain Python or a record.</p>
+<p>For a new service:</p>
+<ol>
+<li class="">Annotate the facade on the service class: <code>_api: AlertsAPI</code>, imported under
+<code>TYPE_CHECKING</code> from <code>..api</code>. Without it <code>_api</code> is <code>Any</code> and mypy checks
+nothing. <code>admin_scoped()</code> keeps the facade type, and the runtime object
+stays the scoped proxy, so failures still raise <code>Admin*</code> errors. A class
+that calls two facades holds one small <code>_AdminServiceBase</code> subclass per
+facade, each with its own annotation (see <code>IndexingService</code>).</li>
+<li class="">Import <code>UNSET</code> from the same service&#x27;s generated <code>types</code> module. Each
+service has its own <code>Unset</code> class, and mypy rejects the wrong one.</li>
+<li class="">Write an optional argument as <code>start=_given(start, UNSET)</code>. Use
+<code>_given_header(accept_item, UNSET)</code> for an <code>accept_item</code> override: the facade
+types it as an enum, the public method takes any <code>str</code>, and the wire value is
+<code>str(value)</code>.</li>
+<li class="">Sometimes the spec declares a type the public method does not take. Convert
+to the declared type only when the request stays byte-for-byte the same, and
+pin the request in <code>tests/test_admin_typed_dispatch.py</code>. Otherwise pass the
+value through a named helper whose docstring says why the facade&#x27;s <code>str()</code>
+keeps the wire unchanged. <code>_sand_if_match</code> does this for SAND&#x27;s
+integer-typed <code>If-Match</code>.</li>
+<li class="">Add a wrong-keyword case with <code># type: ignore[call-arg]</code> to
+<code>tests/type_checks/admin_typed_dispatch.py</code>. <code>warn_unused_ignores</code> fails the
+gate if typing regresses.</li>
+</ol>
+<p>Do not call <code>self._api.op(start=UNSET)</code> directly. <code>_invoke</code> drops <code>UNSET</code>
+keywords, so the facade&#x27;s own defaults apply (<code>start=0</code>, <code>limit=10</code>,
+<code>sortBy=creationTimeStamp:descending</code> on <code>get_queues</code>). Passing <code>UNSET</code> through
+replaces those defaults and removes the parameters from the request.</p>
+<p><code>tests/test_admin_operation_names.py</code> keeps string dispatch from coming back.
+It parses every admin module and fails on:</p>
+<ul>
+<li class="">a call whose first argument is a string naming a facade operation, whatever
+the helper is called</li>
+<li class=""><code>getattr</code> or <code>hasattr</code> with a string naming an operation, and <code>getattr</code> on a
+facade with a name computed at runtime</li>
+<li class="">an <code>_AdminServiceBase</code> subclass that calls <code>self._api.&lt;operation&gt;</code> without an
+<code>_api: &lt;Facade&gt;API</code> annotation, and a bare <code>_AdminServiceBase(api=...)</code></li>
+<li class="">a string dispatcher (<code>_call</code>, <code>_python_call</code>, <code>_bind_one</code> and the rest)
+reappearing on <code>_AdminServiceBase</code></li>
+</ul>
+<p>A <code>hasattr</code> probe that only picks between two calls written out in full goes in
+<code>_NAME_PROBES_ALLOWED</code> with a reason. An entry that no longer matches fails the
+run.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="sync-and-async-twins">Sync and async twins<a href="#sync-and-async-twins" class="hash-link" aria-label="Direct link to Sync and async twins" title="Direct link to Sync and async twins" translate="no">​</a></h3>
+<p>Nearly every public sync method that does I/O has an <code>_async</code> twin, and the two are
+written by hand. Insight-cell and workspace-node editing are sync-only. <code>tools.check_twins</code> runs in the gate right after the docstring
+check. It pairs functions in one module by normalized qualified name
+(<code>Alert.refresh</code> with <code>Alert.refresh_async</code>, <code>__enter__</code> with <code>__aenter__</code>),
+strips <code>await</code>, <code>async def/for/with</code>, the <code>_async</code> and <code>Async</code> name tokens,
+docstrings, decorators and annotations, and compares what is left.</p>
+<ul>
+<li class="">An identical pair passes.</li>
+<li class="">A pair whose async twin calls <code>asyncio.to_thread</code> is a thread bridge. The
+check reports it and does not fail.</li>
+<li class="">A differing pair fails unless <code>tools/twins_allowlist.json</code> lists it under
+<code>&quot;module:Qual.name&quot;</code> with the <code>sha</code> of its normalized diff and a <code>reason</code>.</li>
+<li class="">A listed pair whose <code>sha</code> no longer matches fails, so a second change to an
+allowlisted pair gets read again.</li>
+<li class="">A stale entry fails: the pair is now identical, is now a thread bridge, or
+no longer exists.</li>
+</ul>
+<p>When the step fails, first make the twins match. Add an entry only when the
+difference cannot change behaviour (log text, a lambda against an <code>async def</code>,
+<code>list()</code> against a comprehension, <code>time.sleep</code> against <code>asyncio.sleep</code>, a
+construct that exists only in native async). The reason names that difference
+for that pair. &quot;Cosmetic&quot; is not a reason.</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.check_twins                 </span><span class="token comment" style="color:#999988;font-style:italic"># the gate step</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.check_twins </span><span class="token parameter variable" style="color:#36acaa">--list</span><span class="token plain">          </span><span class="token comment" style="color:#999988;font-style:italic"># every differing pair and its sha</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.check_twins </span><span class="token parameter variable" style="color:#36acaa">--show</span><span class="token plain"> sasvi.auth:ClientCredentialsTokenProvider.get_token</span><br></div></code></pre></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="public-api-snapshot">Public API snapshot<a href="#public-api-snapshot" class="hash-link" aria-label="Direct link to Public API snapshot" title="Direct link to Public API snapshot" translate="no">​</a></h3>
+<p><code>tests/snapshots/public_api.json</code> records the public surface: every name in the
+<code>__all__</code> of <code>sasvi</code>, <code>sasvi.errors</code>, <code>sasvi.admin</code>, <code>sasvi.search</code>, <code>sasvi.documents</code>,
+<code>sasvi.alerts</code>, <code>sasvi.workflows</code>, <code>sasvi.reference_lists</code>, <code>sasvi.types</code> and <code>sasvi.cli</code>,
+the public classes and functions of <code>sasvi.auth</code> and <code>sasvi.config</code>, each class&#x27;s
+bases, constructor, methods, properties and annotated attributes with their
+signatures, every <code>sasvi.api.*API</code> facade method with its signature, and the
+names each <code>sasvi.types.&lt;service&gt;</code> module exports. A class lists what it defines, not what
+it inherits. The tool reads no docstring.</p>
+<p><code>tools.api_snapshot --check</code> runs in the gate after the twin check. It prints
+what was added, removed and changed, and fails on any difference, an addition
+included, so the file always shows the surface a reviewer is approving.</p>
+<p>When you change the surface on purpose:</p>
+<ol>
+<li class="">Run <code>.venv/bin/python -m tools.api_snapshot --write</code>.</li>
+<li class="">Review the diff of <code>public_api.json</code> with the code. Every line of it is a
+change a caller can see.</li>
+<li class="">Give a removal or a signature change a <code>Changed (breaking).</code> entry under
+&quot;Unreleased&quot; in <code>CHANGELOG.md</code>, with a <code>**Migration:**</code> line. An addition
+needs no entry for this check.</li>
+</ol>
+<p><code>tests/test_public_api_snapshot.py</code> enforces step 3. It compares
+<code>public_api.json</code> with <code>public_api_baseline.json</code>, the surface at the last
+release, and fails when a removed or changed entry is not named under
+&quot;Unreleased&quot;. These spellings name <code>sasvi.documents.Document.update</code>: the full
+path, or <code>Document.update</code>. <code>Document</code> names the class entry and its
+constructor. A facade method is also named by its bare name (<code>get_alert</code>), a
+model by its bare name. A regeneration that changes a facade wholesale can name
+a parent with a wildcard instead, such as <code>sasvi.api.AlertsAPI.*</code>.</p>
+<p>Signatures are rendered by the tool, not by <code>str(inspect.signature())</code>, and the
+file is identical on Python 3.11, 3.12, 3.13 and 3.14. Importing <code>sasvi.cli</code>
+needs the <code>cli</code> extra, which the <code>dev</code> extra includes.</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.api_snapshot </span><span class="token parameter variable" style="color:#36acaa">--check</span><span class="token plain">            </span><span class="token comment" style="color:#999988;font-style:italic"># the gate step</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.api_snapshot </span><span class="token parameter variable" style="color:#36acaa">--write</span><span class="token plain">            </span><span class="token comment" style="color:#999988;font-style:italic"># after an intended change</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">.venv/bin/python </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> tools.api_snapshot --write-baseline   </span><span class="token comment" style="color:#999988;font-style:italic"># when a release is cut</span><br></div></code></pre></div></div>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="deprecating-a-public-name">Deprecating a public name<a href="#deprecating-a-public-name" class="hash-link" aria-label="Direct link to Deprecating a public name" title="Direct link to Deprecating a public name" translate="no">​</a></h2>
+<p>Every deprecated alias goes through <code>sasvi._deprecation</code>. Do not call
+<code>warnings.warn(..., DeprecationWarning)</code> by hand, because a bare warning names
+no removal release and nothing holds a release to it.
+<code>tests/test_deprecation.py</code> rejects one.</p>
+<div class="language-python codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-python codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token keyword" style="color:#00009f">from</span><span class="token plain"> </span><span class="token punctuation" style="color:#393A34">.</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">_deprecation </span><span class="token keyword" style="color:#00009f">import</span><span class="token plain"> deprecated</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token decorator annotation punctuation" style="color:#393A34">@deprecated</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">since</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">&quot;1.1.0&quot;</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> removed_in</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">&quot;1.3.0&quot;</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> replacement</span><span class="token operator" style="color:#393A34">=</span><span class="token string" style="color:#e3116c">&quot;HistoryManager.actions()&quot;</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token keyword" style="color:#00009f">def</span><span class="token plain"> </span><span class="token function" style="color:#d73a49">summary</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">self</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">*</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> start</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> </span><span class="token builtin">int</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">0</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> limit</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"> </span><span class="token builtin">int</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">=</span><span class="token plain"> </span><span class="token number" style="color:#36acaa">10</span><span class="token punctuation" style="color:#393A34">)</span><span class="token plain"> </span><span class="token operator" style="color:#393A34">-</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain"> </span><span class="token builtin">list</span><span class="token punctuation" style="color:#393A34">[</span><span class="token plain">ActionSummaryRecord</span><span class="token punctuation" style="color:#393A34">]</span><span class="token punctuation" style="color:#393A34">:</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">    </span><span class="token keyword" style="color:#00009f">return</span><span class="token plain"> self</span><span class="token punctuation" style="color:#393A34">.</span><span class="token plain">actions</span><span class="token punctuation" style="color:#393A34">(</span><span class="token plain">start</span><span class="token operator" style="color:#393A34">=</span><span class="token plain">start</span><span class="token punctuation" style="color:#393A34">,</span><span class="token plain"> limit</span><span class="token operator" style="color:#393A34">=</span><span class="token plain">limit</span><span class="token punctuation" style="color:#393A34">)</span><br></div></code></pre></div></div>
+<p>The decorator works on functions, methods and <code>async def</code>. The warning points at
+the caller&#x27;s line, and the callable carries
+<code>__deprecated__ = (since, removed_in, replacement)</code>. For a property or a
+deprecated keyword argument, record it at module level with
+<code>register_deprecation(name, since=..., removed_in=..., replacement=...)</code> and call
+<code>.warn()</code> on the returned entry where the name is used.</p>
+<p>Each alias lands in a registry, and its name goes into the <code>_ALIASES</code> table in
+<code>tests/test_deprecation.py</code>; the test fails until the table and the registry
+agree. Every alias deprecated in 0.1.0 is now removed, so the table is empty. The test imports every
+handwritten module and fails once <code>sasvi.__version__</code> reaches an entry&#x27;s
+<code>removed_in</code>. When that test goes red on a version bump, delete the alias, give
+the removal a <code>Changed (breaking).</code> changelog entry with a <code>**Migration:**</code>
+line, and update the guides that mention it. Give a new alias at least two minor
+releases: an alias deprecated in 0.1.0 is removed in 0.3.0.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="versioning-and-release">Versioning and release<a href="#versioning-and-release" class="hash-link" aria-label="Direct link to Versioning and release" title="Direct link to Versioning and release" translate="no">​</a></h2>
+<p>Publishing is automated: merging a pull request that changes the version runs
+the <code>release</code> workflow, which uploads to TestPyPI, waits for approval, and then uploads to
+PyPI, tags the release and deploys the docs.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="releasing">Releasing<a href="#releasing" class="hash-link" aria-label="Direct link to Releasing" title="Direct link to Releasing" translate="no">​</a></h3>
+<p>Follow the <a href="#release-runbook" class="">release runbook</a> in full. It covers the version
+bump, the changelog and API-baseline change, every gate, the live run and its
+evidence, the release pull request, and the approval of the PyPI upload. For a release that goes to a
+critical environment there is no extra list: the dependency and website checks
+(step 8) and the tier-3 live run (step 10) are part of the runbook, and
+<code>tools.live_run --smoke</code> is not a substitute for the latter.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="maintaining-the-viya-compatibility-matrix">Maintaining the Viya compatibility matrix<a href="#maintaining-the-viya-compatibility-matrix" class="hash-link" aria-label="Direct link to Maintaining the Viya compatibility matrix" title="Direct link to Maintaining the Viya compatibility matrix" translate="no">​</a></h2>
+<p>The package is the source of truth for the current release. <code>sasvi.compatibility()</code> reads service
+API majors from the generator manifest and Viya cadences from <code>_VIYA_CADENCES</code> in
+<code>src/sasvi/_compatibility.py</code>. The matrix in <code>website/docs/concepts/compatibility-and-viya-cadence.md</code> and
+the README table repeat those values for readers, and <code>tests/test_compatibility_docs.py</code> fails when
+the current release&#x27;s rows disagree with the package. List several cadences in one cell separated
+by <code>, </code>, and write <code>None yet</code> for an empty cell.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="monthly-cadence-update-workflow">Monthly cadence update workflow<a href="#monthly-cadence-update-workflow" class="hash-link" aria-label="Direct link to Monthly cadence update workflow" title="Direct link to Monthly cadence update workflow" translate="no">​</a></h3>
+<ol>
+<li class="">When SAS publishes a new monthly cadence, run
+<code>python -m tools.generate_sdk --fetch --force</code>. It downloads every pinned spec again
+and reports each one developer.sas.com has changed, keeping the new file under
+<code>build/spec_refresh/</code> (see <a class="" href="/SASVI/Contributing/Api-Version-Updates/#1-get-the-specs">where specs come from</a>).
+Check the service pages for a new major version too; <code>--fetch</code> only sees the majors it pins.</li>
+<li class="">Compare each changed file to the pinned one with
+<code>python -m tools.spec_diff openapi_definitions/&lt;old&gt;.yml build/spec_refresh/&lt;new&gt;.yml</code>.</li>
+<li class="">If there is no effective SDK or user-visible API change:<!-- -->
+<ul>
+<li class="">keep the current package version</li>
+<li class="">append the new <code>Stable yyyy.mm</code> cadence to <code>_VIYA_CADENCES</code> and to the existing matrix row</li>
+<li class="">append the matching <code>LTS yyyy.mm</code> cadence when applicable</li>
+<li class="">when a live run passed on that cadence, set <code>live_verified_on</code> to the run date</li>
+<li class="">add a note such as <code>No SDK changes required; OpenAPI monthly refresh produced no user-visible delta</code></li>
+</ul>
+</li>
+<li class="">If there is an SDK-relevant change:<!-- -->
+<ul>
+<li class="">update the spec lock (<code>_specs.py</code> and <code>SOURCES.md</code>)</li>
+<li class="">regenerate and update the SDK using the standard workflow above</li>
+<li class="">create a new compatibility row for the new package release, and reset <code>_VIYA_CADENCES</code> to
+the cadences that release was built and verified against</li>
+</ul>
+</li>
+<li class="">Update the README compatibility summary so it still reflects the currently relevant release rows.</li>
+</ol>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="compatibility-matrix-rules">Compatibility matrix rules<a href="#compatibility-matrix-rules" class="hash-link" aria-label="Direct link to Compatibility matrix rules" title="Direct link to Compatibility matrix rules" translate="no">​</a></h3>
+<ul>
+<li class="">key compatibility by the pinned OpenAPI spec set, not by Python package version shape</li>
+<li class="">document every verified monthly cadence explicitly, even when it reuses an existing SDK release</li>
+<li class="">do not imply support for unverified Stable or LTS cadences</li>
+<li class="">do not backfill historical cadence rows unless there is evidence for the exact mapping</li>
+</ul></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/sassoftware/SASVI/tree/main/website/docs/Contributing/Maintenance.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/SASVI/Contributing/Development-Workflow/"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">Development workflow</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/SASVI/Contributing/Documentation-Style/"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">Documentation style guide</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#principles" class="table-of-contents__link toc-highlight">Principles</a></li><li><a href="#prerequisites" class="table-of-contents__link toc-highlight">Prerequisites</a></li><li><a href="#what-to-edit" class="table-of-contents__link toc-highlight">What to edit</a></li><li><a href="#standard-update-workflow" class="table-of-contents__link toc-highlight">Standard update workflow</a><ul><li><a href="#1-update-the-source-specs" class="table-of-contents__link toc-highlight">1. Update the source specs</a></li><li><a href="#2-regenerate-the-sdk" class="table-of-contents__link toc-highlight">2. Regenerate the SDK</a></li><li><a href="#3-review-the-generated-result" class="table-of-contents__link toc-highlight">3. Review the generated result</a></li><li><a href="#4-adjust-the-handwritten-layer-if-needed" class="table-of-contents__link toc-highlight">4. Adjust the handwritten layer if needed</a></li><li><a href="#5-run-the-full-verification-suite" class="table-of-contents__link toc-highlight">5. Run the full verification suite</a></li><li><a href="#additional-validation-commands" class="table-of-contents__link toc-highlight">Additional validation commands</a></li></ul></li><li><a href="#live-test-suite" class="table-of-contents__link toc-highlight">Live test suite</a><ul><li><a href="#tiers" class="table-of-contents__link toc-highlight">Tiers</a></li><li><a href="#tenant-prerequisites" class="table-of-contents__link toc-highlight">Tenant prerequisites</a></li><li><a href="#writes-outside-the-sdt_-namespace" class="table-of-contents__link toc-highlight">Writes outside the <code>sdt_</code> namespace</a></li><li><a href="#timeouts" class="table-of-contents__link toc-highlight">Timeouts</a></li><li><a href="#commands" class="table-of-contents__link toc-highlight">Commands</a></li></ul></li><li><a href="#release-runbook" class="table-of-contents__link toc-highlight">Release runbook</a><ul><li><a href="#when-a-release-fails" class="table-of-contents__link toc-highlight">When a release fails</a></li><li><a href="#one-time-setup-for-publishing" class="table-of-contents__link toc-highlight">One-time setup for publishing</a></li><li><a href="#reading-the-capability-report" class="table-of-contents__link toc-highlight">Reading the capability report</a></li></ul></li><li><a href="#drift-checking" class="table-of-contents__link toc-highlight">Drift checking</a></li><li><a href="#regeneration-invariants" class="table-of-contents__link toc-highlight">Regeneration invariants</a></li><li><a href="#changing-the-generator" class="table-of-contents__link toc-highlight">Changing the generator</a><ul><li><a href="#the-custom-endpoint-template" class="table-of-contents__link toc-highlight">The custom endpoint template</a></li></ul></li><li><a href="#changing-the-handwritten-runtime" class="table-of-contents__link toc-highlight">Changing the handwritten runtime</a><ul><li><a href="#calling-a-generated-operation-from-an-admin-service" class="table-of-contents__link toc-highlight">Calling a generated operation from an admin service</a></li><li><a href="#sync-and-async-twins" class="table-of-contents__link toc-highlight">Sync and async twins</a></li><li><a href="#public-api-snapshot" class="table-of-contents__link toc-highlight">Public API snapshot</a></li></ul></li><li><a href="#deprecating-a-public-name" class="table-of-contents__link toc-highlight">Deprecating a public name</a></li><li><a href="#versioning-and-release" class="table-of-contents__link toc-highlight">Versioning and release</a><ul><li><a href="#releasing" class="table-of-contents__link toc-highlight">Releasing</a></li></ul></li><li><a href="#maintaining-the-viya-compatibility-matrix" class="table-of-contents__link toc-highlight">Maintaining the Viya compatibility matrix</a><ul><li><a href="#monthly-cadence-update-workflow" class="table-of-contents__link toc-highlight">Monthly cadence update workflow</a></li><li><a href="#compatibility-matrix-rules" class="table-of-contents__link toc-highlight">Compatibility matrix rules</a></li></ul></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Support</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://github.com/sassoftware/SASVI" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub Repository<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright">Copyright © 2026, SAS Institute Inc., Cary, NC, USA. All Rights Reserved. Built with Docusaurus.</div></div></div></footer></div>
+</body>
+</html>
