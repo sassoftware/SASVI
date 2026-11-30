@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+from .git_checkout import needs_checkout, needs_git
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _WORKFLOWS = sorted((_REPO_ROOT / ".github" / "workflows").glob("*.yml"))
 
@@ -169,6 +171,7 @@ def test_release_jobs_wait_for_detect() -> None:
         assert "detect" in job["needs"], name
 
 
+@needs_git
 @pytest.mark.parametrize(
     ("tag", "on_main", "accepted"),
     [
@@ -456,6 +459,7 @@ def test_scratch_artifacts_ignored() -> None:
 _ALLOWED_PNG_REINCLUDES = {"!website/static/img/contributing/*.png"}
 
 
+@needs_checkout
 def test_png_reincludes_stay_narrow() -> None:
     """Docs screenshots are the only PNGs git may track.
 
@@ -472,6 +476,7 @@ def test_png_reincludes_stay_narrow() -> None:
     assert stray == [], f"PNG files tracked outside the docs screenshot folder: {stray}"
 
 
+@needs_checkout
 def test_openapi_specs_are_not_committed() -> None:
     """The OpenAPI specs are SAS's files; only the lock and SOURCES.md are tracked."""
 
@@ -522,13 +527,10 @@ def test_published_prose_names_no_internal_path(path: Path) -> None:
     )
 
 
+@needs_checkout
 def test_scratch_artifacts_not_tracked() -> None:
     """Scratch artifacts must never be tracked in git."""
 
-    import subprocess
-
-    if not (_REPO_ROOT / ".git").exists():
-        pytest.skip("not a git checkout (sdist run)")
     result = subprocess.run(
         ["git", "ls-files", "dev.ipynb", "test.ipynb", "alert_refs.json"],
         cwd=_REPO_ROOT,

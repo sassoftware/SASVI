@@ -29,7 +29,10 @@ jobs:
         run: |
           uv lock --check
           uv sync --frozen --extra dev --extra perf
-      - run: .venv/bin/python -m tools.perf_check --enforce-budgets
+      # Report only. The baselines were measured on a maintainer's Mac, and a hosted
+      # runner is about twice as slow, so enforcing them here failed every week.
+      # The release runbook enforces them on the machine they came from.
+      - run: .venv/bin/python -m tools.perf_check
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

@@ -15,6 +15,10 @@ from tools import release_check
 from tools.generate_sdk._fetch import SpecLockError
 from tools.generate_sdk._specs import SERVICE_SPECS
 
+from .git_checkout import needs_git
+
+pytestmark = needs_git
+
 _VERSION = "1.2.0"
 _CHANGELOG = f"""# Changelog
 

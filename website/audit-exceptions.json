@@ -6,12 +6,6 @@
       "package": "uuid",
       "review_by": "2027-01-31",
       "reason": "Bounds check missing in uuid 8 v3/v5/v6 when a buffer is passed. Reached only through sockjs in webpack-dev-server (npm start, local only), which calls v4 and is not part of the built site."
-    },
-    {
-      "advisory": "GHSA-gcqx-w48m-w2h4",
-      "package": "deepmerge",
-      "review_by": "2027-01-31",
-      "reason": "Prototype poisoning in mergeObject(); 4.3.1 is the newest release and is affected. Reached only through @svgr/plugin-svgo at docs build time, which merges SVGO options from our own config and processes our own SVG files. No untrusted input reaches it and it is not part of the built site."
     }
   ]
 }
