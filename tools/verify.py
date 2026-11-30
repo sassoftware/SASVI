@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
+import argparse
 import filecmp
 import shutil
 import subprocess
@@ -210,19 +211,32 @@ def warn_api_ref_drift(root: Path = ROOT) -> None:
         _warn(message)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Run the full local verification gate.
+
+    Args:
+        argv: Optional argument list. ``None`` means no arguments.
 
     Returns:
         ``0`` on success. The report-only advisories at the end
         (``warn_live_coverage`` / ``warn_api_ref_drift``) print warnings but
         never change this exit code.
     """
+    parser = argparse.ArgumentParser(prog="python -m tools.verify")
+    parser.add_argument(
+        "--skip-specs",
+        action="store_true",
+        help="Skip the spec download and the regeneration check, and nothing else.",
+    )
+    args = parser.parse_args(argv or [])
     warn_ambient_packages()
     # The specs are not committed. Download any missing one and check
     # every file against its pinned SHA-256 before anything reads them.
-    run([sys.executable, "-m", "tools.generate_sdk", "--fetch"])
-    run([sys.executable, "-m", "tools.generate_sdk", "--check"])
+    if args.skip_specs:
+        _warn("--skip-specs: the generated code was not compared with the pinned specs")
+    else:
+        run([sys.executable, "-m", "tools.generate_sdk", "--fetch"])
+        run([sys.executable, "-m", "tools.generate_sdk", "--check"])
     # Enforce workflow action pinning as part of the standard gate.
     run([sys.executable, "-m", "tools.check_actions_pinned"])
     # The SAS open source starter kit requires the copyright and license header
@@ -254,4 +268,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

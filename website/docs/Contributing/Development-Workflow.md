@@ -11,8 +11,8 @@ contributors alike.
 | topic branches | Short-lived. One change each, merged into `main` through a pull request. |
 | `release/x.y` | Only when an older minor needs a patch after `main` moved on. Cut from its `v<x.y.z>` tag. None exist today. |
 
-Version tags (`v<version>`) live on `main`. The release workflow creates them
-after the PyPI upload, so every tag names a published version.
+Version tags (`v<version>`) live on `main`. A maintainer pushes one to publish
+that version.
 
 ## Making a change
 
@@ -40,7 +40,8 @@ same review and the same checks.
 
 ## Releasing
 
-A release is a pull request that changes the version. Merging it starts the
-`release` workflow. See the
+A release is a pull request that changes the version. Once it merges, a
+maintainer tags the merge commit, and pushing the tag starts the `release`
+workflow. See the
 [release runbook](./Maintenance.md#release-runbook) for the steps, including
 the live run whose evidence the workflow checks.

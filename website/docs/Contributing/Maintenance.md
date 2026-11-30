@@ -399,42 +399,55 @@ commit, and the live report has to cite a commit that is not dirty.
     so, and the decision stays in the history.
 12. **Open the release pull request** from the branch that holds the release
     commit, against `main`. CI runs on it.
-13. **Merge the pull request** (squash). The `release` workflow sees a version
-    with no tag yet and runs:
-    `release_check` and the gate, one build smoke-tested and attested, an upload
-    to TestPyPI, an install of that upload on Python 3.11 and 3.14, and then
-    **waits for approval** of the `pypi` environment.
-14. **Approve the PyPI upload** in the workflow run once the TestPyPI page and
-    the install job look right. The workflow then uploads to PyPI, creates the
-    `v<version>` tag and the GitHub release with the CHANGELOG section as notes,
-    and deploys the docs. A `v*` tag therefore always names a version that is on
-    PyPI, and the site never describes one that is not.
+13. **Merge the pull request** (squash). Merging publishes nothing.
+14. **Tag the merge commit and push the tag.** Pushing it starts the release:
 
-A merge whose version is already tagged releases nothing: the workflow stops
-after its first job.
+    ```bash
+    git switch main && git pull --ff-only
+    git log -1          # the release commit
+    git tag -a v<version> -m "sasvi <version>"
+    git push origin v<version>
+    ```
+
+    The `release` workflow refuses a tag that is not `v<version>` as
+    `pyproject.toml` declares it, or whose commit is not on `main`. Then it runs
+    `release_check` and the gate, one build smoke-tested and attested, an upload
+    to TestPyPI, and an install of that upload on Python 3.11 and 3.14. If those
+    pass, it uploads to PyPI, creates the GitHub release with the CHANGELOG
+    section as notes, and deploys the docs. If the `pypi` environment has a
+    required reviewer, the workflow waits for their approval before the PyPI
+    upload. Without one, pushing the tag is the last decision.
 
 ### When a release fails
 
-- **Before the PyPI upload** (a check, the build, TestPyPI): fix the cause in
-  a new pull request and merge it. Nothing permanent happened. A TestPyPI upload of the
-  same version is reused only if it holds the same bytes; otherwise bump the
-  version, because TestPyPI, like PyPI, never accepts a version twice.
-- **After the PyPI upload** (tag, GitHub release, docs): re-run the workflow
-  with **Run workflow** on `main`. `release_check` then fails, because the
-  version is on PyPI. Create the missing tag and release by hand with
-  `gh release create v<version> --target <merged commit>`, and run the
-  `deploy-doc` workflow for the site.
+- **Before the PyPI upload** (a check, the build, TestPyPI): for a temporary
+  error, use **Re-run failed jobs**. Otherwise fix the cause in a new pull
+  request and merge it. If TestPyPI does not hold the version yet, move the tag:
+  `git push origin :refs/tags/v<version>`, `git tag -d v<version>`, then tag
+  the new commit. If TestPyPI holds it, bump the version, because TestPyPI, like
+  PyPI, never accepts a version twice. A change under `src/` or `tests/` needs a
+  new live run, or a waiver.
+- **After the PyPI upload** (GitHub release, docs): use **Re-run failed jobs**.
+  Do not re-run the whole workflow: `release_check` fails once the version is on
+  PyPI. If the re-run does not help, create the release with
+  `gh release create v<version> --verify-tag`, and run the `deploy-doc` workflow
+  for the site. Never move the tag of a published version.
 
 ### One-time setup for publishing
 
-These need admin rights on the GitHub repository and on the PyPI project.
+The owner of the PyPI and TestPyPI projects adds the publishers. The release
+switch needs write access to the GitHub repository, and the rest needs `admin`.
 
 - **PyPI and TestPyPI:** add a trusted publisher for `sasvi` (a *pending*
   publisher until the first upload creates the project): owner `sassoftware`,
   repository `SASVI`, workflow `release.yml`, environment `pypi` on PyPI
   and `testpypi` on TestPyPI. No API token exists anywhere.
-- **GitHub environments:** `testpypi` and `pypi`, both limited to the `main`
-  branch. `pypi` has the release maintainers as required reviewers.
+- **Release switch:** the repository variable `SASVI_RELEASE_ENABLED` is `true`.
+  Any other value makes a pushed tag publish nothing.
+- **GitHub environments:** the workflow uses `testpypi` and `pypi`. GitHub creates
+  them the first time a job names them, without protection rules. An admin then
+  limits both to `v*` tags and gives `pypi` the release maintainers as required
+  reviewers.
 - **Branch protection on `main`:** changes only through pull requests, every
   `verify`, `package`, `cli-highest` and `docs` job from `ci.yml` as a
   required check, linear history (squash merges), and no direct pushes,
@@ -724,15 +737,15 @@ releases: an alias deprecated in 0.1.0 is removed in 0.3.0.
 
 ## Versioning and release
 
-Publishing is automated: merging a pull request that changes the version runs
-the `release` workflow, which uploads to TestPyPI, waits for approval, and then uploads to
-PyPI, tags the release and deploys the docs.
+Publishing is automated: pushing a `v<version>` tag on `main` runs the `release`
+workflow, which uploads to TestPyPI, installs that upload, and then uploads to
+PyPI, creates the GitHub release and deploys the docs.
 
 ### Releasing
 
 Follow the [release runbook](#release-runbook) in full. It covers the version
 bump, the changelog and API-baseline change, every gate, the live run and its
-evidence, the release pull request, and the approval of the PyPI upload. For a release that goes to a
+evidence, the release pull request, and the tag that publishes it. For a release that goes to a
 critical environment there is no extra list: the dependency and website checks
 (step 8) and the tier-3 live run (step 10) are part of the runbook, and
 `tools.live_run --smoke` is not a substitute for the latter.

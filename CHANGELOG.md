@@ -5,7 +5,7 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
-## Unreleased
+## 0.1.0 (2026-11-30)
 
 First public release.
 

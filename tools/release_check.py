@@ -223,7 +223,7 @@ def release_notes(report: Report) -> str:
     """Return the GitHub release body for the version."""
     body = report.notes
     if report.waiver:
-        body += f"\n\nThis release was not live-tested before publishing: {report.waiver}"
+        body += f"\n\nNo live run covers exactly this release: {report.waiver}"
     return body.strip() + "\n"
 
 
@@ -242,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     report = run_checks()
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if report.waiver:
-        message = f"WARNING: v{report.version} ships without a live run: {report.waiver}"
+        message = f"WARNING: v{report.version} ships without an exact live run: {report.waiver}"
         print(message, file=sys.stderr)
         if summary:
             with open(summary, "a", encoding="utf-8") as handle:

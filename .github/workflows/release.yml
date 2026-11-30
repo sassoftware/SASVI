@@ -1,35 +1,34 @@
 name: release
 
-# A merge into main that carries a new version publishes it.
+# Pushing a version tag publishes that version.
 #
 #   detect -> check -> build -> testpypi -> testpypi-install
-#          -> pypi (waits for a reviewer) -> tag-and-release, docs
+#          -> pypi -> github-release, docs
 #
-# - The version is the one pyproject.toml declares. When the tag v<version>
-#   already exists, the merge released nothing new and nothing else runs.
+# - `detect` refuses a tag that is not v<version in pyproject.toml>, or whose
+#   commit is not on main.
 # - Nothing is uploaded until tools.release_check and the full gate pass, and
 #   the bytes uploaded are the ones built and smoke-tested once in `build`.
 # - PyPI and TestPyPI use trusted publishing (OIDC): no token is stored
 #   anywhere. `id-token: write` exists only on the jobs that need it.
-# - The tag and the GitHub release are created after the PyPI upload, so every
-#   v* tag is a version anyone can install. The docs deploy at the same point.
+# - The trusted publishers name the environments `pypi` and `testpypi`. Until an
+#   admin adds a required reviewer to `pypi`, pushing the tag is the last human
+#   decision before the upload.
+# - The GitHub release and the docs follow the PyPI upload.
 #
 # Actions are patch-pinned; third-party ones are pinned to a commit SHA
 # with the version in a trailing comment.
 #
-# Releasing is off until the repository variable SASVI_RELEASE_ENABLED is set
-# to `true` (Settings > Secrets and variables > Actions > Variables). Until
-# then a merge into main runs `detect` and stops: nothing is built, uploaded,
-# tagged or deployed. Publishing to PyPI needs its own approval, so the switch
-# stays off until that approval exists.
+# Releasing is off unless the repository variable SASVI_RELEASE_ENABLED is
+# `true` (Settings > Secrets and variables > Actions > Variables). Without it a
+# pushed tag publishes nothing.
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    tags: ["v*"]
 
 concurrency:
-  group: release-main
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -38,35 +37,35 @@ permissions:
 jobs:
   detect:
     runs-on: ubuntu-latest
-    if: ${{ github.ref == 'refs/heads/main' && vars.SASVI_RELEASE_ENABLED == 'true' }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SASVI_RELEASE_ENABLED == 'true' }}
     outputs:
-      release: ${{ steps.version.outputs.release }}
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          # Full history brings the tags with it.
+          # Full history brings origin/main, which the tag's commit must be on.
           fetch-depth: 0
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
-      - name: Is this version new?
+      - name: The tag names this version, on main
         id: version
         run: |
           version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "v$version is already released: nothing to publish." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "Releasing sasvi $version." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
+            echo "::error::$GITHUB_REF does not match pyproject.toml, which declares $version."
+            exit 1
           fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing sasvi $version." >> "$GITHUB_STEP_SUMMARY"
 
   check:
     needs: [detect]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -84,7 +83,17 @@ jobs:
       - name: Release checks (version, CHANGELOG, API baseline, live evidence)
         run: .venv/bin/python -m tools.release_check --notes release_notes.md
       - name: Full gate
-        run: .venv/bin/python -m tools.verify
+        # developer.sas.com changed three specs in place after they were pinned, so
+        # the pinned files can no longer be downloaded. 0.1.0 only skips the two
+        # steps that need them. Every later version runs the whole gate.
+        env:
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          if [ "$VERSION" = "0.1.0" ]; then
+            .venv/bin/python -m tools.verify --skip-specs
+          else
+            .venv/bin/python -m tools.verify
+          fi
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-notes
@@ -93,7 +102,6 @@ jobs:
 
   build:
     needs: [detect, check]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -132,7 +140,6 @@ jobs:
 
   testpypi:
     needs: [detect, build]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: testpypi
@@ -154,7 +161,6 @@ jobs:
 
   testpypi-install:
     needs: [detect, testpypi]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -224,9 +230,9 @@ jobs:
 
   pypi:
     needs: [detect, testpypi-install]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
-    # Required reviewers on this environment hold the upload until approved.
+    # A required reviewer on this environment, once an admin adds one, holds the
+    # upload until approved.
     environment:
       name: pypi
       url: https://pypi.org/project/sasvi/${{ needs.detect.outputs.version }}/
@@ -240,9 +246,8 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
-  tag-and-release:
+  github-release:
     needs: [detect, check, pypi]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -254,7 +259,7 @@ jobs:
       - uses: actions/download-artifact@v8.0.2
         with:
           name: release-notes
-      - name: Tag the merged commit and publish the GitHub release
+      - name: Publish the GitHub release for the pushed tag
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.detect.outputs.version }}
@@ -263,14 +268,13 @@ jobs:
           case "$VERSION" in *a*|*b*|*rc*|*dev*) prerelease=(--prerelease) ;; esac
           gh release create "v$VERSION" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --verify-tag \
             --title "sasvi $VERSION" \
             --notes-file release_notes.md \
             "${prerelease[@]}"
 
   docs:
     needs: [detect, pypi]
-    if: ${{ needs.detect.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

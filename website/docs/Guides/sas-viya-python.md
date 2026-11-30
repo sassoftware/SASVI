@@ -10,12 +10,10 @@ and, for the last step, write access to the deployment assets.
 ## Why it works this way
 
 `sasvi` is installed from a source archive URL rather than the more obvious
-`pip install sasvi` or `git+https://…`. Three constraints force that:
+`pip install sasvi` or `git+https://…`. Three constraints shape that:
 
-- **`sasvi` is not on public PyPI**, and the profile's `pip_index_url` is
-  typically `none` (meaning plain public PyPI). A bare `sasvi` entry would
-  install an unrelated package of that name. That is a dependency-confusion
-  hazard, not just a mistake.
+- **A bare `sasvi` entry is not pinned.** It installs whatever release the
+  profile's index serves at build time. A source archive URL names one commit.
 - **The `sas-pyconfig` build image has no `git`.** A `git+https://…`
   requirement cannot work there, whatever the network and credentials allow.
 - **`pip_install_packages` is a space-separated list.** No entry may contain a
