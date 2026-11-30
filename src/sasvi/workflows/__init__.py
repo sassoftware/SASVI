@@ -6,7 +6,6 @@ from ..errors import WorkflowStateError
 from .service import (
     WorkflowDefinition,
     WorkflowDefinitionsService,
-    WorkflowDefinitionUpdate,
     WorkflowDocumentRef,
     WorkflowHistoryEntry,
     WorkflowInstance,
@@ -19,12 +18,10 @@ from .service import (
     WorkflowTaskActionVariable,
     WorkflowTasksService,
     WorkflowVariable,
-    WorkflowVariableDefinition,
 )
 
 __all__ = [
     "WorkflowDefinition",
-    "WorkflowDefinitionUpdate",
     "WorkflowDefinitionsService",
     "WorkflowDocumentRef",
     "WorkflowHistoryEntry",
@@ -39,5 +36,4 @@ __all__ = [
     "WorkflowTaskActionVariable",
     "WorkflowTasksService",
     "WorkflowVariable",
-    "WorkflowVariableDefinition",
 ]

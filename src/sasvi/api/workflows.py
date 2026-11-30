@@ -209,9 +209,6 @@ if TYPE_CHECKING:
     from .._generated.workflows.api.workflows import (
         start_workflow_process_by_name as _op_start_workflow_process_by_name,
     )
-    from .._generated.workflows.api.workflows import (
-        update_workflow as _op_update_workflow,
-    )
 else:
     _op_get_workflow_processes_history = _LazyOp("sasvi._generated.workflows.api.history.get_workflow_processes_history")
     _op_headers_for_workflow_processes_history = _LazyOp("sasvi._generated.workflows.api.history.headers_for_workflow_processes_history")
@@ -278,7 +275,6 @@ else:
     _op_headers_for_workflows = _LazyOp("sasvi._generated.workflows.api.workflows.headers_for_workflows")
     _op_start_workflow_process = _LazyOp("sasvi._generated.workflows.api.workflows.start_workflow_process")
     _op_start_workflow_process_by_name = _LazyOp("sasvi._generated.workflows.api.workflows.start_workflow_process_by_name")
-    _op_update_workflow = _LazyOp("sasvi._generated.workflows.api.workflows.update_workflow")
 
 _GENERATED_ERRORS = (_errors.MalformedResponse, _errors.UnexpectedStatus)
 
@@ -6987,94 +6983,6 @@ class WorkflowsAPI:
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
                 "workflows", "update_suspend_workflow_processes_detailed_async", exc
-            ) from exc
-
-    def update_workflow(
-        self,
-        *,
-        workflow_id: str,
-        body: _op_update_workflow.WorkflowRep | _types.Unset = _types.UNSET,
-        content_type: str | _types.Unset = _types.UNSET,
-        if_unmodified_since: int | _types.Unset = _types.UNSET,
-    ) -> _op_update_workflow.Error2 | _op_update_workflow.WorkflowRep | None:
-        """Proxy to the generated raw operation."""
-        try:
-            return _op_update_workflow.sync(
-                client=self._client,
-                workflow_id=workflow_id,
-                body=body,
-                content_type=content_type,
-                if_unmodified_since=if_unmodified_since,
-            )
-        except _GENERATED_ERRORS as exc:
-            raise _translate_generated_error(
-                "workflows", "update_workflow", exc
-            ) from exc
-
-    async def update_workflow_async(
-        self,
-        *,
-        workflow_id: str,
-        body: _op_update_workflow.WorkflowRep | _types.Unset = _types.UNSET,
-        content_type: str | _types.Unset = _types.UNSET,
-        if_unmodified_since: int | _types.Unset = _types.UNSET,
-    ) -> _op_update_workflow.Error2 | _op_update_workflow.WorkflowRep | None:
-        """Proxy to the generated raw operation."""
-        try:
-            return await _op_update_workflow.asyncio(
-                client=self._client,
-                workflow_id=workflow_id,
-                body=body,
-                content_type=content_type,
-                if_unmodified_since=if_unmodified_since,
-            )
-        except _GENERATED_ERRORS as exc:
-            raise _translate_generated_error(
-                "workflows", "update_workflow_async", exc
-            ) from exc
-
-    def update_workflow_detailed(
-        self,
-        *,
-        workflow_id: str,
-        body: _op_update_workflow.WorkflowRep | _types.Unset = _types.UNSET,
-        content_type: str | _types.Unset = _types.UNSET,
-        if_unmodified_since: int | _types.Unset = _types.UNSET,
-    ) -> _types.Response[_op_update_workflow.Error2 | _op_update_workflow.WorkflowRep]:
-        """Proxy to the generated raw operation."""
-        try:
-            return _op_update_workflow.sync_detailed(
-                client=self._client,
-                workflow_id=workflow_id,
-                body=body,
-                content_type=content_type,
-                if_unmodified_since=if_unmodified_since,
-            )
-        except _GENERATED_ERRORS as exc:
-            raise _translate_generated_error(
-                "workflows", "update_workflow_detailed", exc
-            ) from exc
-
-    async def update_workflow_detailed_async(
-        self,
-        *,
-        workflow_id: str,
-        body: _op_update_workflow.WorkflowRep | _types.Unset = _types.UNSET,
-        content_type: str | _types.Unset = _types.UNSET,
-        if_unmodified_since: int | _types.Unset = _types.UNSET,
-    ) -> _types.Response[_op_update_workflow.Error2 | _op_update_workflow.WorkflowRep]:
-        """Proxy to the generated raw operation."""
-        try:
-            return await _op_update_workflow.asyncio_detailed(
-                client=self._client,
-                workflow_id=workflow_id,
-                body=body,
-                content_type=content_type,
-                if_unmodified_since=if_unmodified_since,
-            )
-        except _GENERATED_ERRORS as exc:
-            raise _translate_generated_error(
-                "workflows", "update_workflow_detailed_async", exc
             ) from exc
 
 

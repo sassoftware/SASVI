@@ -47,10 +47,9 @@ Client-side filter applied to ``WorkflowsService.list``.
 
 ### WorkflowVariableType
 
-Declared data types of a user-defined workflow process variable.
+Declared data types of a workflow process variable.
 
-Mirrors the generated ``VariableRepType`` set used by
-``WorkflowVariableDefinition.type``.
+Mirrors the generated ``VariableRepType`` set.
 
 ### WorkflowClientApplication
 

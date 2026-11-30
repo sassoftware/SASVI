@@ -108,6 +108,21 @@ def _download(url: str, opener: Opener, sleep: Callable[[float], None]) -> bytes
     raise SpecLockError(f"GET {url} failed after {FETCH_ATTEMPTS} attempts: {last_error}")
 
 
+def published_sha256(
+    url: str,
+    *,
+    opener: Opener = _default_opener,
+    sleep: Callable[[float], None] = time.sleep,
+) -> str:
+    """Return the hex SHA-256 of the spec that ``url`` serves now.
+
+    Raises:
+        SpecLockError: When the spec cannot be downloaded.
+    """
+
+    return sha256_bytes(_download(url, opener, sleep))
+
+
 def _write_atomic(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")

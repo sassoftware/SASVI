@@ -184,9 +184,9 @@ def extract_server_path(spec: dict[str, Any], fallback: str) -> str:
 
 
 # The developer.sas.com copy of the Workflow spec drops the top-level
-# `tags` list, and with it the x-sas-internal flag on "Settings". The eight
-# operations under that tag are still in the file, so without this pin they
-# would ship in the public raw facade. Keyed by spec title.
+# `tags` list, and with it the x-sas-internal flag on "Settings". Until
+# November 2026 it still held the eight operations under that tag. The pin
+# keeps them out of the public raw facade if they return. Keyed by spec title.
 KNOWN_INTERNAL_TAGS: dict[str, frozenset[str]] = {
     "Visual Investigator Workflow": frozenset({"Settings"}),
 }

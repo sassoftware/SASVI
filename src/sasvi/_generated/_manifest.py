@@ -11,12 +11,12 @@ SPEC_MANIFEST: dict[str, dict[str, str]] = {
     "alerts": {
         "spec_file": "svi-alert-v9-openapi.yml",
         "spec_version": "9",
-        "spec_sha256": "6f621772d890e29fc116dde4ac822aee88a9799b9f1afa8d9ec7804fe237ad3b",
+        "spec_sha256": "937eb5dbfb834ae2150b9f22f00385202a08f7251219be029b2d5ff1d91e675d",
     },
     "datahub": {
         "spec_file": "svi-datahub-v11-openapi.yml",
         "spec_version": "11",
-        "spec_sha256": "e52c88e05c5bdcdbdf81dd14771aff212c8c5e02dab490fa375d2b24afe49fad",
+        "spec_sha256": "aae615a0895026a732b7c6711fc33d27b1d5d94918a6b6b3ae5fda7be2cdc870",
     },
     "files": {
         "spec_file": "files-v9-openapi.yml",
@@ -46,6 +46,6 @@ SPEC_MANIFEST: dict[str, dict[str, str]] = {
     "workflows": {
         "spec_file": "workflows-v4-openapi.yml",
         "spec_version": "4",
-        "spec_sha256": "b36bbdab1b1e00eaca028891fe49a31e7b15d45db9087f18292d002800c7355e",
+        "spec_sha256": "4d49130ebb28c2b4b11ef1480245029ba54b31c834c11abab78190af93514ffa",
     },
 }

@@ -94,11 +94,9 @@ if TYPE_CHECKING:
         UserRef,
     )
     from .workflows import (
-        WorkflowDefinitionUpdate,
         WorkflowDocumentRef,
         WorkflowListFilter,
         WorkflowTask,
-        WorkflowVariableDefinition,
     )
 
 logging.getLogger(__name__).addHandler(logging.NullHandler())
@@ -155,11 +153,9 @@ _LAZY: dict[str, str] = {
     "UserRef": "sasvi.values",
     "UsernamePasswordTokenProvider": "sasvi.auth",
     "ViyaCadence": "sasvi._compatibility",
-    "WorkflowDefinitionUpdate": "sasvi.workflows",
     "WorkflowDocumentRef": "sasvi.workflows",
     "WorkflowListFilter": "sasvi.workflows",
     "WorkflowTask": "sasvi.workflows",
-    "WorkflowVariableDefinition": "sasvi.workflows",
     "WorkspaceHandle": "sasvi.documents",
     "WorkspaceNode": "sasvi.documents",
     "WorkspaceRelationship": "sasvi.documents",
@@ -239,11 +235,9 @@ __all__ = [
     "UserRef",
     "UsernamePasswordTokenProvider",
     "ViyaCadence",
-    "WorkflowDefinitionUpdate",
     "WorkflowDocumentRef",
     "WorkflowListFilter",
     "WorkflowTask",
-    "WorkflowVariableDefinition",
     "WorkspaceHandle",
     "WorkspaceNode",
     "WorkspaceRelationship",

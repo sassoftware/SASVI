@@ -29,8 +29,8 @@ from typing import Any
 
 import pytest
 
-from sasvi.errors import SVIError, WorkflowOperationError, WorkflowStateError
-from sasvi.workflows import WorkflowDefinitionUpdate, WorkflowTask
+from sasvi.errors import SVIError, WorkflowOperationError
+from sasvi.workflows import WorkflowTask
 
 from . import residual
 from .support import CleanupRegistry, create_managed_document, eventually, is_absence
@@ -239,57 +239,6 @@ def test_live_workflow_start_by_definition_id(
 
     cleanup_registry.add(f"cancel-workflow:{process.id}", _cancel_if_active)
     assert process.refresh().entity_instance_id == workflow_document.document_id
-
-
-@pytest.mark.live_config
-def test_live_workflow_definition_label_update_keeps_the_version(
-    live_client: Any,
-    workflow_binding: residual.WorkflowBinding,
-    cleanup_registry: Any,
-) -> None:
-    """A label-only update is version-neutral; a stale precondition answers 412.
-
-    Live-verified 2026-09-13: the service wants ``If-Unmodified-Since`` as an
-    HTTP-date and rejects bodies that echo name, entity or audit fields, so this
-    is the round-trip that proves the SDK's body shape and header form.
-    """
-    definitions = live_client.workflows.definitions
-    definition = definitions.get_by_name(name=workflow_binding.name)
-    assert definition is not None
-    original_label = definition.label
-    assert original_label
-    cleanup_registry.add(
-        f"restore-workflow-label:{definition.id}",
-        lambda: definitions.update(
-            definition_id=definition.id, changes=WorkflowDefinitionUpdate(label=original_label)
-        ),
-    )
-
-    with pytest.raises(WorkflowStateError):
-        definitions.update(
-            definition_id=definition.id,
-            changes=WorkflowDefinitionUpdate(label=f"{original_label} (stale)"),
-            if_unmodified_since="Wed, 01 Jan 2020 00:00:00 GMT",
-        )
-
-    renamed = definitions.update(
-        definition_id=definition.id,
-        changes=WorkflowDefinitionUpdate(label=f"{original_label} (sdk live)"),
-    )
-    assert renamed.id == definition.id
-    assert renamed.workflow_version == definition.workflow_version
-    assert renamed.label == f"{original_label} (sdk live)"
-
-    restored = definitions.update(
-        definition_id=definition.id, changes=WorkflowDefinitionUpdate(label=original_label)
-    )
-    cleanup_registry.discard(f"restore-workflow-label:{definition.id}")
-    assert restored.label == original_label
-    assert restored.workflow_version == definition.workflow_version
-    # The rename touches a real tenant definition; the restore is read
-    # back from the server, not taken from the update's own response.
-    reread = definitions.get_by_name(name=workflow_binding.name)
-    assert reread is not None and reread.label == original_label
 
 
 @pytest.mark.live_data

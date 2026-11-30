@@ -559,12 +559,4 @@ OPERATION_INDEX = {'claim_released_workflow_tasks_by_administrator_selected': {'
  'update_suspend_workflow_processes_detailed': {'callable': 'sync_detailed',
                                                 'module': 'api.processes.update_suspend_workflow_processes'},
  'update_suspend_workflow_processes_detailed_async': {'callable': 'asyncio_detailed',
-                                                      'module': 'api.processes.update_suspend_workflow_processes'},
- 'update_workflow': {'callable': 'sync',
-                     'module': 'api.workflows.update_workflow'},
- 'update_workflow_async': {'callable': 'asyncio',
-                           'module': 'api.workflows.update_workflow'},
- 'update_workflow_detailed': {'callable': 'sync_detailed',
-                              'module': 'api.workflows.update_workflow'},
- 'update_workflow_detailed_async': {'callable': 'asyncio_detailed',
-                                    'module': 'api.workflows.update_workflow'}}
+                                                      'module': 'api.processes.update_suspend_workflow_processes'}}

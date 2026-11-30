@@ -261,19 +261,6 @@ def test_release_uploads_to_pypi_only_after_the_testpypi_install() -> None:
     assert jobs["docs"]["concurrency"]["group"] == "docs-pages"
 
 
-def test_release_skips_the_spec_steps_for_0_1_0_only() -> None:
-    steps = _workflow("release.yml")["jobs"]["check"]["steps"]
-    gate = next(step["run"] for step in steps if step.get("name") == "Full gate")
-
-    assert gate == (
-        'if [ "$VERSION" = "0.1.0" ]; then\n'
-        "  .venv/bin/python -m tools.verify --skip-specs\n"
-        "else\n"
-        "  .venv/bin/python -m tools.verify\n"
-        "fi\n"
-    )
-
-
 def test_github_release_uses_the_pushed_tag() -> None:
     """``gh release create`` makes a missing tag itself; here it must not."""
     steps = _workflow("release.yml")["jobs"]["github-release"]["steps"]

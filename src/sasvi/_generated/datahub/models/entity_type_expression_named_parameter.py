@@ -12,7 +12,6 @@ from ..models.entity_type_expression_type import (
     EntityTypeExpressionType,
     check_entity_type_expression_type,
 )
-from .._tolerant import null_as_unset
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="EntityTypeExpressionNamedParameter")
@@ -23,7 +22,7 @@ class EntityTypeExpressionNamedParameter:
     """A named parameter to use when creating parameterized queries for repeated calls.
 
     Attributes:
-        type_ (EntityTypeExpressionType | Unset): The type of expression. Valid values include: <ul>
+        type_ (EntityTypeExpressionType): The type of expression. Valid values include: <ul>
               <li>FieldRef</li>
               <li>Literal</li>
               <li>StrExpr</li>
@@ -34,22 +33,20 @@ class EntityTypeExpressionNamedParameter:
         parameter_name (str | Unset): The name of the parameter to use in the expression.
     """
 
-    type_: EntityTypeExpressionType | Unset = UNSET
+    type_: EntityTypeExpressionType
     parameter_name: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        type_: str | Unset = UNSET
-        if not isinstance(self.type_, Unset):
-            type_ = self.type_
+        type_: str = self.type_
 
         parameter_name = self.parameter_name
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if type_ is not UNSET:
-            field_dict["type"] = type_
+        field_dict.update({
+            "type": type_,
+        })
         if parameter_name is not UNSET:
             field_dict["parameterName"] = parameter_name
 
@@ -58,14 +55,7 @@ class EntityTypeExpressionNamedParameter:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        _type_ = d.pop("type", UNSET)
-        if _type_ is None:
-            _type_ = null_as_unset(cls.__name__, "type")
-        type_: EntityTypeExpressionType | Unset
-        if isinstance(_type_, Unset):
-            type_ = UNSET
-        else:
-            type_ = check_entity_type_expression_type(_type_)
+        type_ = check_entity_type_expression_type(d.pop("type"))
 
         parameter_name = d.pop("parameterName", UNSET)
 

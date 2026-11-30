@@ -75,49 +75,11 @@ oldest = svi.workflows.definitions.revision(revision_id=revisions[-1].id)
 `revisions_all(name=...)` pages exhaustively; `filter=` accepts a raw expression that is
 combined with the name through `and(...)`.
 
-### Update and delete
+### Delete
 
-`update(changes=...)` fetches the current definition, merges a `WorkflowDefinitionUpdate` onto it
-and sends the result with `PUT`. Unset fields keep their current values. The server cuts a new
-version unless the only things that changed are `label`, `description`, `enabled` or
-`use_for_auto_start`.
-
-```python
-from sasvi import WorkflowDefinitionUpdate, WorkflowVariableDefinition
-
-updated = svi.workflows.definitions.update(
-    definition_id=definition.id,
-    changes=WorkflowDefinitionUpdate(
-        label="Investigation review",
-        enabled=True,
-        variables=[
-            WorkflowVariableDefinition(name="WF_OWNER", type="USER_GROUP", label="Owner"),
-        ],
-    ),
-)
-print(updated.workflow_version)
-```
-
-The SDK sends `If-Unmodified-Since` derived from the fetched `last_updated_at`, so an edit made
-between your read and your write fails with `WorkflowStateError` (HTTP 412) instead of being
-overwritten.
-
-Pass `if_unmodified_since=` to supply your own precondition. It accepts a `datetime` (naive means
-UTC), an ISO-8601 string, an RFC 2822 or HTTP-date string (`GMT` or a numeric offset such as
-`+0200`), or an epoch number. Numbers below `10**11` are read as seconds, larger ones as
-milliseconds. A value the SDK cannot read raises `WorkflowOperationError` before any request,
-rather than falling back to the derived precondition. The header goes out as an HTTP-date because
-the service rejects the integer form its own spec documents. Pass `body=` to send a `WorkflowRep`
-(or camelCase dict) as is, without the fetch.
-
-Two server rules shape what the SDK sends. First, the body may not echo `name`, `entityName`,
-`entityId`, `entityLabel`, `workflowVersion` or the audit fields, even unchanged (HTTP 400), so
-`update` sends the spec's minimal shape plus your changes. Second, any body carrying `xml_model`,
-`graphical_model` or `variables` creates a new version, even when identical, so leave them unset
-unless you mean to version.
-
-Only the latest version accepts updates. `get` on an older revision id answers HTTP 400, so read
-it with `revision(revision_id=...)` instead.
+Edit a definition in the VI designer: the API has no update operation.
+`get` on an older revision id answers HTTP 400, so read it with
+`revision(revision_id=...)` instead.
 
 ```python
 svi.workflows.definitions.delete(definition_id="stale-definition-id")

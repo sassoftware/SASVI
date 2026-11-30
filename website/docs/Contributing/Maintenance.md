@@ -311,7 +311,10 @@ the artifact is, that a tenant has run the code, and that what gets published is
 what was tested. Keep the order: the API baseline has to be in the release
 commit, and the live report has to cite a commit that is not dirty.
 
-1. **Bump the version** in `pyproject.toml` and `src/sasvi/_version.py`. They are
+1. **Check that the specs are current.** `python -m tools.release_check` fails
+   when developer.sas.com no longer serves a pinned spec. `tools.verify` does not
+   notice, because it reuses local copies. Refresh the specs before anything else.
+   **Bump the version** in `pyproject.toml` and `src/sasvi/_version.py`. They are
    two copies of one value; `tests/test_wheel_smoke.py` checks they agree.
 2. **Move `## Unreleased`** in `CHANGELOG.md` under a `## <version>` heading with
    today's date.

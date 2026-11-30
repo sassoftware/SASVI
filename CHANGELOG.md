@@ -5,6 +5,23 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
+## Unreleased
+
+- Changed (breaking). Removed workflow definition updates:
+  `WorkflowDefinitionsService.update` and `WorkflowDefinitionsService.update_async`,
+  `WorkflowDefinitionUpdate`
+  (`sasvi.WorkflowDefinitionUpdate.*`, `sasvi.workflows.WorkflowDefinitionUpdate.*`),
+  `WorkflowVariableDefinition`
+  (`sasvi.WorkflowVariableDefinition.*`, `sasvi.workflows.WorkflowVariableDefinition.*`), and on the raw
+  layer `update_workflow`, `update_workflow_async`, `update_workflow_detailed` and
+  `update_workflow_detailed_async`. SAS no longer publishes `PUT /workflows/{workflowId}`.
+  **Migration:** edit definitions in the Visual Investigator workflow designer.
+- Changed (breaking). The raw Data Hub `EntityTypeExpression*` models require
+  `type_`, because the Data Hub spec now does.
+  **Migration:** pass `type_`.
+- The Alerts, Data Hub and Workflows clients are generated from the specs that
+  developer.sas.com published in November 2026.
+
 ## 0.1.0 (2026-11-30)
 
 First public release.

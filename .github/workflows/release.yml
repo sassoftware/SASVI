@@ -83,17 +83,7 @@ jobs:
       - name: Release checks (version, CHANGELOG, API baseline, live evidence)
         run: .venv/bin/python -m tools.release_check --notes release_notes.md
       - name: Full gate
-        # developer.sas.com changed three specs in place after they were pinned, so
-        # the pinned files can no longer be downloaded. 0.1.0 only skips the two
-        # steps that need them. Every later version runs the whole gate.
-        env:
-          VERSION: ${{ needs.detect.outputs.version }}
-        run: |
-          if [ "$VERSION" = "0.1.0" ]; then
-            .venv/bin/python -m tools.verify --skip-specs
-          else
-            .venv/bin/python -m tools.verify
-          fi
+        run: .venv/bin/python -m tools.verify
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-notes

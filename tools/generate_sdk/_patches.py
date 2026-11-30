@@ -1929,7 +1929,6 @@ REGISTRY: tuple[Patch, ...] = (
             ("P-37", "api/workflows/get_workflow.py", (404, 500)),
             ("P-38", "api/workflows/get_workflow_revision.py", (404, 500)),
             ("P-39", "api/workflows/delete_workflow.py", (404, 500)),
-            ("P-40", "api/workflows/update_workflow.py", (400, 404, 412, 428, 500)),
         )
     ),
     Patch(
