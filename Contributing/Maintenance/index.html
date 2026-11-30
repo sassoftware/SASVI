@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Maintenance guide | SASVI Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://sassoftware.github.io/SASVI/Contributing/Maintenance/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Maintenance guide | SASVI Documentation"><meta data-rh="true" name="description" content="This document is the operational guide for updating, validating, and releasing the"><meta data-rh="true" property="og:description" content="This document is the operational guide for updating, validating, and releasing the"><link data-rh="true" rel="icon" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><link data-rh="true" rel="canonical" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/" hreflang="en"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Maintenance/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Maintenance guide","item":"https://sassoftware.github.io/SASVI/Contributing/Maintenance"}]}</script><link rel="stylesheet" href="/SASVI/assets/css/styles.f99caa3e.css">
-<script src="/SASVI/assets/js/runtime~main.7af09d7c.js" defer="defer"></script>
+<script src="/SASVI/assets/js/runtime~main.b0aa132c.js" defer="defer"></script>
 <script src="/SASVI/assets/js/main.45dbfd0b.js" defer="defer"></script>
 </head>
 <body>
@@ -327,43 +327,50 @@ so, and the decision stays in the history.</p>
 commit, against <code>main</code>. CI runs on it.</p>
 </li>
 <li class="">
-<p><strong>Merge the pull request</strong> (squash). The <code>release</code> workflow sees a version
-with no tag yet and runs:
-<code>release_check</code> and the gate, one build smoke-tested and attested, an upload
-to TestPyPI, an install of that upload on Python 3.11 and 3.14, and then
-<strong>waits for approval</strong> of the <code>pypi</code> environment.</p>
+<p><strong>Merge the pull request</strong> (squash). Merging publishes nothing.</p>
 </li>
 <li class="">
-<p><strong>Approve the PyPI upload</strong> in the workflow run once the TestPyPI page and
-the install job look right. The workflow then uploads to PyPI, creates the
-<code>v&lt;version&gt;</code> tag and the GitHub release with the CHANGELOG section as notes,
-and deploys the docs. A <code>v*</code> tag therefore always names a version that is on
-PyPI, and the site never describes one that is not.</p>
+<p><strong>Tag the merge commit and push the tag.</strong> Pushing it starts the release:</p>
+<div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token function" style="color:#d73a49">git</span><span class="token plain"> switch main </span><span class="token operator" style="color:#393A34">&amp;&amp;</span><span class="token plain"> </span><span class="token function" style="color:#d73a49">git</span><span class="token plain"> pull --ff-only</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token function" style="color:#d73a49">git</span><span class="token plain"> log </span><span class="token parameter variable" style="color:#36acaa">-1</span><span class="token plain">          </span><span class="token comment" style="color:#999988;font-style:italic"># the release commit</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token function" style="color:#d73a49">git</span><span class="token plain"> tag </span><span class="token parameter variable" style="color:#36acaa">-a</span><span class="token plain"> v</span><span class="token operator" style="color:#393A34">&lt;</span><span class="token plain">version</span><span class="token operator" style="color:#393A34">&gt;</span><span class="token plain"> </span><span class="token parameter variable" style="color:#36acaa">-m</span><span class="token plain"> </span><span class="token string" style="color:#e3116c">&quot;sasvi &lt;version&gt;&quot;</span><span class="token plain"></span><br></div><div class="token-line" style="color:#393A34"><span class="token plain"></span><span class="token function" style="color:#d73a49">git</span><span class="token plain"> push origin v</span><span class="token operator" style="color:#393A34">&lt;</span><span class="token plain">version</span><span class="token operator" style="color:#393A34">&gt;</span><br></div></code></pre></div></div>
+<p>The <code>release</code> workflow refuses a tag that is not <code>v&lt;version&gt;</code> as
+<code>pyproject.toml</code> declares it, or whose commit is not on <code>main</code>. Then it runs
+<code>release_check</code> and the gate, one build smoke-tested and attested, an upload
+to TestPyPI, and an install of that upload on Python 3.11 and 3.14. If those
+pass, it uploads to PyPI, creates the GitHub release with the CHANGELOG
+section as notes, and deploys the docs. If the <code>pypi</code> environment has a
+required reviewer, the workflow waits for their approval before the PyPI
+upload. Without one, pushing the tag is the last decision.</p>
 </li>
 </ol>
-<p>A merge whose version is already tagged releases nothing: the workflow stops
-after its first job.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="when-a-release-fails">When a release fails<a href="#when-a-release-fails" class="hash-link" aria-label="Direct link to When a release fails" title="Direct link to When a release fails" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>Before the PyPI upload</strong> (a check, the build, TestPyPI): fix the cause in
-a new pull request and merge it. Nothing permanent happened. A TestPyPI upload of the
-same version is reused only if it holds the same bytes; otherwise bump the
-version, because TestPyPI, like PyPI, never accepts a version twice.</li>
-<li class=""><strong>After the PyPI upload</strong> (tag, GitHub release, docs): re-run the workflow
-with <strong>Run workflow</strong> on <code>main</code>. <code>release_check</code> then fails, because the
-version is on PyPI. Create the missing tag and release by hand with
-<code>gh release create v&lt;version&gt; --target &lt;merged commit&gt;</code>, and run the
-<code>deploy-doc</code> workflow for the site.</li>
+<li class=""><strong>Before the PyPI upload</strong> (a check, the build, TestPyPI): for a temporary
+error, use <strong>Re-run failed jobs</strong>. Otherwise fix the cause in a new pull
+request and merge it. If TestPyPI does not hold the version yet, move the tag:
+<code>git push origin :refs/tags/v&lt;version&gt;</code>, <code>git tag -d v&lt;version&gt;</code>, then tag
+the new commit. If TestPyPI holds it, bump the version, because TestPyPI, like
+PyPI, never accepts a version twice. A change under <code>src/</code> or <code>tests/</code> needs a
+new live run, or a waiver.</li>
+<li class=""><strong>After the PyPI upload</strong> (GitHub release, docs): use <strong>Re-run failed jobs</strong>.
+Do not re-run the whole workflow: <code>release_check</code> fails once the version is on
+PyPI. If the re-run does not help, create the release with
+<code>gh release create v&lt;version&gt; --verify-tag</code>, and run the <code>deploy-doc</code> workflow
+for the site. Never move the tag of a published version.</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="one-time-setup-for-publishing">One-time setup for publishing<a href="#one-time-setup-for-publishing" class="hash-link" aria-label="Direct link to One-time setup for publishing" title="Direct link to One-time setup for publishing" translate="no">​</a></h3>
-<p>These need admin rights on the GitHub repository and on the PyPI project.</p>
+<p>The owner of the PyPI and TestPyPI projects adds the publishers. The release
+switch needs write access to the GitHub repository, and the rest needs <code>admin</code>.</p>
 <ul>
 <li class=""><strong>PyPI and TestPyPI:</strong> add a trusted publisher for <code>sasvi</code> (a <em>pending</em>
 publisher until the first upload creates the project): owner <code>sassoftware</code>,
 repository <code>SASVI</code>, workflow <code>release.yml</code>, environment <code>pypi</code> on PyPI
 and <code>testpypi</code> on TestPyPI. No API token exists anywhere.</li>
-<li class=""><strong>GitHub environments:</strong> <code>testpypi</code> and <code>pypi</code>, both limited to the <code>main</code>
-branch. <code>pypi</code> has the release maintainers as required reviewers.</li>
+<li class=""><strong>Release switch:</strong> the repository variable <code>SASVI_RELEASE_ENABLED</code> is <code>true</code>.
+Any other value makes a pushed tag publish nothing.</li>
+<li class=""><strong>GitHub environments:</strong> the workflow uses <code>testpypi</code> and <code>pypi</code>. GitHub creates
+them the first time a job names them, without protection rules. An admin then
+limits both to <code>v*</code> tags and gives <code>pypi</code> the release maintainers as required
+reviewers.</li>
 <li class=""><strong>Branch protection on <code>main</code>:</strong> changes only through pull requests, every
 <code>verify</code>, <code>package</code>, <code>cli-highest</code> and <code>docs</code> job from <code>ci.yml</code> as a
 required check, linear history (squash merges), and no direct pushes,
@@ -582,13 +589,13 @@ the removal a <code>Changed (breaking).</code> changelog entry with a <code>**Mi
 line, and update the guides that mention it. Give a new alias at least two minor
 releases: an alias deprecated in 0.1.0 is removed in 0.3.0.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="versioning-and-release">Versioning and release<a href="#versioning-and-release" class="hash-link" aria-label="Direct link to Versioning and release" title="Direct link to Versioning and release" translate="no">​</a></h2>
-<p>Publishing is automated: merging a pull request that changes the version runs
-the <code>release</code> workflow, which uploads to TestPyPI, waits for approval, and then uploads to
-PyPI, tags the release and deploys the docs.</p>
+<p>Publishing is automated: pushing a <code>v&lt;version&gt;</code> tag on <code>main</code> runs the <code>release</code>
+workflow, which uploads to TestPyPI, installs that upload, and then uploads to
+PyPI, creates the GitHub release and deploys the docs.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="releasing">Releasing<a href="#releasing" class="hash-link" aria-label="Direct link to Releasing" title="Direct link to Releasing" translate="no">​</a></h3>
 <p>Follow the <a href="#release-runbook" class="">release runbook</a> in full. It covers the version
 bump, the changelog and API-baseline change, every gate, the live run and its
-evidence, the release pull request, and the approval of the PyPI upload. For a release that goes to a
+evidence, the release pull request, and the tag that publishes it. For a release that goes to a
 critical environment there is no extra list: the dependency and website checks
 (step 8) and the tier-3 live run (step 10) are part of the runbook, and
 <code>tools.live_run --smoke</code> is not a substitute for the latter.</p>

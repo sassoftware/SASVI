@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Installing sasvi into the SAS Viya Python | SASVI Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://sassoftware.github.io/SASVI/Guides/sas-viya-python/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Installing sasvi into the SAS Viya Python | SASVI Documentation"><meta data-rh="true" name="description" content="How to make import sasvi work inside the Python that SAS Configurator for"><meta data-rh="true" property="og:description" content="How to make import sasvi work inside the Python that SAS Configurator for"><link data-rh="true" rel="icon" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><link data-rh="true" rel="canonical" href="https://sassoftware.github.io/SASVI/Guides/sas-viya-python/"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Guides/sas-viya-python/" hreflang="en"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Guides/sas-viya-python/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"How-to Guides","item":"https://sassoftware.github.io/SASVI/Guides/"},{"@type":"ListItem","position":2,"name":"Installing sasvi into the SAS Viya Python","item":"https://sassoftware.github.io/SASVI/Guides/sas-viya-python"}]}</script><link rel="stylesheet" href="/SASVI/assets/css/styles.f99caa3e.css">
-<script src="/SASVI/assets/js/runtime~main.7af09d7c.js" defer="defer"></script>
+<script src="/SASVI/assets/js/runtime~main.b0aa132c.js" defer="defer"></script>
 <script src="/SASVI/assets/js/main.45dbfd0b.js" defer="defer"></script>
 </head>
 <body>
@@ -19,12 +19,10 @@ Python steps, and SAS Intelligent Decisioning can use the SDK.</p>
 and, for the last step, write access to the deployment assets.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="why-it-works-this-way">Why it works this way<a href="#why-it-works-this-way" class="hash-link" aria-label="Direct link to Why it works this way" title="Direct link to Why it works this way" translate="no">​</a></h2>
 <p><code>sasvi</code> is installed from a source archive URL rather than the more obvious
-<code>pip install sasvi</code> or <code>git+https://…</code>. Three constraints force that:</p>
+<code>pip install sasvi</code> or <code>git+https://…</code>. Three constraints shape that:</p>
 <ul>
-<li class=""><strong><code>sasvi</code> is not on public PyPI</strong>, and the profile&#x27;s <code>pip_index_url</code> is
-typically <code>none</code> (meaning plain public PyPI). A bare <code>sasvi</code> entry would
-install an unrelated package of that name. That is a dependency-confusion
-hazard, not just a mistake.</li>
+<li class=""><strong>A bare <code>sasvi</code> entry is not pinned.</strong> It installs whatever release the
+profile&#x27;s index serves at build time. A source archive URL names one commit.</li>
 <li class=""><strong>The <code>sas-pyconfig</code> build image has no <code>git</code>.</strong> A <code>git+https://…</code>
 requirement cannot work there, whatever the network and credentials allow.</li>
 <li class=""><strong><code>pip_install_packages</code> is a space-separated list.</strong> No entry may contain a
