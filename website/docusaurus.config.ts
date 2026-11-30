@@ -68,7 +68,7 @@ const config: Config = {
   themeConfig: {
     announcementBar: {
       id: "beta",
-      content: `sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.1.0</code> and <a href="${repoUrl}/issues">report issues on GitHub</a>.`,
+      content: `sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.2.0</code> and <a href="${repoUrl}/issues">report issues on GitHub</a>.`,
       isCloseable: true,
     },
     docs: {

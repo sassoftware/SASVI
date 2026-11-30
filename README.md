@@ -17,7 +17,7 @@ methods and keeps the raw endpoint layer available for everything else.
 > **`sasvi` is in beta.** Releases are numbered `0.x`, and a minor release (`0.1` to `0.2`) may
 > change or remove public API. Every such change is listed in the
 > [changelog](https://github.com/sassoftware/SASVI/blob/main/CHANGELOG.md).
-> Patch releases only fix bugs, so pin a minor release, for example `sasvi~=0.1.0`.
+> Patch releases only fix bugs, so pin a minor release, for example `sasvi~=0.2.0`.
 > Please report what breaks or is missing through a
 > [GitHub issue](https://github.com/sassoftware/SASVI/issues).
 
@@ -80,6 +80,7 @@ To see what your installed `sasvi` was built against, run `sasvi version` or cal
 
 | sasvi package version | Viya Stable | Viya LTS | Notes |
 | --- | --- | --- | --- |
+| `0.2.0` | 2026.10 | None yet | Live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 | `0.1.0` | 2026.10 | None yet | Initial version, live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 
 See the [full matrix](https://sassoftware.github.io/SASVI/concepts/compatibility-and-viya-cadence/).

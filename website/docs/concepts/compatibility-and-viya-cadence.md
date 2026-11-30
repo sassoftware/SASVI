@@ -59,7 +59,7 @@ by the SAS Viya version.
 import sasvi
 
 info = sasvi.compatibility()
-print(info.sdk_version)  # 0.1.0
+print(info.sdk_version)  # 0.2.0
 print([(c.track, c.version) for c in info.viya_cadences])  # [('Stable', '2026.10')]
 print([(s.service, s.major) for s in info.services])  # [('alerts', '6'), ...]
 ```
@@ -93,6 +93,20 @@ on it. Newer cadences usually keep the same service API majors.
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td align="center"><code>0.2.0</code></td>
+      <td align="center">2026.10</td>
+      <td align="center">None yet</td>
+      <td align="center">v9</td>
+      <td align="center">v11</td>
+      <td align="center">v11</td>
+      <td align="center">v4</td>
+      <td align="center">v9</td>
+      <td align="center">v7</td>
+      <td align="center">v1</td>
+      <td align="center">v1</td>
+      <td align="center">Built from the specs served on 2026-11-30; live-verified on Stable 2026.10 (2026-11-30)</td>
+    </tr>
     <tr>
       <td align="center"><code>0.1.0</code></td>
       <td align="center">2026.10</td>

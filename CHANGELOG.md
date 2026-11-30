@@ -5,7 +5,7 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
-## Unreleased
+## 0.2.0 (2026-11-30)
 
 - Changed (breaking). Removed workflow definition updates:
   `WorkflowDefinitionsService.update` and `WorkflowDefinitionsService.update_async`,
@@ -20,7 +20,8 @@ update with a single grep.
   `type_`, because the Data Hub spec now does.
   **Migration:** pass `type_`.
 - The Alerts, Data Hub and Workflows clients are generated from the specs that
-  developer.sas.com published in November 2026.
+  developer.sas.com served on 2026-11-30, when Stable 2026.11 was its newest release.
+  The live suite ran on Stable 2026.10.
 
 ## 0.1.0 (2026-11-30)
 
