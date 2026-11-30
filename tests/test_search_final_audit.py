@@ -309,7 +309,36 @@ def test_seeded_graph_and_path_bodies_keep_the_seeded_filter(mode: str) -> None:
     assert bodies[0]["filter"] == expected
     assert bodies[0]["vertexTypes"] == ["alerts"]
     assert bodies[1]["filter"] == expected
-    assert bodies[1]["types"] == ["alerts"]
+    # SAND answers 400 95363 to a start object sent with types or a query.
+    assert not {"types", "query"} & set(bodies[1])
+
+
+@pytest.mark.parametrize("filtered", [False, True])
+@pytest.mark.parametrize("mode", ["sync", "async"])
+def test_a_pattern_without_a_start_id_sends_a_query_and_the_request_version(
+    mode: str, filtered: bool
+) -> None:
+    # Without the version SAND answers 400 95330, and without a query 400 95002.
+    requests: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, json={"count": 0, "start": 0, "limit": 20, "items": []})
+
+    start = _client(handler).search.pattern().start("person")
+    pattern = (start.filter(F.term("risk", "HIGH")) if filtered else start).to("alerts")
+    if mode == "sync":
+        pattern.find_paths()
+    else:
+        asyncio.run(pattern.find_paths_async())
+
+    body = json.loads(requests[0].content)
+    assert body["types"] == ["person"]
+    assert body["query"] == {"type": "text", "language": "lucene", "text": "*:*"}
+    assert ("filter" in body) is filtered
+    assert requests[0].headers["Content-Type"] == (
+        "application/vnd.sas.sand.paths.request+json;version=3"
+    )
 
 
 def test_pattern_refuses_a_seeded_search() -> None:

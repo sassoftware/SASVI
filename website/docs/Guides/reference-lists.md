@@ -95,7 +95,7 @@ marks it `archived` rather than deleting it: `items.list()` still returns it wit
 `validate_values(...)` leave archived items out unless you pass `include_archived=True`, so a
 retired code no longer validates. `append(...)` or `upsert(...)` of a retired code revives the
 archived item in place instead of adding a second entry. `upsert(...)` keeps the replaced item's
-position, id and display index unless the item you pass carries its own.
+position, id, display index, label and description unless the item you pass carries its own.
 
 Read items back as bound records, or build a lookup for validation and import workflows:
 
@@ -116,11 +116,22 @@ if record is not None:
     record.update_metadata(description="Updated triage codes")
 ```
 
-Two server behaviours to know before you rely on a label or description you wrote. Some server
-builds accept `label=` and `description=` and do not persist them: the label reads back as the
-title-cased list name (`priority_levels` reads back as `Priority Levels`). Builds that do store
-the label title-case it on write, so `"SDT Status"` comes back as `"Sdt Status"`; write labels in
-title case when something later compares them.
+### Labels and locales
+
+Data Hub stores labels and descriptions per locale. `create(...)`, `create_from_values(...)` and
+`create_from_mapping(...)` write them for `locale="en-US"`. The server rejects a locale the tenant
+does not support, so pass your tenant's locale if it has no `en-US`. With `locale=None` the server
+ignores your labels.
+
+Updates write the locale the server showed the list or item in, and keep the other locales.
+A list or item with no label gets one the server makes from its name or code: `priority_levels`
+becomes `Priority Levels`.
+
+### Order
+
+With `alphabetical_sort=True`, the default, the server sorts the items by itself and accepts only
+the display index 0, so the SDK sends 0. To keep the order you pass, create the list with
+`alphabetical_sort=False`.
 
 ## Archive a list
 

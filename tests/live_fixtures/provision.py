@@ -129,14 +129,6 @@ def validate_manifest(manifest: TenantManifest) -> None:
     for ref in manifest.reference_lists:
         if not ref.name.startswith(prefix):
             problems.append(f"reference list {ref.name!r} is not {prefix}-prefixed")
-        # Live-verified: the server title-cases reference-list labels on write,
-        # so any other casing can never converge to an empty plan.
-        if ref.label is not None and ref.label != ref.label.title():
-            problems.append(
-                f"reference list {ref.name!r} label {ref.label!r} is not title-case "
-                f"(the server rewrites it to {ref.label.title()!r} and the diff "
-                "never converges)"
-            )
 
     for entity in manifest.entities:
         if not entity.name.startswith(prefix):

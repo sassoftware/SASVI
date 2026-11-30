@@ -243,7 +243,7 @@ def test_reference_list_create_accepts_simple_inputs_without_user_indexes() -> N
         items=[
             ReferenceListItemInput(code="HIGH", label="High Risk"),
             {"code": "LOW", "label": "Low Risk"},
-            "UNKNOWN",
+            {"code": "UNKNOWN", "label": "UNKNOWN"},
             ReferenceListItem(code="LEGACY", label="Legacy", archived=False, display_index=9),
         ],
         alphabetical_sort=False,

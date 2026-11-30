@@ -2213,6 +2213,20 @@ REGISTRY: tuple[Patch, ...] = (
             ("P-68", "datahub", "api/documents/patch_document.py"),
         )
     ),
+    Patch(
+        id="P-69",
+        services=("sand",),
+        targets=("api/network/paths_search.py",),
+        reason="SAND reads the request version from the media type, and without one it reads an "
+        "older form that has no types and query and answers 400 95330 to them",
+        upstream_note="SAND spec should declare the media type with ;version=3",
+        apply=partial(
+            replace_content_type_literal,
+            relative_path="api/network/paths_search.py",
+            old='"application/vnd.sas.sand.paths.request+json"',
+            new='"application/vnd.sas.sand.paths.request+json;version=3"',
+        ),
+    ),
 )
 
 

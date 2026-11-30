@@ -49,6 +49,12 @@ _MISSING: Any = object()
 _SUPPORTED_LOOKUP_KEYS = frozenset({"code", "label"})
 _SUPPORTED_CODE_STRATEGIES = frozenset({"label", "lower", "numeric", "upper_slug"})
 _NORMAL_REFERENCE_LIST_TYPE = "LIST"
+_DEFAULT_LOCALE = "en-US"
+_LOCALIZED_TEXT_KEYS = {"label": "localizedLabels", "description": "localizedDescriptions"}
+_METADATA_WIRE_NAMES = {
+    "max_code_length": "maxCodeLength",
+    "alphabetical_sort": "alphabeticalSort",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +178,7 @@ def _reference_list_item_payload(
     ),
 ) -> dict[str, Any]:
     if isinstance(item, str):
-        return {"code": item, "label": item}
+        return {"code": item}
     if isinstance(item, ReferenceListItemRecord):
         if isinstance(item.raw, Mapping):
             return dict(item.raw)
@@ -212,14 +218,55 @@ def _input_item_code(
     return code
 
 
-def _localized_label_payloads(label: str | None, locale: str | None) -> list[dict[str, str]] | None:
-    # The OpenAPI definition names this field `locale`, but Data Hub reads
-    # and writes `localeCd`. Sending `locale` leaves the locale code null server
-    # side and the create is rejected outright, so every localized label the SDK
-    # writes must carry the wire name the service actually reads.
-    if locale is None or label is None:
-        return None
-    return [{"localeCd": locale, "label": label}]
+# Data Hub makes the label and the description it shows from `localizedLabels` and
+# `localizedDescriptions`. It ignores the plain `label` and `description` of a write
+# without an error, so each plain text is also written under its locale.
+def _shown_locale(payload: Mapping[str, Any]) -> str:
+    """Return the locale of the label the server showed for a list or an item."""
+    entries = [entry for entry in payload.get("localizedLabels") or () if entry.get("localeCd")]
+    shown = [entry for entry in entries if entry.get("label") == payload.get("label")]
+    for entry in [*shown, *entries]:
+        return cast(str, entry["localeCd"])
+    return _DEFAULT_LOCALE
+
+
+def _set_localized_text(payload: dict[str, Any], name: str, text: str | None, locale: str) -> None:
+    """Write ``text`` as ``name`` for ``locale`` and keep the other locales.
+
+    ``None`` removes the locale's text.
+    """
+    key = _LOCALIZED_TEXT_KEYS[name]
+    entries = [dict(entry) for entry in payload.get(key) or ()]
+    current = next((entry for entry in entries if entry.get("localeCd") == locale), None)
+    if text is None:
+        payload.pop(name, None)
+        payload[key] = [entry for entry in entries if entry is not current]
+        return
+    payload[name] = text
+    if current is None:
+        entries.append({"localeCd": locale, name: text})
+    else:
+        current[name] = text
+    payload[key] = entries
+
+
+def _add_localized_texts(payload: dict[str, Any], locale: str | None) -> None:
+    """Add the plain label and description of ``payload`` under ``locale``.
+
+    A text the payload already carries for some locale is left alone, and so is
+    an entry the caller wrote for this locale. An entry with an ``id`` was read
+    from the server, so there a different plain text is the caller's change.
+    """
+    if locale is None:
+        return
+    for name, key in _LOCALIZED_TEXT_KEYS.items():
+        text = payload.get(name)
+        entries = payload.get(key) or ()
+        if not isinstance(text, str) or any(entry.get(name) == text for entry in entries):
+            continue
+        if any(entry.get("localeCd") == locale and "id" not in entry for entry in entries):
+            continue
+        _set_localized_text(payload, name, text, locale)
 
 
 def _validate_lookup_key(by: str) -> None:
@@ -293,6 +340,8 @@ def _normalize_item_payload_keys(payload: Mapping[str, Any]) -> dict[str, Any]:
         normalized["displayIndex"] = normalized.pop("display_index")
     if "localized_labels" in normalized and "localizedLabels" not in normalized:
         normalized["localizedLabels"] = normalized.pop("localized_labels")
+    if "localized_descriptions" in normalized and "localizedDescriptions" not in normalized:
+        normalized["localizedDescriptions"] = normalized.pop("localized_descriptions")
     return normalized
 
 
@@ -304,15 +353,21 @@ def _normalize_reference_list_item_payloads(
         | ReferenceListItemInput
         | Mapping[str, Any]
     ],
+    *,
+    alphabetical_sort: bool,
+    locale: str | None,
 ) -> list[dict[str, Any]]:
     normalized: list[dict[str, Any]] = []
-    next_display_index = [0]
-    for item in items:
+    for index, item in enumerate(items):
         payload = _reference_list_item_payload(item)
         normalized_payload = _normalize_item_payload_keys(payload)
         normalized_payload.setdefault("archived", False)
-        normalized_payload.setdefault("displayIndex", next_display_index[0])
-        next_display_index[0] += 1
+        if alphabetical_sort:
+            # The server accepts no other index in a list that sorts alphabetically.
+            normalized_payload["displayIndex"] = 0
+        else:
+            normalized_payload.setdefault("displayIndex", index)
+        _add_localized_texts(normalized_payload, locale)
         code = normalized_payload.get("code")
         if not isinstance(code, str) or not code:
             raise AdminOperationError("Reference list item mappings must include a code")
@@ -328,11 +383,15 @@ def _normalize_reference_list_items(
         | ReferenceListItemInput
         | Mapping[str, Any]
     ],
+    snapshot: ReferenceList,
 ) -> list[ReferenceListItem]:
-    return [
-        ReferenceListItem.from_dict(payload)
-        for payload in _normalize_reference_list_item_payloads(items)
-    ]
+    owner = snapshot.to_dict()
+    payloads = _normalize_reference_list_item_payloads(
+        items,
+        alphabetical_sort=bool(owner.get("alphabeticalSort")),
+        locale=_shown_locale(owner),
+    )
+    return [ReferenceListItem.from_dict(payload) for payload in payloads]
 
 
 class ReferenceListItemRecord(RawBackedHandle):
@@ -505,7 +564,11 @@ def _carry_identity(
         | Mapping[str, Any]
     ),
 ) -> dict[str, Any]:
-    """Return ``item`` as a payload that keeps ``existing``'s id and display index.
+    """Return ``item`` as a payload that keeps what it does not say from ``existing``.
+
+    That is the id, the display index, and the label and description in every
+    locale. A label or description the input carries replaces the one the
+    server showed and keeps the other locales.
 
     The input wins on every key it carries, so a caller can still move or
     re-identify an item deliberately. ``archived`` is not carried over: an
@@ -524,6 +587,14 @@ def _carry_identity(
         payload.setdefault("id", existing.id)
     if existing.display_index is not None:
         payload.setdefault("displayIndex", existing.display_index)
+    before = _reference_list_item_payload(existing)
+    locale = _shown_locale(before)
+    for name, key in _LOCALIZED_TEXT_KEYS.items():
+        if key in payload or not before.get(key):
+            continue
+        payload[key] = before[key]
+        if payload.get(name) is not None:
+            _set_localized_text(payload, name, payload[name], locale)
     return payload
 
 
@@ -585,7 +656,7 @@ class ReferenceListItemsManager:
         """
         # Edits go to a copy, so a rejected write leaves the cache as read.
         snapshot = _copied(self._owner._ensure_snapshot())
-        snapshot.items = _normalize_reference_list_items(items)
+        snapshot.items = _normalize_reference_list_items(items, snapshot)
         return self._owner._save(snapshot)
 
     async def replace_async(
@@ -607,7 +678,7 @@ class ReferenceListItemsManager:
             The updated parent reference-list record.
         """
         snapshot = _copied(await self._owner._ensure_snapshot_async())
-        snapshot.items = _normalize_reference_list_items(items)
+        snapshot.items = _normalize_reference_list_items(items, snapshot)
         return await self._owner._save_async(snapshot)
 
     def append(
@@ -671,7 +742,8 @@ class ReferenceListItemsManager:
         """Replace an existing item by code or append it when missing.
 
         The replacement takes the existing item's place in the list and keeps
-        its id and display index unless the input carries its own. An archived
+        its id, display index, label and description unless the input carries
+        its own. An archived
         item with that code is revived the same way.
 
         Args:
@@ -1000,6 +1072,10 @@ class ReferenceListRecord(RawBackedHandle):
 
         Args:
             **changes: Editable metadata fields such as ``label`` or ``description``.
+                A label or description is written for the locale the server showed
+                the list in, and its other locales are kept. ``None`` removes it.
+                ``alphabetical_sort=True`` also clears the items' display order,
+                which the server requires.
 
         Returns:
             The updated bound reference-list record.
@@ -1009,25 +1085,25 @@ class ReferenceListRecord(RawBackedHandle):
         # change in the cache and every later write sent it. Validate first,
         # then edit a copy.
         self._check_editable(changes)
-        snapshot = _copied(self._ensure_snapshot())
-        for name, value in changes.items():
-            setattr(snapshot, name, value)
-        return self._save(snapshot)
+        snapshot = self._ensure_snapshot()
+        return self._save(_with_metadata(snapshot, changes))
 
     async def update_metadata_async(self, **changes: Any) -> ReferenceListRecord:
         """Asynchronously update editable reference-list metadata fields.
 
         Args:
             **changes: Editable metadata fields such as ``label`` or ``description``.
+                A label or description is written for the locale the server showed
+                the list in, and its other locales are kept. ``None`` removes it.
+                ``alphabetical_sort=True`` also clears the items' display order,
+                which the server requires.
 
         Returns:
             The updated bound reference-list record.
         """
         self._check_editable(changes)
-        snapshot = _copied(await self._ensure_snapshot_async())
-        for name, value in changes.items():
-            setattr(snapshot, name, value)
-        return await self._save_async(snapshot)
+        snapshot = await self._ensure_snapshot_async()
+        return await self._save_async(_with_metadata(snapshot, changes))
 
     def _check_editable(self, changes: Mapping[str, Any]) -> None:
         for name in changes:
@@ -1730,6 +1806,7 @@ class ReferenceListsService:
             | Mapping[str, Any]
         ]
         | None = None,
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Create a reference list.
 
@@ -1740,25 +1817,25 @@ class ReferenceListsService:
             alphabetical_sort: Whether the list should sort alphabetically.
             label: Optional display label.
             description: Optional description text.
-            items: Optional initial item payloads.
+            items: Optional initial item payloads. A code string gets the label
+                the server makes from it.
+            locale: Locale the labels and descriptions are written for. The tenant
+                must support it. With ``None`` they are sent without a locale, and
+                the server ignores them.
 
         Returns:
             The created bound reference-list record.
         """
-        payload: dict[str, Any] = {
-            "name": name,
-            "archived": archived,
-            "maxCodeLength": max_code_length,
-            "alphabeticalSort": alphabetical_sort,
-            "referenceListType": _NORMAL_REFERENCE_LIST_TYPE,
-            "hierarchyLevel": 0,
-        }
-        if label is not None:
-            payload["label"] = label
-        if description is not None:
-            payload["description"] = description
-        if items is not None:
-            payload["items"] = _normalize_reference_list_item_payloads(items)
+        payload = _create_payload(
+            name,
+            items,
+            label=label,
+            description=description,
+            max_code_length=max_code_length,
+            alphabetical_sort=alphabetical_sort,
+            archived=archived,
+            locale=locale,
+        )
         return self._create_from_payload(payload)
 
     async def create_async(
@@ -1778,6 +1855,7 @@ class ReferenceListsService:
             | Mapping[str, Any]
         ]
         | None = None,
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Asynchronously create a reference list.
 
@@ -1788,7 +1866,11 @@ class ReferenceListsService:
             alphabetical_sort: Whether the list should sort alphabetically.
             label: Optional display label.
             description: Optional description text.
-            items: Optional initial item payloads.
+            items: Optional initial item payloads. A code string gets the label
+                the server makes from it.
+            locale: Locale the labels and descriptions are written for. The tenant
+                must support it. With ``None`` they are sent without a locale, and
+                the server ignores them.
 
         Returns:
             The created bound reference-list record.
@@ -1796,20 +1878,16 @@ class ReferenceListsService:
         # This bridged create() onto a worker thread, the only thread
         # bridge in the module and a write that cannot be cancelled, for one
         # POST that has a native async binding.
-        payload: dict[str, Any] = {
-            "name": name,
-            "archived": archived,
-            "maxCodeLength": max_code_length,
-            "alphabeticalSort": alphabetical_sort,
-            "referenceListType": _NORMAL_REFERENCE_LIST_TYPE,
-            "hierarchyLevel": 0,
-        }
-        if label is not None:
-            payload["label"] = label
-        if description is not None:
-            payload["description"] = description
-        if items is not None:
-            payload["items"] = _normalize_reference_list_item_payloads(items)
+        payload = _create_payload(
+            name,
+            items,
+            label=label,
+            description=description,
+            max_code_length=max_code_length,
+            alphabetical_sort=alphabetical_sort,
+            archived=archived,
+            locale=locale,
+        )
         return await self._create_from_payload_async(payload)
 
     def create_from_values(
@@ -1823,7 +1901,7 @@ class ReferenceListsService:
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US",
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Create a reference list from display values.
 
@@ -1837,8 +1915,9 @@ class ReferenceListsService:
             max_code_length: Maximum allowed item-code length.
             alphabetical_sort: Whether the list should sort alphabetically.
             archived: Whether the list starts archived.
-            locale: Locale used for ``localizedLabels``. Pass ``None`` to skip
-                localized labels.
+            locale: Locale the labels and the description are written for. The
+                tenant must support it. With ``None`` they are sent without a
+                locale, and the server ignores them.
 
         Returns:
             The created bound reference-list record.
@@ -1874,7 +1953,7 @@ class ReferenceListsService:
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US",
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Asynchronously create a reference list from display values.
 
@@ -1888,8 +1967,9 @@ class ReferenceListsService:
             max_code_length: Maximum allowed item-code length.
             alphabetical_sort: Whether the list should sort alphabetically.
             archived: Whether the list starts archived.
-            locale: Locale used for ``localizedLabels``. Pass ``None`` to skip
-                localized labels.
+            locale: Locale the labels and the description are written for. The
+                tenant must support it. With ``None`` they are sent without a
+                locale, and the server ignores them.
 
         Returns:
             The created bound reference-list record.
@@ -1924,21 +2004,22 @@ class ReferenceListsService:
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US",
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Create a reference list from ``{code: label}`` items.
 
         Args:
             name: Reference-list name.
             items: Mapping of item codes to display labels. Insertion order is
-                preserved through ``displayIndex``.
+                kept with ``alphabetical_sort=False``.
             label: Optional list label. Defaults to ``name`` for localized labels.
             description: Optional description text.
             max_code_length: Maximum allowed item-code length.
             alphabetical_sort: Whether the list should sort alphabetically.
             archived: Whether the list starts archived.
-            locale: Locale used for ``localizedLabels``. Pass ``None`` to skip
-                localized labels.
+            locale: Locale the labels and the description are written for. The
+                tenant must support it. With ``None`` they are sent without a
+                locale, and the server ignores them.
 
         Returns:
             The created bound reference-list record.
@@ -1970,21 +2051,22 @@ class ReferenceListsService:
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US",
+        locale: str | None = _DEFAULT_LOCALE,
     ) -> ReferenceListRecord:
         """Asynchronously create a reference list from ``{code: label}`` items.
 
         Args:
             name: Reference-list name.
             items: Mapping of item codes to display labels. Insertion order is
-                preserved through ``displayIndex``.
+                kept with ``alphabetical_sort=False``.
             label: Optional list label. Defaults to ``name`` for localized labels.
             description: Optional description text.
             max_code_length: Maximum allowed item-code length.
             alphabetical_sort: Whether the list should sort alphabetically.
             archived: Whether the list starts archived.
-            locale: Locale used for ``localizedLabels``. Pass ``None`` to skip
-                localized labels.
+            locale: Locale the labels and the description are written for. The
+                tenant must support it. With ``None`` they are sent without a
+                locale, and the server ignores them.
 
         Returns:
             The created bound reference-list record.
@@ -2045,6 +2127,49 @@ class ReferenceListsService:
         return await self._create_from_model_async(body)
 
 
+def _create_payload(
+    name: str,
+    items: Sequence[
+        str
+        | ReferenceListItem
+        | ReferenceListItemRecord
+        | ReferenceListItemInput
+        | Mapping[str, Any]
+    ]
+    | None,
+    *,
+    label: str | None,
+    description: str | None,
+    max_code_length: int,
+    alphabetical_sort: bool,
+    archived: bool,
+    locale: str | None,
+) -> dict[str, Any]:
+    """Build the create body for ``create`` and the builders on top of it.
+
+    Returns:
+        The ``ReferenceList`` wire payload.
+    """
+    payload: dict[str, Any] = {
+        "name": name,
+        "archived": archived,
+        "maxCodeLength": max_code_length,
+        "alphabeticalSort": alphabetical_sort,
+        "referenceListType": _NORMAL_REFERENCE_LIST_TYPE,
+        "hierarchyLevel": 0,
+    }
+    if label is not None:
+        payload["label"] = label
+    if description is not None:
+        payload["description"] = description
+    _add_localized_texts(payload, locale)
+    if items is not None:
+        payload["items"] = _normalize_reference_list_item_payloads(
+            items, alphabetical_sort=alphabetical_sort, locale=locale
+        )
+    return payload
+
+
 def _payload_from_values(
     name: str,
     values: Sequence[str],
@@ -2064,44 +2189,28 @@ def _payload_from_values(
     Returns:
         The ``ReferenceList`` wire payload.
     """
-    materialized_values = [str(value) for value in values]
     code_to_labels: dict[str, list[str]] = {}
     items: list[dict[str, Any]] = []
-    for index, item_label in enumerate(materialized_values):
+    for index, value in enumerate(values):
+        item_label = str(value)
         code = _generated_reference_code(item_label, strategy=code_strategy, index=index)
         code_to_labels.setdefault(code, []).append(item_label)
-        items.append({
-            "code": code,
-            "archived": False,
-            "displayIndex": index,
-            "label": item_label,
-            **(
-                {"localizedLabels": localized_labels}
-                if (localized_labels := _localized_label_payloads(item_label, locale))
-                else {}
-            ),
-        })
+        items.append({"code": code, "label": item_label})
     _ensure_reference_codes_are_usable(
         code_to_labels,
         max_code_length=max_code_length,
     )
-    payload: dict[str, Any] = {
-        "name": name,
-        "archived": archived,
-        "maxCodeLength": max_code_length,
-        "alphabeticalSort": alphabetical_sort,
-        "referenceListType": _NORMAL_REFERENCE_LIST_TYPE,
-        "hierarchyLevel": 0,
-        "items": items,
-    }
-    if label is not None:
-        payload["label"] = label
-    if description is not None:
-        payload["description"] = description
-    localized_labels = _localized_label_payloads(label or name, locale)
-    if localized_labels is not None:
-        payload["localizedLabels"] = localized_labels
-    return payload
+    payload = _create_payload(
+        name,
+        items,
+        label=label,
+        description=description,
+        max_code_length=max_code_length,
+        alphabetical_sort=alphabetical_sort,
+        archived=archived,
+        locale=locale,
+    )
+    return _with_default_label(payload, locale)
 
 
 def _payload_from_mapping(
@@ -2127,34 +2236,23 @@ def _payload_from_mapping(
         code_to_labels,
         max_code_length=max_code_length,
     )
-    reference_items: list[dict[str, Any]] = []
-    for index, (code, item_label) in enumerate(items.items()):
-        item_payload: dict[str, Any] = {
-            "code": str(code),
-            "archived": False,
-            "displayIndex": index,
-            "label": str(item_label),
-        }
-        localized_labels = _localized_label_payloads(str(item_label), locale)
-        if localized_labels is not None:
-            item_payload["localizedLabels"] = localized_labels
-        reference_items.append(item_payload)
-    payload: dict[str, Any] = {
-        "name": name,
-        "archived": archived,
-        "maxCodeLength": max_code_length,
-        "alphabeticalSort": alphabetical_sort,
-        "referenceListType": _NORMAL_REFERENCE_LIST_TYPE,
-        "hierarchyLevel": 0,
-        "items": reference_items,
-    }
-    if label is not None:
-        payload["label"] = label
-    if description is not None:
-        payload["description"] = description
-    localized_labels = _localized_label_payloads(label or name, locale)
-    if localized_labels is not None:
-        payload["localizedLabels"] = localized_labels
+    payload = _create_payload(
+        name,
+        [{"code": str(code), "label": str(item_label)} for code, item_label in items.items()],
+        label=label,
+        description=description,
+        max_code_length=max_code_length,
+        alphabetical_sort=alphabetical_sort,
+        archived=archived,
+        locale=locale,
+    )
+    return _with_default_label(payload, locale)
+
+
+def _with_default_label(payload: dict[str, Any], locale: str | None) -> dict[str, Any]:
+    # The builders have always labelled a list without a label with its name.
+    if locale is not None and "label" not in payload:
+        payload["localizedLabels"] = [{"localeCd": locale, "label": payload["name"]}]
     return payload
 
 
@@ -2195,6 +2293,20 @@ def _validation_result(
         missing=missing,
         duplicates=duplicates,
     )
+
+
+def _with_metadata(snapshot: ReferenceList, changes: Mapping[str, Any]) -> ReferenceList:
+    """Return a copy of ``snapshot`` with the metadata ``changes`` applied."""
+    payload = snapshot.to_dict()
+    locale = _shown_locale(payload)
+    for name, value in changes.items():
+        if name in _LOCALIZED_TEXT_KEYS:
+            _set_localized_text(payload, name, value, locale)
+        else:
+            payload[_METADATA_WIRE_NAMES.get(name, name)] = value
+    if payload.get("alphabeticalSort"):
+        payload["items"] = [{**item, "displayIndex": 0} for item in payload.get("items") or ()]
+    return ReferenceList.from_dict(payload)
 
 
 def _copied(snapshot: ReferenceList) -> ReferenceList:

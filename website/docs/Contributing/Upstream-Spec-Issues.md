@@ -786,6 +786,11 @@ What the upstream fix would need:
 Priority:
 - `High`
 
+The request needs a version as well: `P-69` sends `POST /paths` as
+`application/vnd.sas.sand.paths.request+json;version=3`. Without `;version=3` SAND reads an older
+form that has no `types` and `query`, and answers 400 95330. The body's own `version` key does not
+change that. The spec should declare the versioned media type.
+
 ## 23. Accept undocumented success status codes
 
 Implementation:

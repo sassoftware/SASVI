@@ -271,13 +271,10 @@ def test_live_search_graph_and_paths(search_document, live_client) -> None:
         search_document.document_type
     )
 
-    try:
-        paths = destination.paths_from((
-            search_document.document_type,
-            search_document.document_id,
-        ))
-    except SearchOperationError as exc:
-        pytest.skip(f"tenant does not accept paths_from for this search shape: {exc}")
+    paths = destination.paths_from((
+        search_document.document_type,
+        search_document.document_id,
+    ))
     assert paths is not None
     assert paths.to_dict()["count"] >= len(paths.items)
     if paths.items:
@@ -314,12 +311,9 @@ def test_live_search_pagination_walks_every_page(
     assert len(walked) == 2
 
     destination = live_client.search.types(search_document.document_type)
-    try:
-        paths = destination.paths_from(
-            (search_document.document_type, search_document.document_id), limit=1
-        )
-    except SearchOperationError as exc:
-        pytest.skip(f"tenant does not accept paths_from for this search shape: {exc}")
+    paths = destination.paths_from(
+        (search_document.document_type, search_document.document_id), limit=1
+    )
     # The requested values fill the envelope whether or not the tenant echoes them.
     assert paths.start == 0
     assert paths.limit == 1
@@ -459,6 +453,15 @@ def test_live_search_builder_snapshots_and_related_paths(
         .query(Q.text(secondary_search_document.document_id))
         .within_hops(2)
     )
+    # A pattern that names no start object selects its start objects by type.
+    by_type = (
+        live_client.search
+        .pattern()
+        .start(search_document.document_type)
+        .to(secondary_search_document.document_type)
+    )
+    assert by_type.find_paths(limit=1).limit == 1
+
     pattern_payload = pattern.to_dict()
     assert pattern_payload["start"] is not None
     assert pattern_payload["end"] is not None

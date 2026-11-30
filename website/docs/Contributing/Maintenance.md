@@ -222,7 +222,7 @@ this list:
 | search tests | the SAND search index for `sdt_person` (below tier 2 the suite falls back to any indexed type with two readable documents) |
 | validation tests | the SAND validation endpoint |
 | identity tests | `/identities` reachable by the test user |
-| reference-list tests | a tenant that title-cases reference-list labels on write |
+| reference-list tests | a tenant that supports the `en-US` locale |
 
 Connection settings come from the standard flags, the environment
 (`SASVI_BASE_URL`, `SASVI_USERNAME`, `SASVI_PASSWORD`, `SASVI_VERIFY_SSL`,

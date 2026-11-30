@@ -3273,14 +3273,11 @@ Nothing is sent, and ``start`` and ``limit`` are not range-checked.
 
 - `object_ref` - The seed object, as an ``ObjectIdentifier``, a
   ``(type, id)`` tuple, or an object exposing ``type``/``id``.
-- `types` - Start-object types, sent as the request&#x27;s ``types``;
-  defaults to the search&#x27;s types. SAND reads ``types``,
-  ``query`` and ``filter`` as another way to pick start
-  objects. The request also names the seed&#x27;s ``type`` and
-  ``id``, and the SAND spec does not say how the two combine.
-  To restrict the hops, use ``next_level``.
-- `filters` - Extra filter AND-ed with the search&#x27;s filter and sent
-  as the request&#x27;s start-object ``filter``, like ``types``.
+- `types` - Not sent, and neither are the search&#x27;s types and query:
+  SAND takes either one start object or types and a query. To
+  restrict the hops, use ``next_level``.
+- `filters` - Extra filter AND-ed with the search&#x27;s filter. The seed
+  object has to match it, or SAND returns no paths.
 - `next_level` - Raw ``nextLevel`` payload that restricts the next
   hop, with the SAND keys ``vertexTypes``, ``vertexFilter``,
   ``edgeTypes``, ``edgeFilter`` and a nested ``nextLevel``.
@@ -3335,14 +3332,11 @@ Find paths that start from a concrete object and match this search scope.
 
 - `object_ref` - The seed object, as an ``ObjectIdentifier``, a
   ``(type, id)`` tuple, or an object exposing ``type``/``id``.
-- `types` - Start-object types, sent as the request&#x27;s ``types``;
-  defaults to the search&#x27;s types. SAND reads ``types``,
-  ``query`` and ``filter`` as another way to pick start
-  objects. The request also names the seed&#x27;s ``type`` and
-  ``id``, and the SAND spec does not say how the two combine.
-  To restrict the hops, use ``next_level``.
-- `filters` - Extra filter AND-ed with the search&#x27;s filter and sent
-  as the request&#x27;s start-object ``filter``, like ``types``.
+- `types` - Not sent, and neither are the search&#x27;s types and query:
+  SAND takes either one start object or types and a query. To
+  restrict the hops, use ``next_level``.
+- `filters` - Extra filter AND-ed with the search&#x27;s filter. The seed
+  object has to match it, or SAND returns no paths.
 - `next_level` - Raw ``nextLevel`` payload that restricts the next
   hop, with the SAND keys ``vertexTypes``, ``vertexFilter``,
   ``edgeTypes``, ``edgeFilter`` and a nested ``nextLevel``.
@@ -3398,14 +3392,11 @@ Async sibling of `paths_from`.
 
 - `object_ref` - The seed object, as an ``ObjectIdentifier``, a
   ``(type, id)`` tuple, or an object exposing ``type``/``id``.
-- `types` - Start-object types, sent as the request&#x27;s ``types``;
-  defaults to the search&#x27;s types. SAND reads ``types``,
-  ``query`` and ``filter`` as another way to pick start
-  objects. The request also names the seed&#x27;s ``type`` and
-  ``id``, and the SAND spec does not say how the two combine.
-  To restrict the hops, use ``next_level``.
-- `filters` - Extra filter AND-ed with the search&#x27;s filter and sent
-  as the request&#x27;s start-object ``filter``, like ``types``.
+- `types` - Not sent, and neither are the search&#x27;s types and query:
+  SAND takes either one start object or types and a query. To
+  restrict the hops, use ``next_level``.
+- `filters` - Extra filter AND-ed with the search&#x27;s filter. The seed
+  object has to match it, or SAND returns no paths.
 - `next_level` - Raw ``nextLevel`` payload that restricts the next
   hop, with the SAND keys ``vertexTypes``, ``vertexFilter``,
   ``edgeTypes``, ``edgeFilter`` and a nested ``nextLevel``.

@@ -22,6 +22,20 @@ update with a single grep.
 - Changed (breaking). The package no longer has the `dev` and `perf` extras. They held
   the tools for working on `sasvi` itself.
   **Migration:** in a clone of the repository, run `uv sync --frozen`.
+- Fixed. `reference_lists.create`, `create_from_values`, `create_from_mapping` and the item
+  writes failed with 400 for two or more items under `alphabetical_sort=True`, the default.
+- Fixed. Labels and descriptions passed to `create`, `update_metadata` and the item writes
+  were ignored by the server. They are now stored, for `locale="en-US"` on a create
+  (new `locale` argument on `create` and `create_async`) and for the locale the server
+  showed on an update. `create_from_values` and `create_from_mapping` now store the
+  description too. `items.upsert` and a revived `items.append` keep the label and
+  description that the new item leaves out.
+  **Migration:** on a tenant without the `en-US` locale, pass `locale=` to a create with labels.
+- Fixed. `pattern().find_paths()` and `count()` with no start id failed with 400.
+- Changed. `paths_from` no longer sends `types` and the search's types and query. SAND ignored
+  them next to a start object, and rejects them in the request version the SDK now names.
+  **Migration:** on the raw layer, `paths_search` takes either `type` and `id` or `types` and
+  `query`, not both.
 - The Alerts, Data Hub and Workflows clients are generated from the specs that
   developer.sas.com served on 2026-11-30, when Stable 2026.11 was its newest release.
   The live suite ran on Stable 2026.10.
