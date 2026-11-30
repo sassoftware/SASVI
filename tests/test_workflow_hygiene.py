@@ -8,7 +8,8 @@
   level — they must be scoped to the single step that needs them.
 - ``deploy-doc.yml`` is a manual, main-only deploy; the site
   otherwise deploys with each release from ``release.yml``.
-- ``release.yml`` publishes with trusted publishing only, keeps
+- ``release.yml`` runs only for a version tag whose commit is on main,
+  publishes with trusted publishing only, keeps
   ``id-token: write`` on the publishing jobs, and uploads to PyPI only after
   the TestPyPI install passed.
 - Every ``actions/checkout@...`` invocation must set
@@ -18,8 +19,10 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -141,25 +144,82 @@ def test_live_perf_never_runs_on_the_schedule() -> None:
 _PUBLISH_ACTION = "pypa/gh-action-pypi-publish@"
 
 
-def test_release_runs_only_from_main() -> None:
+def test_release_runs_only_for_a_version_tag() -> None:
     release = _workflow("release.yml")
 
-    assert set(release["on"]) == {"push", "workflow_dispatch"}
-    assert release["on"]["push"] == {"branches": ["main"]}
+    assert release["on"] == {"push": {"tags": ["v*"]}}
     assert release["jobs"]["detect"]["if"] == (
-        "${{ github.ref == 'refs/heads/main' && vars.SASVI_RELEASE_ENABLED == 'true' }}"
+        "${{ startsWith(github.ref, 'refs/tags/v') && vars.SASVI_RELEASE_ENABLED == 'true' }}"
     )
     assert release["permissions"] == {"contents": "read"}
 
 
-def test_release_jobs_after_detect_are_gated_on_a_new_version() -> None:
+def test_release_jobs_wait_for_detect() -> None:
+    """A skipped or failed ``detect`` skips every job that needs it.
+
+    A job-level ``if`` using ``always()`` or ``failure()`` would break that, so
+    only ``detect`` has one.
+    """
     jobs = _workflow("release.yml")["jobs"]
 
     for name, job in jobs.items():
         if name == "detect":
             continue
-        assert job["if"] == "${{ needs.detect.outputs.release == 'true' }}", name
+        assert "if" not in job, name
         assert "detect" in job["needs"], name
+
+
+@pytest.mark.parametrize(
+    ("tag", "on_main", "accepted"),
+    [
+        ("v1.2.3", True, True),
+        ("v1.2.4", True, False),
+        ("v1.2.3rc1", True, False),
+        ("v1.2.3", False, False),
+    ],
+)
+def test_release_tag_must_name_the_version_and_be_on_main(
+    tmp_path: Path, tag: str, on_main: bool, accepted: bool
+) -> None:
+    """Run the ``detect`` script against a real repository."""
+    steps = _workflow("release.yml")["jobs"]["detect"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "version")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args: str) -> None:
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(
+            ["git", *identity, "-c", "commit.gpgsign=false", *args],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "-b", "main")
+    (repo / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n')
+    git("add", ".")
+    git("commit", "-m", "release")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    if not on_main:
+        git("commit", "--allow-empty", "-m", "not on main")
+
+    output = tmp_path / "output"
+    env = {
+        **os.environ,
+        "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
+        "GITHUB_REF": f"refs/tags/{tag}",
+        "GITHUB_OUTPUT": str(output),
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+    }
+    result = subprocess.run(
+        ["bash", "-e", "-c", script], cwd=repo, env=env, capture_output=True, text=True
+    )
+
+    assert (result.returncode == 0) is accepted, result.stdout + result.stderr
+    assert output.exists() is accepted
+    if accepted:
+        assert output.read_text() == "version=1.2.3\n"
 
 
 def test_release_grants_oidc_only_to_the_jobs_that_need_it() -> None:
@@ -196,9 +256,18 @@ def test_release_uploads_to_pypi_only_after_the_testpypi_install() -> None:
 
     assert "testpypi-install" in jobs["pypi"]["needs"]
     assert "testpypi" in jobs["testpypi-install"]["needs"]
-    assert "pypi" in jobs["tag-and-release"]["needs"]
+    assert "pypi" in jobs["github-release"]["needs"]
     assert "pypi" in jobs["docs"]["needs"]
     assert jobs["docs"]["concurrency"]["group"] == "docs-pages"
+
+
+def test_github_release_uses_the_pushed_tag() -> None:
+    """``gh release create`` makes a missing tag itself; here it must not."""
+    steps = _workflow("release.yml")["jobs"]["github-release"]["steps"]
+    script = " ".join(step.get("run", "") for step in steps)
+
+    assert "--verify-tag" in script
+    assert "--target" not in script
 
 
 def test_release_smokes_the_files_it_uploads() -> None:

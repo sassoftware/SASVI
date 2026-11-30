@@ -565,11 +565,11 @@ def _relative_links(path: Path) -> list[str]:
 
 @pytest.mark.parametrize(
     "page",
-    [_REPO_ROOT / "README.md", _EXAMPLES_DIR / "README.md", *_NOTEBOOKS],
+    [_EXAMPLES_DIR / "README.md", *_NOTEBOOKS],
     ids=lambda p: str(p.relative_to(_REPO_ROOT)),
 )
-def test_relative_links_in_the_readmes_and_notebooks_resolve(page: Path) -> None:
-    """A relative link from a README or a notebook names a file that exists.
+def test_relative_links_in_the_examples_resolve(page: Path) -> None:
+    """A relative link from the examples README or a notebook names a file that exists.
 
     Two notebooks moved into ``examples/custom_endpoints/`` while the READMEs,
     the docs and the admin notebook kept linking to the old paths.
@@ -580,9 +580,18 @@ def test_relative_links_in_the_readmes_and_notebooks_resolve(page: Path) -> None
     assert not broken, f"{page.relative_to(_REPO_ROOT)} links to missing files: {broken}"
 
 
-@pytest.mark.parametrize("page", _DOC_PAGES, ids=lambda p: str(p.relative_to(_REPO_ROOT)))
+def test_the_readme_has_no_relative_links() -> None:
+    """PyPI renders README.md as the project page and leaves relative links broken."""
+    assert not _relative_links(_REPO_ROOT / "README.md")
+
+
+@pytest.mark.parametrize(
+    "page",
+    [_REPO_ROOT / "README.md", *_DOC_PAGES],
+    ids=lambda p: str(p.relative_to(_REPO_ROOT)),
+)
 def test_docs_links_to_repository_files_resolve(page: Path) -> None:
-    """A docs page that links to a file in the repository names one that exists."""
+    """The README or a docs page that links to a file in the repository names one that exists."""
     text = page.read_text(encoding="utf-8")
     targets = [blob or repo for blob, repo in _REPO_FILE_LINK_RE.findall(text)]
     missing = [target for target in targets if not (_REPO_ROOT / target).exists()]

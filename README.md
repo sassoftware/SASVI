@@ -13,7 +13,7 @@ methods and keeps the raw endpoint layer available for everything else.
 
 > [!NOTE]
 > **`sasvi` is in beta.** Releases are numbered `0.x`, and a minor release (`0.1` to `0.2`) may
-> change or remove public API. Every such change is listed in [`CHANGELOG.md`](./CHANGELOG.md).
+> change or remove public API. Every such change is listed in [`CHANGELOG.md`](https://github.com/sassoftware/SASVI/blob/main/CHANGELOG.md).
 > Patch releases only fix bugs, so pin with `sasvi~=0.1.0` to stay on one minor release.
 > Please report what breaks or is missing through a
 > [GitHub issue](https://github.com/sassoftware/SASVI/issues).
@@ -106,7 +106,7 @@ is determined by the API versions of the endpoints it calls. For the SAS APIs th
 [developer.sas.com](https://developer.sas.com).
 
 To find the SAS Viya version you are on, run `%put &=SYSVIYAVERSION;` in a SAS session. See
-[Find your SAS Viya version](./website/docs/concepts/compatibility-and-viya-cadence.md#find-your-sas-viya-version).
+[Find your SAS Viya version](https://github.com/sassoftware/SASVI/blob/main/website/docs/concepts/compatibility-and-viya-cadence.md#find-your-sas-viya-version).
 To see what your installed `sasvi` was built against, run `sasvi version` or call
 `sasvi.compatibility()`.
 
@@ -115,7 +115,7 @@ To see what your installed `sasvi` was built against, run `sasvi version` or cal
 | `0.1.0` | 2026.10 | None yet | Initial version, live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 
 Full matrix:
-- [`website/docs/concepts/compatibility-and-viya-cadence.md`](./website/docs/concepts/compatibility-and-viya-cadence.md)
+- [`website/docs/concepts/compatibility-and-viya-cadence.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/concepts/compatibility-and-viya-cadence.md)
 
 ## Installation
 
@@ -189,7 +189,7 @@ python -m pip install .
   live ConfigMap.
 
   Full walkthrough:
-  [`website/docs/Guides/sas-viya-python.md`](./website/docs/Guides/sas-viya-python.md).
+  [`website/docs/Guides/sas-viya-python.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/sas-viya-python.md).
 </details>
 
 ### Getting Started
@@ -208,7 +208,7 @@ svi = SVIClient(
 svi.verify_connection()
 ```
 
-> The [authentication guide](website/docs/Guides/authentication.md) covers the other providers.
+> The [authentication guide](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/authentication.md) covers the other providers.
 
 Use the handwritten capability layer for task-oriented workflows:
 
@@ -235,37 +235,37 @@ types = svi.api.sand.get_types(names_only=True)
 
 ### Examples
 
-Notebook examples live in [`examples/`](./examples/README.md):
+Notebook examples live in [`examples/`](https://github.com/sassoftware/SASVI/blob/main/examples/README.md):
 
-- [`examples/documents_examples.ipynb`](./examples/documents_examples.ipynb)
-- [`examples/insights_examples.ipynb`](./examples/insights_examples.ipynb)
-- [`examples/workspaces_examples.ipynb`](./examples/workspaces_examples.ipynb)
-- [`examples/alerts_examples.ipynb`](./examples/alerts_examples.ipynb)
-- [`examples/admin_examples.ipynb`](./examples/admin_examples.ipynb)
-- [`examples/bulk_examples.ipynb`](./examples/bulk_examples.ipynb)
-- [`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`](./examples/custom_endpoints/custom_endpoints_cascading_data.ipynb)
-- [`examples/custom_endpoints/custom_endpoints_entity_fields.ipynb`](./examples/custom_endpoints/custom_endpoints_entity_fields.ipynb)
-- [`examples/search_examples.ipynb`](./examples/search_examples.ipynb)
-- [`examples/workflows_examples.ipynb`](./examples/workflows_examples.ipynb)
+- [`examples/documents_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/documents_examples.ipynb)
+- [`examples/insights_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/insights_examples.ipynb)
+- [`examples/workspaces_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/workspaces_examples.ipynb)
+- [`examples/alerts_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/alerts_examples.ipynb)
+- [`examples/admin_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/admin_examples.ipynb)
+- [`examples/bulk_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/bulk_examples.ipynb)
+- [`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_cascading_data.ipynb)
+- [`examples/custom_endpoints/custom_endpoints_entity_fields.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_entity_fields.ipynb)
+- [`examples/search_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/search_examples.ipynb)
+- [`examples/workflows_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/workflows_examples.ipynb)
 
-The companion docs page is [`website/docs/Guides/examples.md`](./website/docs/Guides/examples.md).
+The companion docs page is [`website/docs/Guides/examples.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/examples.md).
 
 ### Troubleshooting
 
-The [troubleshooting guide](./website/docs/Guides/troubleshooting.md) maps each error to its cause and
-fix. The [FAQ](./website/docs/Guides/faq.md) covers the questions that come up most often.
+The [troubleshooting guide](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/troubleshooting.md) maps each error to its cause and
+fix. The [FAQ](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/faq.md) covers the questions that come up most often.
 
 ## Contributing
 
 Maintainers are accepting patches and contributions to this project.
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details about submitting contributions to this project.
+Please read [CONTRIBUTING.md](https://github.com/sassoftware/SASVI/blob/main/CONTRIBUTING.md) for details about submitting contributions to this project.
 
-To report a security issue, follow the [security policy](SECURITY.md). For help using the project,
-see [SUPPORT.md](SUPPORT.md).
+To report a security issue, follow the [security policy](https://github.com/sassoftware/SASVI/blob/main/SECURITY.md). For help using the project,
+see [SUPPORT.md](https://github.com/sassoftware/SASVI/blob/main/SUPPORT.md).
 
 ## License
 
-This project is licensed under the [Apache 2.0 License](LICENSE).
+This project is licensed under the [Apache 2.0 License](https://github.com/sassoftware/SASVI/blob/main/LICENSE).
 
 ## Third-Party Dependencies
 
@@ -287,22 +287,22 @@ The optional command-line interface (`pip install "sasvi[cli] @ git+https://gith
 
 ## Additional Resources
 
-The canonical long-form docs live in [`website/docs/`](./website/docs/) and are rendered by the
-Docusaurus site in [`website/`](./website/README.md).
+The canonical long-form docs live in [`website/docs/`](https://github.com/sassoftware/SASVI/tree/main/website/docs) and are rendered by the
+Docusaurus site in [`website/`](https://github.com/sassoftware/SASVI/blob/main/website/README.md).
 
 Start here:
 
-- [`website/docs/index.md`](./website/docs/index.md)
-- [`website/docs/before-you-start.md`](./website/docs/before-you-start.md)
-- [`website/docs/quickstart.md`](./website/docs/quickstart.md)
-- [`website/docs/Guides/index.md`](./website/docs/Guides/index.md)
-- [`website/docs/api/index.md`](./website/docs/api/index.md)
+- [`website/docs/index.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/index.md)
+- [`website/docs/before-you-start.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/before-you-start.md)
+- [`website/docs/quickstart.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/quickstart.md)
+- [`website/docs/Guides/index.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/index.md)
+- [`website/docs/api/index.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/api/index.md)
 
 Useful concept docs:
 
-- [`website/docs/Guides/SVIClient-and-API-Layers.md`](./website/docs/Guides/SVIClient-and-API-Layers.md)
-- [`website/docs/concepts/runtime-architecture.md`](./website/docs/concepts/runtime-architecture.md)
-- [`website/docs/concepts/compatibility-and-viya-cadence.md`](./website/docs/concepts/compatibility-and-viya-cadence.md)
+- [`website/docs/Guides/SVIClient-and-API-Layers.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/Guides/SVIClient-and-API-Layers.md)
+- [`website/docs/concepts/runtime-architecture.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/concepts/runtime-architecture.md)
+- [`website/docs/concepts/compatibility-and-viya-cadence.md`](https://github.com/sassoftware/SASVI/blob/main/website/docs/concepts/compatibility-and-viya-cadence.md)
 
-- [`CHANGELOG.md`](./CHANGELOG.md) for the changes in each release.
+- [`CHANGELOG.md`](https://github.com/sassoftware/SASVI/blob/main/CHANGELOG.md) for the changes in each release.
 - [SAS Visual Investigator REST APIs](https://developer.sas.com) on developer.sas.com.

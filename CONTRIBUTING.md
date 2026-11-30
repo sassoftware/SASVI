@@ -155,6 +155,6 @@ CI runs [`tools/verify.py`](./tools/verify.py) on Python 3.11 through 3.14 via
 ## Releases
 
 Releases publish from the `release` workflow
-([`.github/workflows/release.yml`](./.github/workflows/release.yml)) when a pull request that
-changes the version merges into `main`: TestPyPI first, then PyPI after a maintainer approves.
+([`.github/workflows/release.yml`](./.github/workflows/release.yml)) when a maintainer pushes a
+`v<version>` tag on `main`: TestPyPI first, then PyPI once the TestPyPI install passes.
 For release steps, version updates, and validation expectations, use [`website/docs/Contributing/Maintenance.md`](./website/docs/Contributing/Maintenance.md).
