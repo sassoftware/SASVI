@@ -7,76 +7,46 @@ Python steps, and SAS Intelligent Decisioning can use the SDK.
 This is an administrator task. You need `kubectl` access to the Viya namespace
 and, for the last step, write access to the deployment assets.
 
-## Why it works this way
+## What you add
 
-`sasvi` is installed from a source archive URL rather than the more obvious
-`pip install sasvi` or `git+https://…`. Three constraints shape that:
+One entry in the package list that `sas-pyconfig` installs, with the version pinned:
 
-- **A bare `sasvi` entry is not pinned.** It installs whatever release the
-  profile's index serves at build time. A source archive URL names one commit.
-- **The `sas-pyconfig` build image has no `git`.** A `git+https://…`
-  requirement cannot work there, whatever the network and credentials allow.
-- **`pip_install_packages` is a space-separated list.** No entry may contain a
-  space, which rules out the PEP 508 form `sasvi[cli] @ https://…`.
+```text
+sasvi==<version>
+```
 
-A plain HTTPS **source archive URL** for a pinned commit satisfies all three.
-pip and uv install those without git, and the build needs no git either:
-`src/sasvi/_version.py` hardcodes the version and `pyproject.toml` uses plain
-setuptools with no `dynamic` field.
+- **Pin the version.** A bare `sasvi` installs whatever release is newest when the
+  job runs. It also never changes, so it never triggers an upgrade
+  ([why](#upgrading-to-a-new-version)).
+- **No spaces.** `pip_install_packages` is a space-separated list, so write
+  `sasvi==<version>` and not `sasvi == <version>`.
 
 ## Before you start
 
 - The profile must build **Python 3.11 or later**. Check `python_tarball`.
-- The build pod needs network access to the repository host.
+- The build pod needs to reach PyPI, or an index that mirrors it. Check
+  `pip_index_url` and `pip_extra_url`; `none` means plain public PyPI.
 - Substitute your own namespace for `viya` below if it differs.
 
-## Step 1. Get the commit SHA
+## Step 1. Pick the version
 
-Pin a commit rather than a branch, so that rerunning the job reproduces the
-same build.
+Use a release from [PyPI](https://pypi.org/project/sasvi/#history). Check in the
+[compatibility matrix](../concepts/compatibility-and-viya-cadence.md) that it
+covers your Viya release.
 
-**The commit must already be pushed.** The archive is served by the Git host,
-so a commit that exists only in a local clone has no URL. `git ls-remote`
-returning the SHA you expect is exactly that check:
+## Step 2. Test the install from inside the cluster
 
-```bash
-git ls-remote https://github.com/sassoftware/SASVI.git main
-```
-
-You can also copy the SHA from the commit list on GitHub (the copy icon next to
-each commit). Use the full 40-character SHA.
-
-## Step 2. Build the archive URL
-
-GitHub serves a source archive per ref at a fixed pattern:
-
-```text
-https://github.com/<owner>/<repository>/archive/<ref>.tar.gz
-```
-
-For a pinned commit:
-
-```text
-https://github.com/sassoftware/SASVI/archive/<sha>.tar.gz
-```
-
-A tag works the same way (`…/archive/refs/tags/<tag>.tar.gz`) and is
-easier to read, once the release is tagged.
-
-## Step 3. Test the URL from inside the cluster
-
-Optional but cheap, and it catches a wrong URL or a blocked network before you
-touch any configuration. `python:3.11-slim` has no `git`, which makes it a
-faithful stand-in for the build image:
+Optional, and it catches a wrong version or a blocked network before you touch
+any configuration. Use the Python version your profile builds:
 
 ```bash
-kubectl -n viya run urlprobe --rm -i --restart=Never --image=python:3.11-slim \
-  --command -- sh -c 'pip install --no-deps --target /tmp/x "<ARCHIVE_URL>" 2>&1 | tail -12'
+kubectl -n viya run pypiprobe --rm -i --restart=Never --image=python:3.11-slim \
+  --command -- sh -c 'pip install --no-deps --target /tmp/x "sasvi==<version>" 2>&1 | tail -12'
 ```
 
 Look for `Successfully installed sasvi-<version>`.
 
-## Step 4. Add it to the package list
+## Step 3. Add it to the package list
 
 Find the ConfigMap. The name carries a kustomize content-hash suffix that
 differs per deployment:
@@ -85,7 +55,7 @@ differs per deployment:
 kubectl -n viya get configmaps | grep sas-pyconfig
 ```
 
-Append the archive URL to the **end** of `default_py.pip_install_packages`,
+Append `sasvi==<version>` to the **end** of `default_py.pip_install_packages`,
 keeping every existing package.
 
 Use a patch rather than `kubectl edit`. The editor wraps that very long
@@ -95,15 +65,15 @@ cannot lose an entry:
 
 ```bash
 NS=viya; CM=sas-pyconfig-parameters-<hash>
-URL="https://github.com/sassoftware/SASVI/archive/<sha>.tar.gz"
+ENTRY="sasvi==<version>"
 CUR=$(kubectl -n $NS get cm $CM -o jsonpath='{.data.default_py\.pip_install_packages}')
 case "$CUR" in
-  *sassoftware/SASVI*) echo "ALREADY PRESENT - not appending" ;;
-  *) kubectl -n $NS patch cm $CM --type merge -p "$(python3 -c 'import json,sys; print(json.dumps({"data":{"default_py.pip_install_packages": sys.argv[1].strip()+" "+sys.argv[2]}}))' "$CUR" "$URL")" ;;
+  *sasvi==*) echo "ALREADY PRESENT - not appending" ;;
+  *) kubectl -n $NS patch cm $CM --type merge -p "$(python3 -c 'import json,sys; print(json.dumps({"data":{"default_py.pip_install_packages": sys.argv[1].strip()+" "+sys.argv[2]}}))' "$CUR" "$ENTRY")" ;;
 esac
 ```
 
-The `case` guard matters. Without it, a second run appends the URL twice.
+The `case` guard matters. Without it, a second run appends the entry twice.
 
 Confirm it landed, and that the word count went up by exactly one:
 
@@ -116,10 +86,10 @@ kubectl -n viya get cm $CM -o jsonpath='{.data.default_py\.pip_install_packages}
 This edit is a **test only**. The hash suffix on the ConfigMap name is a
 kustomize content hash, so the next `kustomize build | kubectl apply`
 regenerates the ConfigMap from the deployment assets and discards this change.
-[Step 7](#step-7-make-it-durable) makes it permanent.
+[Step 6](#step-6-make-it-durable) makes it permanent.
 :::
 
-## Step 5. Run the pyconfig job
+## Step 4. Run the pyconfig job
 
 The job reads the ConfigMap at startup, so save the configuration first.
 
@@ -183,19 +153,19 @@ print('successes:', sum('install success' in m for m in msgs))
 print('failures :', sum('install failed' in m for m in msgs))
 for m in msgs:
     if 'install failed' in m: print(m[:300])
-print('sasvi:', [m for m in msgs if 'sassoftware/SASVI' in m])"
+print('sasvi:', [m for m in msgs if 'sasvi==' in m])"
 ```
 
 Successes should equal the number of entries in `pip_install_packages`, plus
 one for `pip_r_packages` (`rpy2`). Confirm the `sasvi` line specifically appears.
-It is the only thing that proves the archive URL resolved.
+It is the only thing that proves `sasvi` was installed.
 
 A pre-existing failure in some other package is common and unrelated to `sasvi`;
 packages that build C extensions against libraries the build image lacks are
 the usual culprits. Worth noting when you see one, but it does not block this
 change.
 
-## Step 6. Verify
+## Step 5. Verify
 
 ```sas
 proc python;
@@ -206,9 +176,9 @@ endsubmit;
 quit;
 ```
 
-## Step 7. Make it durable
+## Step 6. Make it durable
 
-The live ConfigMap edit from step 4 is discarded by the next build and apply,
+The live ConfigMap edit from step 3 is discarded by the next build and apply,
 after which nothing declares `sasvi` and it is no longer reinstalled. **This step
 is not optional if the change should survive a redeployment.**
 
@@ -227,23 +197,23 @@ grep -n -i pyconfig $deploy/kustomization.yaml
 ```
 
 If the file already exists, append to its package-list op with a script rather
-than an editor, for the same reason as step 4, and take a backup first:
+than an editor, for the same reason as step 3, and take a backup first:
 
 ```bash
 F=$deploy/site-config/sas-pyconfig/change-configuration.yaml
-URL="https://github.com/sassoftware/SASVI/archive/<sha>.tar.gz"
+ENTRY="sasvi==<version>"
 cp -a "$F" "$F.bak.$(date +%Y%m%d%H%M%S)"
-python3 - "$F" "$URL" <<'PYEOF'
+python3 - "$F" "$ENTRY" <<'PYEOF'
 import re, sys
-path, url = sys.argv[1], sys.argv[2]
+path, entry = sys.argv[1], sys.argv[2]
 s = open(path).read()
-if 'sassoftware/SASVI' in s:
+if 'sasvi==' in s:
     print('ALREADY PRESENT - no change'); raise SystemExit
 pat = re.compile(r'(path: /data/default_py\.pip_install_packages\n\s*value: ")([^"]*)(")')
 m = pat.search(s)
 if not m:
     print('PATTERN NOT FOUND - aborting'); raise SystemExit(1)
-open(path, 'w').write(s[:m.start()] + m.group(1) + m.group(2).strip() + ' ' + url + m.group(3) + s[m.end():])
+open(path, 'w').write(s[:m.start()] + m.group(1) + m.group(2).strip() + ' ' + entry + m.group(3) + s[m.end():])
 print('PATCHED')
 PYEOF
 ```
@@ -259,7 +229,7 @@ metadata:
 patch: |-
   - op: replace
     path: /data/default_py.pip_install_packages
-    value: "<your existing packages> https://github.com/sassoftware/SASVI/archive/<sha>.tar.gz"
+    value: "<your existing packages> sasvi==<version>"
 target:
   version: v1
   kind: ConfigMap
@@ -270,7 +240,7 @@ Three things to get right:
 
 - `op: replace` overwrites the **whole** value, so carry the full existing
   package list through. Read it from **that deployment's** live ConfigMap
-  (step 4). Never take it from the example in `sas-bases`, whose list has
+  (step 3). Never take it from the example in `sas-bases`, whose list has
   drifted, and never from another deployment. Profiles vary widely; lists of 30 and of 55
   entries are both normal. Pasting one deployment's list into another silently
   uninstalls whatever the target had extra.
@@ -286,25 +256,13 @@ kubectl -n viya delete job sas-pyconfig --ignore-not-found
 ```
 
 With the deployment operator, the job runs on the next reconcile. On a manual
-deployment, rerun it as in step 5.
+deployment, rerun it as in step 4.
 
 ## Upgrading to a new version
 
-Repeat steps 1–2 with the new SHA, swap the URL in **both** places (the live
-ConfigMap if you are testing, and the site-config patch), then rerun the job.
-
-Resolve the current tip of `main` and build the URL in one step:
-
-```bash
-SHA=$(git ls-remote https://github.com/sassoftware/SASVI.git main | cut -f1) \
-  && echo "https://github.com/sassoftware/SASVI/archive/$SHA.tar.gz"
-```
-
-### Why not a floating `main` ref?
-
-The archive URL accepts any ref, so `…/archive/main.tar.gz` is
-valid and always resolves to the tip of `main`. It is tempting, and it is
-probably a trap.
+Change the version in **both** places (the live ConfigMap if you are testing, and
+the site-config patch), then rerun the job. A profile that installs `sasvi` from a
+GitHub archive URL upgrades the same way: replace the URL with `sasvi==<version>`.
 
 `sas-pyconfig` decides whether to reinstall by comparing an **md5 of the
 package-list string** against the previous run, which it stores on the
@@ -316,37 +274,15 @@ of new vs running configuration if applicable
 Pip install packages have changed, rebuilding packages: <md5>
 ```
 
-A constant URL produces a constant md5. A branch ref would therefore install
-whatever `main` pointed at on the day you set it up, and later reruns would see
-no change: a configuration that *looks* like it tracks latest while pinning an
-unknown commit. The changing SHA is not overhead; it is what makes the
-reinstall fire.
-
-The changed path is directly observed in the log line above. The skip path is
-inferred from it rather than measured; if you want certainty for your
-deployment, trigger the job twice with no configuration change between runs and
-compare the first 40 log lines.
-
-A pinned SHA also means the installed version is readable straight from the
-ConfigMap, and two deployments configured from the same YAML get the same code.
-
-### Longer term: a package registry
-
-The tidiest end state is publishing `sasvi` to a PyPI-style package registry,
-pointing `default_py.pip_extra_url` at it, and reducing the list entry to plain
-`sasvi`. Upgrades then come from publishing a release rather than from editing
-cluster configuration.
-
-That does not sidestep the md5 comparison either: a bare `sasvi` entry never
-changes, so triggering an upgrade still means pinning a version (`sasvi==0.2.0`)
-in the list.
+The same string gives the same md5, so a bare `sasvi` entry would stay on the
+release it installed first. A new version changes the string, which makes the
+reinstall run. The changed path is directly observed in the log line above. The
+skip path is inferred from it.
 
 ## Gotchas
 
-- **No spaces in list entries.** `sasvi[cli] @ https://…` is not expressible, so
-  the `cli` extra (typer, click and rich) cannot be installed this way. It is not needed
-  inside the Viya Python.
-- **`git+https://` does not work.** There is no `git` in the build image.
+- **The `cli` extra is not needed.** Its packages (typer, click and rich) only
+  serve the `sasvi` command.
 - **Silent version drift.** Each entry installs in its own
   `uv pip install --upgrade`, so there is no shared resolution that could fail
   the job outright. The flip side is last-writer-wins on shared dependencies,
@@ -357,8 +293,8 @@ in the list.
 - **`pip_local_packages: "true"` is not the answer.** It is profile-wide, and
   SAS pairs it with `pip_index_url: none`, so enabling it forces *every*
   package in the profile to be staged as a local wheel. Only reach for it (or
-  an absolute wheel path on the PVC) if the cluster loses HTTPS access to the
-  repository host.
+  an absolute wheel path on the PVC) if the cluster loses HTTPS access to
+  the package index.
 - **Python version.** `sasvi` requires 3.11 or later; the profile's
   `python_tarball` must match.
 

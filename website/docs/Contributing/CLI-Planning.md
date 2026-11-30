@@ -36,7 +36,7 @@ CLI: memorable, safe, diagnostic, automation-friendly
 The CLI should be built on top of `SVIClient` and existing handwritten SDK domains:
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["sasvi CLI command"] --> B["Parse args/env/profile"]
     B --> C["Construct SVIClient"]
     C --> D["Call existing SDK domain method"]
