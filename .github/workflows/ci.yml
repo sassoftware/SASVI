@@ -17,9 +17,10 @@ on:
     # PR-plus-push run for in-repo branches.
     branches: [main]
 
-# Cancel a superseded run when new commits land on the same ref.
+# A new push to a pull request cancels that pull request's older run. Each
+# commit on main is its own group, so a merge never cancels the previous one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:

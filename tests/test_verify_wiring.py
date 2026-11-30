@@ -698,7 +698,7 @@ def test_the_environment_advisory_names_a_locked_package_at_another_version(
     message = check_environment.advisory_message()
     assert message is not None
     assert "pytest-benchmark 5.3.0 (lock pins 5.2.3)" in message
-    assert "uv venv .venv" in message
+    assert "uv sync --frozen" in message
 
     monkeypatch.setattr(
         check_environment, "version_mismatches", lambda root=None, installed=None: []

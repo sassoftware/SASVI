@@ -34,10 +34,12 @@ class _Tenant:
         *,
         missing: frozenset[str] = frozenset(),
         batch_status: int = 200,
+        counts_missing: bool = False,
     ) -> None:
         self.alert_ids = alert_ids
         self.missing = missing
         self.batch_status = batch_status
+        self.counts_missing = counts_missing
         self.requests: Counter[str] = Counter()
         self.batch_bodies: list[dict[str, Any]] = []
 
@@ -65,12 +67,14 @@ class _Tenant:
             body = json.loads(request.content)
             self.batch_bodies.append(body)
             # The server answers in its own order; the SDK must restore the page order.
+            wanted = body["documentIds"]
             found = [
                 self.document(alert_id)
-                for alert_id in reversed(body["documentIds"])
+                for alert_id in reversed(wanted)
                 if alert_id not in self.missing
-            ]
-            return httpx2.Response(200, json={"items": found, "count": len(found)})
+            ][body["start"] :]
+            count = len(wanted) if self.counts_missing else len(wanted) - len(self.missing)
+            return httpx2.Response(200, json={"items": found, "count": count})
         if path.startswith("/svi-datahub/documents/alerts/") and method == "GET":
             return httpx2.Response(200, json=self.document(path.rsplit("/", 1)[-1]))
         return httpx2.Response(404, json={"message": f"unrouted {method} {path}"})
@@ -172,3 +176,31 @@ def test_a_rejected_document_read_raises_a_document_error(run_async: bool) -> No
 
     with pytest.raises(DocumentOperationError):
         _list(tenant, run_async=run_async, limit=10)
+
+
+@pytest.mark.parametrize("run_async", [False, True], ids=["sync", "async"])
+def test_a_document_the_user_may_not_read_costs_only_its_own_alert(
+    run_async: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The Data Hub may answer 200 and leave out a document the user may not read.
+
+    Its ``count`` can still include that document. The other alerts are returned
+    and the warning counts the missing one.
+    """
+    tenant = _Tenant(["A1", "A2", "A3"], missing=frozenset({"A2"}), counts_missing=True)
+
+    with caplog.at_level(logging.WARNING, logger="sasvi"):
+        alerts = _list(tenant, run_async=run_async, limit=10)
+
+    assert [alert.document_id for alert in alerts] == ["A1", "A3"]
+    assert "dropped 1 of 3 alert(s)" in caplog.text
+
+
+@pytest.mark.parametrize("run_async", [False, True], ids=["sync", "async"])
+def test_a_forbidden_document_read_raises_and_is_not_an_empty_listing(run_async: bool) -> None:
+    tenant = _Tenant(["A1", "A2"], batch_status=403)
+
+    with pytest.raises(DocumentOperationError) as caught:
+        _list(tenant, run_async=run_async, limit=10)
+
+    assert caught.value.status_code == 403
