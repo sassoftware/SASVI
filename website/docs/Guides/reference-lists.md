@@ -123,7 +123,12 @@ Data Hub stores labels and descriptions per locale. `create(...)`, `create_from_
 does not support, so pass your tenant's locale if it has no `en-US`. With `locale=None` the server
 ignores your labels.
 
-Updates write the locale the server showed the list or item in, and keep the other locales.
+Updates write the locale the server showed, and keep the other locales. The SDK reads that locale
+off the list's texts. When the list reads the same in several locales, it raises
+`AdminOperationError` without sending anything, and you name one:
+`record.update_metadata(label="Phase", locale="de-DE")`. `items.replace(...)`, `items.append(...)`
+and `items.upsert(...)` take `locale=` too.
+
 A list or item with no label gets one the server makes from its name or code: `priority_levels`
 becomes `Priority Levels`.
 

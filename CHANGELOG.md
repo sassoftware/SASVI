@@ -27,7 +27,9 @@ update with a single grep.
 - Fixed. Labels and descriptions passed to `create`, `update_metadata` and the item writes
   were ignored by the server. They are now stored, for `locale="en-US"` on a create
   (new `locale` argument on `create` and `create_async`) and for the locale the server
-  showed on an update. `create_from_values` and `create_from_mapping` now store the
+  showed on an update. `update_metadata`, `items.replace`, `items.append` and `items.upsert`
+  take `locale` too, and raise `AdminOperationError` without it when the list reads the same
+  in several locales. `create_from_values` and `create_from_mapping` now store the
   description too. `items.upsert` and a revived `items.append` keep the label and
   description that the new item leaves out.
   **Migration:** on a tenant without the `en-US` locale, pass `locale=` to a create with labels.

@@ -19,6 +19,7 @@ import pytest
 
 from sasvi import SVIClient, SVIConfig
 from sasvi.auth import StaticTokenProvider
+from sasvi.errors import AdminOperationError
 from sasvi.reference_lists import ReferenceListItemInput
 from tests import shared_loop
 
@@ -230,3 +231,96 @@ def test_an_entry_the_caller_wrote_wins_over_the_plain_label(run_async: bool) ->
     item = ReferenceListItemInput(code="A", label="Plain", localized_labels=own)
     _call(_lists(tenant), "create", run_async, name="r", items=[item])
     assert tenant.labels() == {"A": "Localized"}
+
+
+def _entries(**texts: str) -> list[dict[str, Any]]:
+    codes = {"en": "en-US", "de": "de-DE"}
+    return [{"localeCd": codes[key], "label": text} for key, text in texts.items()]
+
+
+def _german(run_async: bool, label: list[dict[str, Any]], **items: Any) -> tuple[_Tenant, Any]:
+    """A list on a tenant that shows German, with these label entries."""
+    tenant = _Tenant(locale="de-DE")
+    record = _call(
+        _lists(tenant),
+        "create",
+        run_async,
+        name="states",
+        items=[{"code": code, "localizedLabels": entries} for code, entries in items.items()],
+    )
+    tenant.state["localizedLabels"] = [{"id": i, **entry} for i, entry in enumerate(label, 90)]
+    tenant.state["label"] = label[-1]["label"]
+    _call(record, "refresh", run_async)
+    return tenant, record
+
+
+def _list_texts(tenant: _Tenant) -> dict[str, str]:
+    return {entry["localeCd"]: entry["label"] for entry in tenant.state["localizedLabels"]}
+
+
+def test_a_label_that_reads_the_same_in_two_locales_needs_a_locale(run_async: bool) -> None:
+    tenant, record = _german(run_async, _entries(en="Status", de="Status"))
+
+    with pytest.raises(AdminOperationError, match="locale="):
+        _call(record, "update_metadata", run_async, label="Phase")
+    assert _list_texts(tenant) == {"en-US": "Status", "de-DE": "Status"}
+
+    _call(record, "update_metadata", run_async, label="Phase", locale="de-DE")
+    assert _list_texts(tenant) == {"en-US": "Status", "de-DE": "Phase"}
+
+
+def test_the_items_tell_which_locale_an_equal_label_is_in(run_async: bool) -> None:
+    tenant, record = _german(
+        run_async, _entries(en="Status", de="Status"), R=_entries(en="Red", de="Rot")
+    )
+    _call(record, "update_metadata", run_async, label="Phase")
+    assert _list_texts(tenant) == {"en-US": "Status", "de-DE": "Phase"}
+
+
+@pytest.mark.parametrize("method", ["replace", "upsert"])
+@pytest.mark.parametrize("read", [False, True], ids=["plain", "read"])
+def test_an_item_label_may_become_another_locales_text(
+    run_async: bool, method: str, read: bool
+) -> None:
+    tenant, record = _german(
+        run_async, _entries(en="Colours", de="Farben"), R=_entries(en="Red", de="Rot")
+    )
+    item = _call(record.items, "list", run_async)[0].raw.to_dict() if read else {"code": "R"}
+    item["label"] = "Red"
+    _call(record.items, method, run_async, [item] if method == "replace" else item)
+    assert tenant.texts("R") == {"en-US": "Red", "de-DE": "Red"}
+
+
+@pytest.mark.parametrize("method", ["replace", "upsert"])
+@pytest.mark.parametrize("read", [False, True], ids=["plain", "read"])
+def test_an_item_shown_in_a_fallback_locale_is_edited_there(
+    run_async: bool, method: str, read: bool
+) -> None:
+    tenant, record = _german(
+        run_async, _entries(en="Colours", de="Farben"), R=_entries(en="Red"), N=_entries(en="No")
+    )
+    items = _call(record.items, "list", run_async)
+    item = items[0].raw.to_dict() if read else {"code": "R"}
+    item["label"] = "Blue"
+    _call(record.items, method, run_async, [item, items[1]] if method == "replace" else item)
+    assert tenant.texts("R") == {"en-US": "Blue"}
+    assert tenant.texts("N") == {"en-US": "No"}
+
+
+def test_an_item_write_can_name_the_locale(run_async: bool) -> None:
+    tenant, record = _german(run_async, _entries(en="Status", de="Status"), R=_entries(en="Red"))
+    with pytest.raises(AdminOperationError, match="locale="):
+        _call(record.items, "append", run_async, {"code": "G", "label": "Grau"})
+    _call(record.items, "append", run_async, {"code": "G", "label": "Grau"}, locale="de-DE")
+    _call(record.items, "upsert", run_async, {"code": "R", "label": "Rot"}, locale="de-DE")
+    assert tenant.texts("G") == {"de-DE": "Grau"}
+    assert tenant.texts("R") == {"en-US": "Red", "de-DE": "Rot"}
+
+
+def test_entries_the_caller_changed_win_over_the_plain_label(run_async: bool) -> None:
+    tenant, record = _german(
+        run_async, _entries(en="Colours", de="Farben"), R=_entries(en="Red", de="Rot")
+    )
+    item = {"code": "R", "label": "Plain", "localizedLabels": _entries(en="Ruby", de="Rubin")}
+    _call(record.items, "replace", run_async, [item])
+    assert tenant.texts("R") == {"en-US": "Ruby", "de-DE": "Rubin"}

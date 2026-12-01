@@ -2779,8 +2779,8 @@
           "to_dict": "(self) -> JsonObject",
           "to_lookup": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
           "to_lookup_async": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
-          "update_metadata": "(self, **changes: Any) -> ReferenceListRecord",
-          "update_metadata_async": "(self, **changes: Any) -> ReferenceListRecord",
+          "update_metadata": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
+          "update_metadata_async": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
           "validate_values": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult",
           "validate_values_async": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult"
         }
@@ -7642,8 +7642,8 @@
           "to_dict": "(self) -> JsonObject",
           "to_lookup": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
           "to_lookup_async": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
-          "update_metadata": "(self, **changes: Any) -> ReferenceListRecord",
-          "update_metadata_async": "(self, **changes: Any) -> ReferenceListRecord",
+          "update_metadata": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
+          "update_metadata_async": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
           "validate_values": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult",
           "validate_values_async": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult"
         }

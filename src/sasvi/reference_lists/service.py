@@ -221,13 +221,67 @@ def _input_item_code(
 # Data Hub makes the label and the description it shows from `localizedLabels` and
 # `localizedDescriptions`. It ignores the plain `label` and `description` of a write
 # without an error, so each plain text is also written under its locale.
-def _shown_locale(payload: Mapping[str, Any]) -> str:
-    """Return the locale of the label the server showed for a list or an item."""
-    entries = [entry for entry in payload.get("localizedLabels") or () if entry.get("localeCd")]
-    shown = [entry for entry in entries if entry.get("label") == payload.get("label")]
-    for entry in [*shown, *entries]:
-        return cast(str, entry["localeCd"])
-    return _DEFAULT_LOCALE
+def _localized_texts(payload: Mapping[str, Any], name: str) -> dict[str, Any]:
+    """Return the ``{locale: text}`` entries ``payload`` carries for ``name``."""
+    entries = payload.get(_LOCALIZED_TEXT_KEYS[name]) or ()
+    return {entry["localeCd"]: entry.get(name) for entry in entries if entry.get("localeCd")}
+
+
+class _Locales:
+    """Which locale a plain text of one reference list belongs to.
+
+    The server does not name the locale it showed, so it is read off the
+    snapshot: a locale that has an entry the server did not show is not it.
+
+    Args:
+        owner: Wire payload of the list as the server returned it.
+        explicit: Locale the caller named, which settles the question.
+    """
+
+    def __init__(self, owner: Mapping[str, Any], explicit: str | None) -> None:
+        self.explicit = explicit
+        known: set[str] = set()
+        ruled_out: set[str] = set()
+        for payload in (owner, *(owner.get("items") or ())):
+            for name in _LOCALIZED_TEXT_KEYS:
+                for locale, text in _localized_texts(payload, name).items():
+                    known.add(locale)
+                    if text != payload.get(name):
+                        ruled_out.add(locale)
+        shown = known if len(known) == 1 else known - ruled_out
+        self._shown = next(iter(shown)) if len(shown) == 1 else None
+        self._any_known = bool(known)
+
+    def of_text(self, payload: Mapping[str, Any], name: str) -> str:
+        """Return the locale whose ``name`` the server showed for ``payload``."""
+        texts = _localized_texts(payload, name)
+        if self.explicit is not None or not texts:
+            return self.of_new_text()
+        if self._shown in texts:
+            return cast(str, self._shown)
+        # The shown locale has no entry here, so the server fell back to another.
+        matches = [locale for locale, text in texts.items() if text == payload.get(name)]
+        candidates = matches or list(texts)
+        if len(candidates) == 1:
+            return candidates[0]
+        raise self._ambiguous(name)
+
+    def of_new_text(self) -> str:
+        """Return the locale for a text that replaces none."""
+        if self.explicit is not None:
+            return self.explicit
+        if self._shown is not None:
+            return self._shown
+        if not self._any_known:
+            return _DEFAULT_LOCALE
+        raise self._ambiguous("label or description")
+
+    @staticmethod
+    def _ambiguous(name: str) -> AdminOperationError:
+        return AdminOperationError(
+            f"Cannot tell which locale the {name} belongs to, because the list reads the "
+            "same in several locales. Pass locale=... to name it. Nothing was sent."
+        )
 
 
 def _set_localized_text(payload: dict[str, Any], name: str, text: str | None, locale: str) -> None:
@@ -250,23 +304,42 @@ def _set_localized_text(payload: dict[str, Any], name: str, text: str | None, lo
     payload[key] = entries
 
 
-def _add_localized_texts(payload: dict[str, Any], locale: str | None) -> None:
-    """Add the plain label and description of ``payload`` under ``locale``.
+def _localize_new(payload: dict[str, Any], locales: _Locales) -> None:
+    """Add the plain texts of a new list or item under their locale.
 
-    A text the payload already carries for some locale is left alone, and so is
-    an entry the caller wrote for this locale. An entry with an ``id`` was read
-    from the server, so there a different plain text is the caller's change.
+    An entry the caller wrote wins over the plain text.
     """
-    if locale is None:
-        return
+    for name in _LOCALIZED_TEXT_KEYS:
+        text = payload.get(name)
+        texts = _localized_texts(payload, name)
+        if not isinstance(text, str) or text in texts.values():
+            continue
+        locale = locales.of_new_text()
+        if locale not in texts:
+            _set_localized_text(payload, name, text, locale)
+
+
+def _localize_changed(
+    payload: dict[str, Any], before: Mapping[str, Any], locales: _Locales
+) -> None:
+    """Write the plain texts that ``payload`` changes in the item ``before``.
+
+    The other locales are kept. Entries the caller changed win over the plain
+    text, and a text that reads as the server showed it is no change.
+    """
     for name, key in _LOCALIZED_TEXT_KEYS.items():
         text = payload.get(name)
-        entries = payload.get(key) or ()
-        if not isinstance(text, str) or any(entry.get(name) == text for entry in entries):
+        if not isinstance(text, str):
             continue
-        if any(entry.get("localeCd") == locale and "id" not in entry for entry in entries):
-            continue
-        _set_localized_text(payload, name, text, locale)
+        as_read = text == before.get(name)
+        if key in payload:
+            if as_read or _localized_texts(payload, name) != _localized_texts(before, name):
+                continue
+        else:
+            payload[key] = before.get(key) or []
+            if as_read and not locales.explicit:
+                continue
+        _set_localized_text(payload, name, text, locales.of_text(before, name))
 
 
 def _validate_lookup_key(by: str) -> None:
@@ -355,8 +428,11 @@ def _normalize_reference_list_item_payloads(
     ],
     *,
     alphabetical_sort: bool,
-    locale: str | None,
+    locales: _Locales | None,
+    before: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict[str, Any]]:
+    by_id = {item["id"]: item for item in before if item.get("id") is not None}
+    by_code = {item.get("code"): item for item in reversed(before)}
     normalized: list[dict[str, Any]] = []
     for index, item in enumerate(items):
         payload = _reference_list_item_payload(item)
@@ -367,10 +443,16 @@ def _normalize_reference_list_item_payloads(
             normalized_payload["displayIndex"] = 0
         else:
             normalized_payload.setdefault("displayIndex", index)
-        _add_localized_texts(normalized_payload, locale)
         code = normalized_payload.get("code")
         if not isinstance(code, str) or not code:
             raise AdminOperationError("Reference list item mappings must include a code")
+        # A record is what the server returned, so it changes no text.
+        if locales is not None and not isinstance(item, ReferenceListItemRecord):
+            existing = by_id.get(normalized_payload.get("id")) or by_code.get(code)
+            if existing is None:
+                _localize_new(normalized_payload, locales)
+            else:
+                _localize_changed(normalized_payload, existing, locales)
         normalized.append(normalized_payload)
     return normalized
 
@@ -384,12 +466,14 @@ def _normalize_reference_list_items(
         | Mapping[str, Any]
     ],
     snapshot: ReferenceList,
+    locale: str | None,
 ) -> list[ReferenceListItem]:
     owner = snapshot.to_dict()
     payloads = _normalize_reference_list_item_payloads(
         items,
         alphabetical_sort=bool(owner.get("alphabeticalSort")),
-        locale=_shown_locale(owner),
+        locales=_Locales(owner, locale),
+        before=owner.get("items") or (),
     )
     return [ReferenceListItem.from_dict(payload) for payload in payloads]
 
@@ -588,13 +672,10 @@ def _carry_identity(
     if existing.display_index is not None:
         payload.setdefault("displayIndex", existing.display_index)
     before = _reference_list_item_payload(existing)
-    locale = _shown_locale(before)
     for name, key in _LOCALIZED_TEXT_KEYS.items():
-        if key in payload or not before.get(key):
-            continue
-        payload[key] = before[key]
-        if payload.get(name) is not None:
-            _set_localized_text(payload, name, payload[name], locale)
+        # A text the input does carry is written by _localize_changed.
+        if key not in payload and payload.get(name) is None and before.get(key):
+            payload[key] = before[key]
     return payload
 
 
@@ -645,18 +726,27 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ],
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Replace the full item collection on the parent reference list.
 
         Args:
             items: Replacement item payloads or records.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         # Edits go to a copy, so a rejected write leaves the cache as read.
         snapshot = _copied(self._owner._ensure_snapshot())
-        snapshot.items = _normalize_reference_list_items(items, snapshot)
+        snapshot.items = _normalize_reference_list_items(items, snapshot, locale)
         return self._owner._save(snapshot)
 
     async def replace_async(
@@ -668,17 +758,26 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ],
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Asynchronously replace the full item collection.
 
         Args:
             items: Replacement item payloads or records.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         snapshot = _copied(await self._owner._ensure_snapshot_async())
-        snapshot.items = _normalize_reference_list_items(items, snapshot)
+        snapshot.items = _normalize_reference_list_items(items, snapshot, locale)
         return await self._owner._save_async(snapshot)
 
     def append(
@@ -690,6 +789,8 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ),
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Append one item and persist the updated reference list.
 
@@ -699,11 +800,18 @@ class ReferenceListItemsManager:
 
         Args:
             item: Item payload or record to append.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
-        return self.replace(_items_with_appended(self.list(), item))
+        return self.replace(_items_with_appended(self.list(), item), locale=locale)
 
     async def append_async(
         self,
@@ -714,6 +822,8 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ),
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Asynchronously append one item and persist the updated reference list.
 
@@ -721,13 +831,22 @@ class ReferenceListItemsManager:
 
         Args:
             item: Item payload or record to append.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         # The mutators had no async twin, so an async caller's only
         # option ran a GET and a whole-list PUT on the event-loop thread.
-        return await self.replace_async(_items_with_appended(await self.list_async(), item))
+        return await self.replace_async(
+            _items_with_appended(await self.list_async(), item), locale=locale
+        )
 
     def upsert(
         self,
@@ -738,6 +857,8 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ),
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Replace an existing item by code or append it when missing.
 
@@ -748,11 +869,18 @@ class ReferenceListItemsManager:
 
         Args:
             item: Item payload or record to upsert.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
-        return self.replace(_items_with_upserted(self.list(), item))
+        return self.replace(_items_with_upserted(self.list(), item), locale=locale)
 
     async def upsert_async(
         self,
@@ -763,6 +891,8 @@ class ReferenceListItemsManager:
             | ReferenceListItemInput
             | Mapping[str, Any]
         ),
+        *,
+        locale: str | None = None,
     ) -> ReferenceListRecord:
         """Asynchronously replace an existing item by code or append it when missing.
 
@@ -770,12 +900,21 @@ class ReferenceListItemsManager:
 
         Args:
             item: Item payload or record to upsert.
+            locale: Locale that labels and descriptions are written for. By default
+                it is the one the server showed, read off the list's texts.
 
         Returns:
             The updated parent reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         # See append_async.
-        return await self.replace_async(_items_with_upserted(await self.list_async(), item))
+        return await self.replace_async(
+            _items_with_upserted(await self.list_async(), item), locale=locale
+        )
 
     def remove(self, *, code: str) -> ReferenceListRecord:
         """Remove the item with the given code and persist the updated list.
@@ -1067,18 +1206,25 @@ class ReferenceListRecord(RawBackedHandle):
         object.__setattr__(self, "_snapshot", await self._fetch_async())
         return self
 
-    def update_metadata(self, **changes: Any) -> ReferenceListRecord:
+    def update_metadata(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord:
         """Update editable reference-list metadata fields.
 
         Args:
+            locale: Locale a label or description is written for. By default it is
+                the one the server showed, read off the list's texts.
             **changes: Editable metadata fields such as ``label`` or ``description``.
-                A label or description is written for the locale the server showed
-                the list in, and its other locales are kept. ``None`` removes it.
+                A label or description keeps its other locales. ``None`` removes
+                it.
                 ``alphabetical_sort=True`` also clears the items' display order,
                 which the server requires.
 
         Returns:
             The updated bound reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         # Each key was applied to the cached snapshot as it was checked,
         # so a typo after a valid key, or a write the server rejected, left the
@@ -1086,24 +1232,33 @@ class ReferenceListRecord(RawBackedHandle):
         # then edit a copy.
         self._check_editable(changes)
         snapshot = self._ensure_snapshot()
-        return self._save(_with_metadata(snapshot, changes))
+        return self._save(_with_metadata(snapshot, changes, locale))
 
-    async def update_metadata_async(self, **changes: Any) -> ReferenceListRecord:
+    async def update_metadata_async(
+        self, *, locale: str | None = None, **changes: Any
+    ) -> ReferenceListRecord:
         """Asynchronously update editable reference-list metadata fields.
 
         Args:
+            locale: Locale a label or description is written for. By default it is
+                the one the server showed, read off the list's texts.
             **changes: Editable metadata fields such as ``label`` or ``description``.
-                A label or description is written for the locale the server showed
-                the list in, and its other locales are kept. ``None`` removes it.
+                A label or description keeps its other locales. ``None`` removes
+                it.
                 ``alphabetical_sort=True`` also clears the items' display order,
                 which the server requires.
 
         Returns:
             The updated bound reference-list record.
+
+        Raises:
+            AdminOperationError: If a label or description is written without
+                ``locale`` and the list reads the same in several locales.
+                Nothing is sent.
         """
         self._check_editable(changes)
         snapshot = await self._ensure_snapshot_async()
-        return await self._save_async(_with_metadata(snapshot, changes))
+        return await self._save_async(_with_metadata(snapshot, changes, locale))
 
     def _check_editable(self, changes: Mapping[str, Any]) -> None:
         for name in changes:
@@ -2162,10 +2317,12 @@ def _create_payload(
         payload["label"] = label
     if description is not None:
         payload["description"] = description
-    _add_localized_texts(payload, locale)
+    locales = None if locale is None else _Locales({}, locale)
+    if locales is not None:
+        _localize_new(payload, locales)
     if items is not None:
         payload["items"] = _normalize_reference_list_item_payloads(
-            items, alphabetical_sort=alphabetical_sort, locale=locale
+            items, alphabetical_sort=alphabetical_sort, locales=locales
         )
     return payload
 
@@ -2295,13 +2452,18 @@ def _validation_result(
     )
 
 
-def _with_metadata(snapshot: ReferenceList, changes: Mapping[str, Any]) -> ReferenceList:
+def _with_metadata(
+    snapshot: ReferenceList, changes: Mapping[str, Any], locale: str | None
+) -> ReferenceList:
     """Return a copy of ``snapshot`` with the metadata ``changes`` applied."""
     payload = snapshot.to_dict()
-    locale = _shown_locale(payload)
+    locales = _Locales(payload, locale)
+    targets = {
+        name: locales.of_text(payload, name) for name in _LOCALIZED_TEXT_KEYS if name in changes
+    }
     for name, value in changes.items():
-        if name in _LOCALIZED_TEXT_KEYS:
-            _set_localized_text(payload, name, value, locale)
+        if name in targets:
+            _set_localized_text(payload, name, value, targets[name])
         else:
             payload[_METADATA_WIRE_NAMES.get(name, name)] = value
     if payload.get("alphabeticalSort"):
