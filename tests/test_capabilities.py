@@ -2050,18 +2050,6 @@ class FakeWorkflowsAPI(_FacadeFake):
             return self.definition_detail
         return WorkflowError2(http_status_code=404, version=2, message="missing workflow")
 
-    def update_workflow(self, **kwargs: Any) -> Any:
-        self._record("update_workflow", kwargs)
-        if kwargs["workflow_id"] != "wf-1":
-            return WorkflowError2(http_status_code=404, version=2, message="missing workflow")
-        body = kwargs["body"]
-        sent = body.to_dict() if isinstance(body, WorkflowRep) else dict(body)
-        # Like the service: the stored definition with the sent fields applied,
-        # answered as a new version.
-        payload = {**self.definition_detail.to_dict(), **sent}
-        payload["workflowVersion"] = int(payload.get("workflowVersion") or 0) + 1
-        return WorkflowRep.from_dict(payload)
-
     def delete_workflow(self, **kwargs: Any) -> Any:
         self._record("delete_workflow", kwargs)
         if kwargs["workflow_id"] != "wf-1":

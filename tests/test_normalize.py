@@ -24,9 +24,8 @@ def test_normalization_injects_bearer_auth_and_removes_internal_operations() -> 
         load_yaml(service.source), service
     )
 
-    # The 8 operations under the internal "Settings" tag. The published
-    # spec lost the tag's flag, so the tag is pinned.
-    assert removed_internal_operations == 8
+    # The published spec held 8 internal "Settings" operations until November 2026.
+    assert removed_internal_operations == 0
     assert normalized["security"] == [{"bearerAuth": []}]
     assert normalized["components"]["securitySchemes"]["bearerAuth"]["scheme"] == "bearer"
     assert all(

@@ -13,6 +13,7 @@ It checks, for the version ``pyproject.toml`` declares:
 - the version is not on PyPI yet;
 - ``CHANGELOG.md`` has a ``## <version> (YYYY-MM-DD)`` section and an empty
   ``## Unreleased`` section, if that heading is there at all;
+- developer.sas.com still serves every pinned OpenAPI spec;
 - the released API baseline equals the current API snapshot;
 - ``release-evidence/v<version>.json`` records a clean tier-3 live run of
   exactly this ``src/`` and ``tests/`` tree, or a reason the run was waived.
@@ -35,6 +36,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tools.generate_sdk._fetch import SpecLockError, published_sha256
+from tools.generate_sdk._specs import SERVICE_SPECS
 from tools.wheel_smoke import project_version
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,6 +50,8 @@ REQUIRED_TIER = "3"
 
 #: Returns the HTTP status of a GET, or raises OSError when PyPI is unreachable.
 StatusLookup = Callable[[str], int]
+#: Returns the SHA-256 of the spec published at a URL, or raises SpecLockError.
+SpecHash = Callable[[str], str]
 
 
 @dataclass
@@ -128,6 +133,24 @@ def check_not_on_pypi(report: Report, lookup: StatusLookup) -> None:
         report.problems.append(f"PyPI answered HTTP {status} for {url}; cannot tell")
 
 
+def check_specs_published(report: Report, spec_hash: SpecHash) -> None:
+    """Every pinned spec must still be what developer.sas.com serves."""
+    # SAS changes specs in place. `tools.verify` reuses a local copy that matches
+    # the lock, so it passed on a maintainer's machine while the release
+    # workflow, which starts without one, could not have downloaded it.
+    for key, service in SERVICE_SPECS.items():
+        try:
+            published = spec_hash(service.url)
+        except SpecLockError as exc:
+            report.problems.append(f"could not read the published {key} spec: {exc}")
+            continue
+        if published != service.sha256:
+            report.problems.append(
+                f"the published {key} spec no longer matches its pin; refresh it as "
+                "website/docs/Contributing/Api-Version-Updates.md describes"
+            )
+
+
 def check_changelog(root: Path, report: Report) -> None:
     """A dated section for the version, and nothing left under Unreleased."""
     sections = _sections((root / "CHANGELOG.md").read_text(encoding="utf-8"))
@@ -200,12 +223,17 @@ def check_live_evidence(root: Path, report: Report) -> None:
             )
 
 
-def run_checks(root: Path = ROOT, lookup: StatusLookup = _pypi_status) -> Report:
+def run_checks(
+    root: Path = ROOT,
+    lookup: StatusLookup = _pypi_status,
+    spec_hash: SpecHash = published_sha256,
+) -> Report:
     """Run every release check and collect all failures.
 
     Args:
         root: Repository root.
         lookup: Returns the HTTP status for a PyPI JSON URL.
+        spec_hash: Returns the SHA-256 of the spec published at a URL.
 
     Returns:
         The report: its ``problems`` list is empty when the release may proceed.
@@ -213,6 +241,7 @@ def run_checks(root: Path = ROOT, lookup: StatusLookup = _pypi_status) -> Report
     report = Report(version=project_version(root))
     check_versions(root, report)
     check_not_on_pypi(report, lookup)
+    check_specs_published(report, spec_hash)
     check_changelog(root, report)
     check_api_baseline(root, report)
     check_live_evidence(root, report)

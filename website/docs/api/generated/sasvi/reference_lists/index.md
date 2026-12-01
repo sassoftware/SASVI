@@ -254,13 +254,13 @@ Asynchronously return the current items as bound records.
 #### replace
 
 ```python
-def replace(
-    items: builtins.list[str
-                         | ReferenceListItem
-                         | ReferenceListItemRecord
-                         | ReferenceListItemInput
-                         | Mapping[str, Any]]
-) -> ReferenceListRecord
+def replace(items: builtins.list[str
+                                 | ReferenceListItem
+                                 | ReferenceListItemRecord
+                                 | ReferenceListItemInput
+                                 | Mapping[str, Any]],
+            *,
+            locale: str | None = None) -> ReferenceListRecord
 ```
 
 Replace the full item collection on the parent reference list.
@@ -268,22 +268,31 @@ Replace the full item collection on the parent reference list.
 **Arguments**:
 
 - `items` - Replacement item payloads or records.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### replace\_async
 
 ```python
-async def replace_async(
-    items: builtins.list[str
-                         | ReferenceListItem
-                         | ReferenceListItemRecord
-                         | ReferenceListItemInput
-                         | Mapping[str, Any]]
-) -> ReferenceListRecord
+async def replace_async(items: builtins.list[str
+                                             | ReferenceListItem
+                                             | ReferenceListItemRecord
+                                             | ReferenceListItemInput
+                                             | Mapping[str, Any]],
+                        *,
+                        locale: str | None = None) -> ReferenceListRecord
 ```
 
 Asynchronously replace the full item collection.
@@ -291,11 +300,20 @@ Asynchronously replace the full item collection.
 **Arguments**:
 
 - `items` - Replacement item payloads or records.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### append
 
@@ -304,7 +322,9 @@ def append(item: (str
                   | ReferenceListItem
                   | ReferenceListItemRecord
                   | ReferenceListItemInput
-                  | Mapping[str, Any])) -> ReferenceListRecord
+                  | Mapping[str, Any]),
+           *,
+           locale: str | None = None) -> ReferenceListRecord
 ```
 
 Append one item and persist the updated reference list.
@@ -316,11 +336,20 @@ keeping its id and display index, instead of a second entry being added.
 **Arguments**:
 
 - `item` - Item payload or record to append.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### append\_async
 
@@ -329,7 +358,9 @@ async def append_async(item: (str
                               | ReferenceListItem
                               | ReferenceListItemRecord
                               | ReferenceListItemInput
-                              | Mapping[str, Any])) -> ReferenceListRecord
+                              | Mapping[str, Any]),
+                       *,
+                       locale: str | None = None) -> ReferenceListRecord
 ```
 
 Asynchronously append one item and persist the updated reference list.
@@ -339,11 +370,20 @@ See `append` for how an archived item with the same code is revived.
 **Arguments**:
 
 - `item` - Item payload or record to append.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### upsert
 
@@ -352,23 +392,35 @@ def upsert(item: (str
                   | ReferenceListItem
                   | ReferenceListItemRecord
                   | ReferenceListItemInput
-                  | Mapping[str, Any])) -> ReferenceListRecord
+                  | Mapping[str, Any]),
+           *,
+           locale: str | None = None) -> ReferenceListRecord
 ```
 
 Replace an existing item by code or append it when missing.
 
 The replacement takes the existing item&#x27;s place in the list and keeps
-its id and display index unless the input carries its own. An archived
+its id, display index, label and description unless the input carries
+its own. An archived
 item with that code is revived the same way.
 
 **Arguments**:
 
 - `item` - Item payload or record to upsert.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### upsert\_async
 
@@ -377,7 +429,9 @@ async def upsert_async(item: (str
                               | ReferenceListItem
                               | ReferenceListItemRecord
                               | ReferenceListItemInput
-                              | Mapping[str, Any])) -> ReferenceListRecord
+                              | Mapping[str, Any]),
+                       *,
+                       locale: str | None = None) -> ReferenceListRecord
 ```
 
 Asynchronously replace an existing item by code or append it when missing.
@@ -387,11 +441,20 @@ See `upsert` for what the replacement keeps from the existing item.
 **Arguments**:
 
 - `item` - Item payload or record to upsert.
+- `locale` - Locale that labels and descriptions are written for. By default
+  it is the one the server showed, read off the list&#x27;s texts.
   
 
 **Returns**:
 
   The updated parent reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### remove
 
@@ -544,36 +607,66 @@ Asynchronously reload the reference-list snapshot from the service.
 #### update\_metadata
 
 ```python
-def update_metadata(**changes: Any) -> ReferenceListRecord
+def update_metadata(*,
+                    locale: str | None = None,
+                    **changes: Any) -> ReferenceListRecord
 ```
 
 Update editable reference-list metadata fields.
 
 **Arguments**:
 
+- `locale` - Locale a label or description is written for. By default it is
+  the one the server showed, read off the list&#x27;s texts.
 - `**changes` - Editable metadata fields such as ``label`` or ``description``.
+  A label or description keeps its other locales. ``None`` removes
+  it.
+  ``alphabetical_sort=True`` also clears the items&#x27; display order,
+  which the server requires.
   
 
 **Returns**:
 
   The updated bound reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### update\_metadata\_async
 
 ```python
-async def update_metadata_async(**changes: Any) -> ReferenceListRecord
+async def update_metadata_async(*,
+                                locale: str | None = None,
+                                **changes: Any) -> ReferenceListRecord
 ```
 
 Asynchronously update editable reference-list metadata fields.
 
 **Arguments**:
 
+- `locale` - Locale a label or description is written for. By default it is
+  the one the server showed, read off the list&#x27;s texts.
 - `**changes` - Editable metadata fields such as ``label`` or ``description``.
+  A label or description keeps its other locales. ``None`` removes
+  it.
+  ``alphabetical_sort=True`` also clears the items&#x27; display order,
+  which the server requires.
   
 
 **Returns**:
 
   The updated bound reference-list record.
+  
+
+**Raises**:
+
+- `AdminOperationError` - If a label or description is written without
+  ``locale`` and the list reads the same in several locales.
+  Nothing is sent.
 
 #### item
 
@@ -925,21 +1018,20 @@ Asynchronously fetch a reference list by name.
 #### create
 
 ```python
-def create(
-    *,
-    name: str,
-    archived: bool = False,
-    max_code_length: int = 50,
-    alphabetical_sort: bool = True,
-    label: str | None = None,
-    description: str | None = None,
-    items: Sequence[str
-                    | ReferenceListItem
-                    | ReferenceListItemRecord
-                    | ReferenceListItemInput
-                    | Mapping[str, Any]]
-    | None = None
-) -> ReferenceListRecord
+def create(*,
+           name: str,
+           archived: bool = False,
+           max_code_length: int = 50,
+           alphabetical_sort: bool = True,
+           label: str | None = None,
+           description: str | None = None,
+           items: Sequence[str
+                           | ReferenceListItem
+                           | ReferenceListItemRecord
+                           | ReferenceListItemInput
+                           | Mapping[str, Any]]
+           | None = None,
+           locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Create a reference list.
@@ -952,7 +1044,11 @@ Create a reference list.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `label` - Optional display label.
 - `description` - Optional description text.
-- `items` - Optional initial item payloads.
+- `items` - Optional initial item payloads. A code string gets the label
+  the server makes from it.
+- `locale` - Locale the labels and descriptions are written for. The tenant
+  must support it. With ``None`` they are sent without a locale, and
+  the server ignores them.
   
 
 **Returns**:
@@ -963,20 +1059,20 @@ Create a reference list.
 
 ```python
 async def create_async(
-    *,
-    name: str,
-    archived: bool = False,
-    max_code_length: int = 50,
-    alphabetical_sort: bool = True,
-    label: str | None = None,
-    description: str | None = None,
-    items: Sequence[str
-                    | ReferenceListItem
-                    | ReferenceListItemRecord
-                    | ReferenceListItemInput
-                    | Mapping[str, Any]]
-    | None = None
-) -> ReferenceListRecord
+        *,
+        name: str,
+        archived: bool = False,
+        max_code_length: int = 50,
+        alphabetical_sort: bool = True,
+        label: str | None = None,
+        description: str | None = None,
+        items: Sequence[str
+                        | ReferenceListItem
+                        | ReferenceListItemRecord
+                        | ReferenceListItemInput
+                        | Mapping[str, Any]]
+    | None = None,
+        locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Asynchronously create a reference list.
@@ -989,7 +1085,11 @@ Asynchronously create a reference list.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `label` - Optional display label.
 - `description` - Optional description text.
-- `items` - Optional initial item payloads.
+- `items` - Optional initial item payloads. A code string gets the label
+  the server makes from it.
+- `locale` - Locale the labels and descriptions are written for. The tenant
+  must support it. With ``None`` they are sent without a locale, and
+  the server ignores them.
   
 
 **Returns**:
@@ -999,16 +1099,17 @@ Asynchronously create a reference list.
 #### create\_from\_values
 
 ```python
-def create_from_values(name: str,
-                       values: Sequence[str],
-                       *,
-                       label: str | None = None,
-                       description: str | None = None,
-                       code_strategy: str = "upper_slug",
-                       max_code_length: int = 50,
-                       alphabetical_sort: bool = True,
-                       archived: bool = False,
-                       locale: str | None = "en-US") -> ReferenceListRecord
+def create_from_values(
+        name: str,
+        values: Sequence[str],
+        *,
+        label: str | None = None,
+        description: str | None = None,
+        code_strategy: str = "upper_slug",
+        max_code_length: int = 50,
+        alphabetical_sort: bool = True,
+        archived: bool = False,
+        locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Create a reference list from display values.
@@ -1024,8 +1125,9 @@ Create a reference list from display values.
 - `max_code_length` - Maximum allowed item-code length.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `archived` - Whether the list starts archived.
-- `locale` - Locale used for ``localizedLabels``. Pass ``None`` to skip
-  localized labels.
+- `locale` - Locale the labels and the description are written for. The
+  tenant must support it. With ``None`` they are sent without a
+  locale, and the server ignores them.
   
 
 **Returns**:
@@ -1054,7 +1156,7 @@ async def create_from_values_async(
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US") -> ReferenceListRecord
+        locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Asynchronously create a reference list from display values.
@@ -1070,8 +1172,9 @@ Asynchronously create a reference list from display values.
 - `max_code_length` - Maximum allowed item-code length.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `archived` - Whether the list starts archived.
-- `locale` - Locale used for ``localizedLabels``. Pass ``None`` to skip
-  localized labels.
+- `locale` - Locale the labels and the description are written for. The
+  tenant must support it. With ``None`` they are sent without a
+  locale, and the server ignores them.
   
 
 **Returns**:
@@ -1090,15 +1193,16 @@ Asynchronously create a reference list from display values.
 #### create\_from\_mapping
 
 ```python
-def create_from_mapping(name: str,
-                        items: Mapping[str, str],
-                        *,
-                        label: str | None = None,
-                        description: str | None = None,
-                        max_code_length: int = 50,
-                        alphabetical_sort: bool = True,
-                        archived: bool = False,
-                        locale: str | None = "en-US") -> ReferenceListRecord
+def create_from_mapping(
+        name: str,
+        items: Mapping[str, str],
+        *,
+        label: str | None = None,
+        description: str | None = None,
+        max_code_length: int = 50,
+        alphabetical_sort: bool = True,
+        archived: bool = False,
+        locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Create a reference list from ``{code: label}`` items.
@@ -1107,14 +1211,15 @@ Create a reference list from ``{code: label}`` items.
 
 - `name` - Reference-list name.
 - `items` - Mapping of item codes to display labels. Insertion order is
-  preserved through ``displayIndex``.
+  kept with ``alphabetical_sort=False``.
 - `label` - Optional list label. Defaults to ``name`` for localized labels.
 - `description` - Optional description text.
 - `max_code_length` - Maximum allowed item-code length.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `archived` - Whether the list starts archived.
-- `locale` - Locale used for ``localizedLabels``. Pass ``None`` to skip
-  localized labels.
+- `locale` - Locale the labels and the description are written for. The
+  tenant must support it. With ``None`` they are sent without a
+  locale, and the server ignores them.
   
 
 **Returns**:
@@ -1140,7 +1245,7 @@ async def create_from_mapping_async(
         max_code_length: int = 50,
         alphabetical_sort: bool = True,
         archived: bool = False,
-        locale: str | None = "en-US") -> ReferenceListRecord
+        locale: str | None = _DEFAULT_LOCALE) -> ReferenceListRecord
 ```
 
 Asynchronously create a reference list from ``{code: label}`` items.
@@ -1149,14 +1254,15 @@ Asynchronously create a reference list from ``{code: label}`` items.
 
 - `name` - Reference-list name.
 - `items` - Mapping of item codes to display labels. Insertion order is
-  preserved through ``displayIndex``.
+  kept with ``alphabetical_sort=False``.
 - `label` - Optional list label. Defaults to ``name`` for localized labels.
 - `description` - Optional description text.
 - `max_code_length` - Maximum allowed item-code length.
 - `alphabetical_sort` - Whether the list should sort alphabetically.
 - `archived` - Whether the list starts archived.
-- `locale` - Locale used for ``localizedLabels``. Pass ``None`` to skip
-  localized labels.
+- `locale` - Locale the labels and the description are written for. The
+  tenant must support it. With ``None`` they are sent without a
+  locale, and the server ignores them.
   
 
 **Returns**:

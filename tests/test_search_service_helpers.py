@@ -574,7 +574,7 @@ def test_search_fluent_request_graph_and_path_helpers_cover_additional_execution
     paths_payload = paths_call[1]["body"].to_dict()
     assert paths_payload["type"] == "alerts"
     assert paths_payload["id"] == "alert-1"
-    assert paths_payload["types"] == ["Person"]
+    assert not {"types", "query"} & set(paths_payload)
     assert paths_payload["nextLevel"] == {"vertexTypes": ["Person"]}
 
     connected = (

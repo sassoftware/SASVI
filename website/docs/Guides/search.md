@@ -298,6 +298,9 @@ edges between the reached vertices and each vertex carries its degree and adjace
 paths = svi.search.paths_from(("<your-entity-type>", "<your-document-id>"))
 ```
 
+SAND takes either one start object or types and a query. The search's types and query are
+therefore not sent here. Its filter is: if the start object does not match it, there are no paths.
+
 ### Connections between two searches
 
 ```python
@@ -393,6 +396,8 @@ Notes:
 - The current SAND graph endpoints support neither edge-scoped patterns nor
   exact-hop matches. The builder has no `edge(...)` method, and
   `pattern().at_hops(...)` raises `NotImplementedError` immediately.
+- `start(...)` needs no query. Without one, every object of the type is a start object, and SAND
+  cancels the search (error 95140) when there are too many.
 - A `find_paths()` result pages like any other: `next_page()` and `iter_all()`
   request the following page with the same limits, for one hop and for several.
 - `pattern().find_paths()` and `pattern().count()` have async siblings

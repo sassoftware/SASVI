@@ -2132,11 +2132,7 @@
       "update_suspend_workflow_processes_by_entity_name_detailed": "(self, *, entity_name: str) -> _types.Response[Any | _op_update_suspend_workflow_processes_by_entity_name.Error2]",
       "update_suspend_workflow_processes_by_entity_name_detailed_async": "(self, *, entity_name: str) -> _types.Response[Any | _op_update_suspend_workflow_processes_by_entity_name.Error2]",
       "update_suspend_workflow_processes_detailed": "(self) -> _types.Response[Any | _op_update_suspend_workflow_processes.Error2]",
-      "update_suspend_workflow_processes_detailed_async": "(self) -> _types.Response[Any | _op_update_suspend_workflow_processes.Error2]",
-      "update_workflow": "(self, *, workflow_id: str, body: _op_update_workflow.WorkflowRep | _types.Unset = UNSET, content_type: str | _types.Unset = UNSET, if_unmodified_since: int | _types.Unset = UNSET) -> _op_update_workflow.Error2 | _op_update_workflow.WorkflowRep | None",
-      "update_workflow_async": "(self, *, workflow_id: str, body: _op_update_workflow.WorkflowRep | _types.Unset = UNSET, content_type: str | _types.Unset = UNSET, if_unmodified_since: int | _types.Unset = UNSET) -> _op_update_workflow.Error2 | _op_update_workflow.WorkflowRep | None",
-      "update_workflow_detailed": "(self, *, workflow_id: str, body: _op_update_workflow.WorkflowRep | _types.Unset = UNSET, content_type: str | _types.Unset = UNSET, if_unmodified_since: int | _types.Unset = UNSET) -> _types.Response[_op_update_workflow.Error2 | _op_update_workflow.WorkflowRep]",
-      "update_workflow_detailed_async": "(self, *, workflow_id: str, body: _op_update_workflow.WorkflowRep | _types.Unset = UNSET, content_type: str | _types.Unset = UNSET, if_unmodified_since: int | _types.Unset = UNSET) -> _types.Response[_op_update_workflow.Error2 | _op_update_workflow.WorkflowRep]"
+      "update_suspend_workflow_processes_detailed_async": "(self) -> _types.Response[Any | _op_update_suspend_workflow_processes.Error2]"
     }
   },
   "modules": {
@@ -2783,8 +2779,8 @@
           "to_dict": "(self) -> JsonObject",
           "to_lookup": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
           "to_lookup_async": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
-          "update_metadata": "(self, **changes: Any) -> ReferenceListRecord",
-          "update_metadata_async": "(self, **changes: Any) -> ReferenceListRecord",
+          "update_metadata": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
+          "update_metadata_async": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
           "validate_values": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult",
           "validate_values_async": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult"
         }
@@ -3168,24 +3164,6 @@
           "version": "attribute: str"
         }
       },
-      "WorkflowDefinitionUpdate": {
-        "bases": [],
-        "kind": "dataclass",
-        "members": {
-          "__init__": "(self, label: str | None = None, description: str | None = None, enabled: bool | None = None, use_for_auto_start: bool | None = None, start_on_new_entity_instance: bool | None = None, xml_model: str | None = None, graphical_model: str | None = None, variables: Sequence[WorkflowVariableDefinition] | None = None) -> None",
-          "description": "attribute: str | None",
-          "enabled": "attribute: bool | None",
-          "graphical_model": "attribute: str | None",
-          "is_empty": "(self) -> bool",
-          "label": "attribute: str | None",
-          "raw_dict": "(self) -> JsonObject",
-          "start_on_new_entity_instance": "attribute: bool | None",
-          "to_dict": "(self) -> JsonObject",
-          "use_for_auto_start": "attribute: bool | None",
-          "variables": "attribute: Sequence[WorkflowVariableDefinition] | None",
-          "xml_model": "attribute: str | None"
-        }
-      },
       "WorkflowDocumentRef": {
         "bases": [],
         "kind": "dataclass",
@@ -3232,22 +3210,6 @@
           "to_dict": "(self) -> JsonObject",
           "workflow_instance_id": "property -> str | None",
           "workflow_name": "property -> str | None"
-        }
-      },
-      "WorkflowVariableDefinition": {
-        "bases": [],
-        "kind": "dataclass",
-        "members": {
-          "__init__": "(self, name: str, type: WorkflowVariableType | str, label: str | None = None, default_value: JsonValue | None = None, id: str | None = None, is_entity: bool = False) -> None",
-          "__post_init__": "(self) -> None",
-          "default_value": "attribute: JsonValue | None",
-          "id": "attribute: str | None",
-          "is_entity": "attribute: bool",
-          "label": "attribute: str | None",
-          "name": "attribute: str",
-          "raw_dict": "(self) -> JsonObject",
-          "to_dict": "(self) -> JsonObject",
-          "type": "attribute: WorkflowVariableType | str"
         }
       },
       "WorkspaceHandle": {
@@ -7680,8 +7642,8 @@
           "to_dict": "(self) -> JsonObject",
           "to_lookup": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
           "to_lookup_async": "(self, *, by: str = 'code', include_archived: bool = False) -> dict[str, str]",
-          "update_metadata": "(self, **changes: Any) -> ReferenceListRecord",
-          "update_metadata_async": "(self, **changes: Any) -> ReferenceListRecord",
+          "update_metadata": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
+          "update_metadata_async": "(self, *, locale: str | None = None, **changes: Any) -> ReferenceListRecord",
           "validate_values": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult",
           "validate_values_async": "(self, values: Sequence[Any], *, by: str = 'code', case_sensitive: bool = True, include_archived: bool = False) -> ReferenceListValidationResult"
         }
@@ -7718,8 +7680,8 @@
         "kind": "class",
         "members": {
           "__init__": "(self, *, datahub_api: DatahubAPI) -> None",
-          "create": "(self, *, name: str, archived: bool = False, max_code_length: int = 50, alphabetical_sort: bool = True, label: str | None = None, description: str | None = None, items: Sequence[str | ReferenceListItem | ReferenceListItemRecord | ReferenceListItemInput | Mapping[str, Any]] | None = None) -> ReferenceListRecord",
-          "create_async": "(self, *, name: str, archived: bool = False, max_code_length: int = 50, alphabetical_sort: bool = True, label: str | None = None, description: str | None = None, items: Sequence[str | ReferenceListItem | ReferenceListItemRecord | ReferenceListItemInput | Mapping[str, Any]] | None = None) -> ReferenceListRecord",
+          "create": "(self, *, name: str, archived: bool = False, max_code_length: int = 50, alphabetical_sort: bool = True, label: str | None = None, description: str | None = None, items: Sequence[str | ReferenceListItem | ReferenceListItemRecord | ReferenceListItemInput | Mapping[str, Any]] | None = None, locale: str | None = 'en-US') -> ReferenceListRecord",
+          "create_async": "(self, *, name: str, archived: bool = False, max_code_length: int = 50, alphabetical_sort: bool = True, label: str | None = None, description: str | None = None, items: Sequence[str | ReferenceListItem | ReferenceListItemRecord | ReferenceListItemInput | Mapping[str, Any]] | None = None, locale: str | None = 'en-US') -> ReferenceListRecord",
           "create_from_mapping": "(self, name: str, items: Mapping[str, str], *, label: str | None = None, description: str | None = None, max_code_length: int = 50, alphabetical_sort: bool = True, archived: bool = False, locale: str | None = 'en-US') -> ReferenceListRecord",
           "create_from_mapping_async": "(self, name: str, items: Mapping[str, str], *, label: str | None = None, description: str | None = None, max_code_length: int = 50, alphabetical_sort: bool = True, archived: bool = False, locale: str | None = 'en-US') -> ReferenceListRecord",
           "create_from_values": "(self, name: str, values: Sequence[str], *, label: str | None = None, description: str | None = None, code_strategy: str = 'upper_slug', max_code_length: int = 50, alphabetical_sort: bool = True, archived: bool = False, locale: str | None = 'en-US') -> ReferenceListRecord",
@@ -8830,24 +8792,6 @@
           "xml_model": "property -> str | None"
         }
       },
-      "WorkflowDefinitionUpdate": {
-        "bases": [],
-        "kind": "dataclass",
-        "members": {
-          "__init__": "(self, label: str | None = None, description: str | None = None, enabled: bool | None = None, use_for_auto_start: bool | None = None, start_on_new_entity_instance: bool | None = None, xml_model: str | None = None, graphical_model: str | None = None, variables: Sequence[WorkflowVariableDefinition] | None = None) -> None",
-          "description": "attribute: str | None",
-          "enabled": "attribute: bool | None",
-          "graphical_model": "attribute: str | None",
-          "is_empty": "(self) -> bool",
-          "label": "attribute: str | None",
-          "raw_dict": "(self) -> JsonObject",
-          "start_on_new_entity_instance": "attribute: bool | None",
-          "to_dict": "(self) -> JsonObject",
-          "use_for_auto_start": "attribute: bool | None",
-          "variables": "attribute: Sequence[WorkflowVariableDefinition] | None",
-          "xml_model": "attribute: str | None"
-        }
-      },
       "WorkflowDefinitionsService": {
         "bases": [],
         "kind": "class",
@@ -8868,9 +8812,7 @@
           "revisions": "(self, *, name: str | None = None, start: int = 0, limit: int = 20, sort_by: str = 'workflowVersion:descending', filter: str | None = None) -> builtins.list[WorkflowDefinition]",
           "revisions_all": "(self, *, name: str | None = None, batch_size: int = 100, sort_by: str = 'workflowVersion:descending', filter: str | None = None) -> builtins.list[WorkflowDefinition]",
           "revisions_all_async": "(self, *, name: str | None = None, batch_size: int = 100, sort_by: str = 'workflowVersion:descending', filter: str | None = None) -> builtins.list[WorkflowDefinition]",
-          "revisions_async": "(self, *, name: str | None = None, start: int = 0, limit: int = 20, sort_by: str = 'workflowVersion:descending', filter: str | None = None) -> builtins.list[WorkflowDefinition]",
-          "update": "(self, *, definition_id: str, changes: WorkflowDefinitionUpdate | None = None, if_unmodified_since: datetime | str | int | None = None, body: Any | None = None) -> WorkflowDefinition",
-          "update_async": "(self, *, definition_id: str, changes: WorkflowDefinitionUpdate | None = None, if_unmodified_since: datetime | str | int | None = None, body: Any | None = None) -> WorkflowDefinition"
+          "revisions_async": "(self, *, name: str | None = None, start: int = 0, limit: int = 20, sort_by: str = 'workflowVersion:descending', filter: str | None = None) -> builtins.list[WorkflowDefinition]"
         }
       },
       "WorkflowDocumentRef": {
@@ -9077,22 +9019,6 @@
           "name": "property -> str | None",
           "to_dict": "(self) -> JsonObject",
           "type": "property -> str | None"
-        }
-      },
-      "WorkflowVariableDefinition": {
-        "bases": [],
-        "kind": "dataclass",
-        "members": {
-          "__init__": "(self, name: str, type: WorkflowVariableType | str, label: str | None = None, default_value: JsonValue | None = None, id: str | None = None, is_entity: bool = False) -> None",
-          "__post_init__": "(self) -> None",
-          "default_value": "attribute: JsonValue | None",
-          "id": "attribute: str | None",
-          "is_entity": "attribute: bool",
-          "label": "attribute: str | None",
-          "name": "attribute: str",
-          "raw_dict": "(self) -> JsonObject",
-          "to_dict": "(self) -> JsonObject",
-          "type": "attribute: WorkflowVariableType | str"
         }
       },
       "WorkflowsService": {

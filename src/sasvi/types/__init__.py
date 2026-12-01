@@ -86,10 +86,9 @@ WorkflowVariableType: TypeAlias = Literal[
     "TIMESTAMP",
     "USER_GROUP",
 ]
-"""Declared data types of a user-defined workflow process variable.
+"""Declared data types of a workflow process variable.
 
-Mirrors the generated ``VariableRepType`` set used by
-``WorkflowVariableDefinition.type``.
+Mirrors the generated ``VariableRepType`` set.
 """
 
 WorkflowClientApplication: TypeAlias = Literal["desktop", "mobile"]

@@ -31,7 +31,7 @@ class EntityTypeExpressionString:
     """An expression for performing operations on String operands.
 
     Attributes:
-        type_ (EntityTypeExpressionType | Unset): The type of expression. Valid values include: <ul>
+        type_ (EntityTypeExpressionType): The type of expression. Valid values include: <ul>
               <li>FieldRef</li>
               <li>Literal</li>
               <li>StrExpr</li>
@@ -67,16 +67,14 @@ class EntityTypeExpressionString:
             </ul>
     """
 
-    type_: EntityTypeExpressionType | Unset = UNSET
+    type_: EntityTypeExpressionType
     left_operand: EntityTypeExpression | Unset = UNSET
     operator: EntityTypeExpressionStringOperator | Unset = UNSET
     right_operand: EntityTypeExpression | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        type_: str | Unset = UNSET
-        if not isinstance(self.type_, Unset):
-            type_ = self.type_
+        type_: str = self.type_
 
         left_operand: dict[str, Any] | Unset = UNSET
         if not isinstance(self.left_operand, Unset):
@@ -92,9 +90,9 @@ class EntityTypeExpressionString:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if type_ is not UNSET:
-            field_dict["type"] = type_
+        field_dict.update({
+            "type": type_,
+        })
         if left_operand is not UNSET:
             field_dict["leftOperand"] = left_operand
         if operator is not UNSET:
@@ -109,14 +107,7 @@ class EntityTypeExpressionString:
         from ..models.entity_type_expression import EntityTypeExpression  # noqa: PLC0415
 
         d = dict(src_dict)
-        _type_ = d.pop("type", UNSET)
-        if _type_ is None:
-            _type_ = null_as_unset(cls.__name__, "type")
-        type_: EntityTypeExpressionType | Unset
-        if isinstance(_type_, Unset):
-            type_ = UNSET
-        else:
-            type_ = check_entity_type_expression_type(_type_)
+        type_ = check_entity_type_expression_type(d.pop("type"))
 
         _left_operand = d.pop("leftOperand", UNSET)
         if _left_operand is None:

@@ -51,7 +51,7 @@ def test_offline_suite_syncs_the_lock_outside_the_checkout_and_runs_offline_mark
     result = verify_matrix.offline_suite("3.11", tmp_path)
 
     sync, pytest_run = calls
-    assert sync[0][:4] == ["uv", "sync", "--frozen", "--extra"]
+    assert sync[0][:4] == ["uv", "sync", "--frozen", "--group"]
     assert "--python" in sync[0] and "3.11" in sync[0]
     assert sync[1]["UV_PROJECT_ENVIRONMENT"] == str(tmp_path / "locked-py3.11")
     assert verify_matrix.OFFLINE_MARKERS in pytest_run[0]
@@ -93,7 +93,7 @@ def test_latest_typer_cell_upgrades_typer_in_a_locked_copy_and_runs_the_cli_test
     result = verify_matrix.latest_typer_cli("3.14", tmp_path)
 
     sync, upgrade, _version, pytest_run = calls
-    assert sync[0][:4] == ["uv", "sync", "--frozen", "--extra"]
+    assert sync[0][:4] == ["uv", "sync", "--frozen", "--group"]
     assert sync[1]["UV_PROJECT_ENVIRONMENT"] == str(tmp_path / "typer-latest-py3.14")
     assert upgrade[0][:3] == ["uv", "pip", "install"]
     assert "--upgrade" in upgrade[0] and verify_matrix.LATEST_TYPER_SPEC in upgrade[0]
@@ -214,7 +214,7 @@ def test_offline_suite_reports_the_pytest_summary_despite_trailing_output(
 def test_highest_install_upgrades_the_declared_roots_over_the_lock_and_runs_the_suite(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The lock pins typer 0.24 while the range admits 0.27, which vendors click."""
+    """The lock can pin an older typer than the range admits."""
     calls: list[list[str]] = []
 
     def fake_run(command, *, cwd, env=None):

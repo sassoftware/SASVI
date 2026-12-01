@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sasvi"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python SDK and CLI for SAS Visual Investigator: task-oriented services over the REST APIs."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -51,13 +51,17 @@ cli = [
   "click>=8.1,<9",
   "rich>=13,<16",
 ]
+
+# Groups, not extras: neither is published in the package metadata, so users
+# cannot install them. `uv sync` installs `dev` by default.
+[dependency-groups]
 dev = [
   "build==1.6.1",
   # PyYAML was a runtime dependency that src/sasvi never imports; only the
   # generator, the live-fixture manifest and the tests read YAML. 6.0 has
   # no wheel for Python 3.12+ and its sdist no longer builds.
   "PyYAML>=6.0.3,<7",
-  "coverage==7.17.3",
+  "coverage==7.17.4",
   "mypy==2.4.1",
   "openapi-python-client==0.30.0",
   "pre-commit==4.7.0",
@@ -66,10 +70,9 @@ dev = [
   "docspec-python>=2.2.2,<3",
   "pytest==9.2.0",
   "pytest-timeout>=2.3,<3",
-  "pytest-benchmark>=5,<6",
-  "ruff==0.17.5",
+  "ruff==0.17.6",
   "setuptools>=80",
-  "tomli>=2,<3",
+  { include-group = "perf" },
   "typer>=0.15.4,<1",
   "click>=8.1,<9",
   "rich>=13,<16",

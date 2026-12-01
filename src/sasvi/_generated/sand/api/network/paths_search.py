@@ -59,7 +59,7 @@ def _get_kwargs(
     if not isinstance(body, Unset):
         _kwargs["json"] = body.to_dict()
 
-    headers["Content-Type"] = "application/vnd.sas.sand.paths.request+json"
+    headers["Content-Type"] = "application/vnd.sas.sand.paths.request+json;version=3"
 
     _kwargs["headers"] = headers
     return _kwargs

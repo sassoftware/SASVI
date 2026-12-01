@@ -1,9 +1,8 @@
 name: perf
 
-# Tenant credentials are scoped to the single step that needs them.
-# Setting them at the job level previously exposed them to every step
-# (including the unpinned `pip install uv` and dev/perf install closure),
-# meaning a single malicious dev/perf transitive could exfiltrate them.
+# Offline micro benchmarks only. The live suite needs a SAS tenant, which GitHub's
+# runners cannot reach, so `tools.live_perf` runs locally and no tenant
+# credentials are stored here.
 
 on:
   workflow_dispatch:
@@ -16,6 +15,7 @@ permissions:
 jobs:
   micro-perf:
     runs-on: ubuntu-22.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -28,46 +28,13 @@ jobs:
         # `--frozen` installs the exact committed uv.lock closure with hashes.
         run: |
           uv lock --check
-          uv sync --frozen --extra dev --extra perf
-      - run: .venv/bin/python -m tools.perf_check --enforce-budgets
+          uv sync --frozen --group dev
+      # Report only. The baselines were measured on a maintainer's Mac, and a hosted
+      # runner is about twice as slow, so enforcing them here failed every week.
+      # The release runbook enforces them on the machine they came from.
+      - run: .venv/bin/python -m tools.perf_check
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: micro-perf-artifacts
-          path: artifacts/perf/
-
-  live-perf:
-    # GitHub's runners cannot reach a SAS tenant, so the weekly
-    # schedule only runs micro-perf. Run this job by hand from a runner that
-    # can (a self-hosted one), or run `tools.live_perf` locally.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-22.04
-    environment: perf-live
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7.1.0
-        with:
-          python-version: "3.14"
-      - run: python -m pip install --upgrade pip "uv==0.9.22"
-      - name: Install from lockfile
-        # `--frozen` installs the exact committed uv.lock closure with hashes.
-        run: |
-          uv lock --check
-          uv sync --frozen --extra dev --extra perf
-      - name: "Run live perf suite (secrets scoped to this step only)"
-        # The dev/perf install closure above runs WITHOUT tenant credentials
-        # in env, so a compromised transitive cannot harvest SASVI_PASSWORD.
-        env:
-          SASVI_BASE_URL: ${{ secrets.SASVI_BASE_URL }}
-          SASVI_USERNAME: ${{ secrets.SASVI_USERNAME }}
-          SASVI_PASSWORD: ${{ secrets.SASVI_PASSWORD }}
-          SASVI_VERIFY_SSL: ${{ secrets.SASVI_VERIFY_SSL }}
-          SASVI_TIMEOUT: ${{ secrets.SASVI_TIMEOUT }}
-        run: .venv/bin/python -m tools.live_perf --enforce-budgets
-      - uses: actions/upload-artifact@v7.0.2
-        if: always()
-        with:
-          name: live-perf-artifacts
           path: artifacts/perf/

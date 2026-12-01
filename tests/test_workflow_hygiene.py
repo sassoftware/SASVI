@@ -4,8 +4,8 @@
 
 - Every ``uses:`` entry must be pinned to at least a patch version
   (eventually a 40-char commit SHA). Floating ``@v4`` tags are forbidden.
-- Tenant credentials in ``perf.yml`` must NOT be declared at the job
-  level — they must be scoped to the single step that needs them.
+- No workflow may refer to tenant credentials.
+- Every job must set a short timeout.
 - ``deploy-doc.yml`` is a manual, main-only deploy; the site
   otherwise deploys with each release from ``release.yml``.
 - ``release.yml`` runs only for a version tag whose commit is on main,
@@ -26,6 +26,8 @@ import sys
 from pathlib import Path
 
 import pytest
+
+from .git_checkout import needs_checkout, needs_git
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _WORKFLOWS = sorted((_REPO_ROOT / ".github" / "workflows").glob("*.yml"))
@@ -86,29 +88,11 @@ def test_checkout_disables_persist_credentials(workflow_sources: dict[str, str])
             )
 
 
-def test_perf_yml_scopes_tenant_credentials_to_step(workflow_sources: dict[str, str]) -> None:
-    """``perf.yml`` must NOT declare ``SASVI_USERNAME`` / ``SASVI_PASSWORD`` at the job level."""
-
-    perf = workflow_sources.get("perf.yml")
-    assert perf is not None
-    # Locate the live-perf job block.
-    assert "live-perf:" in perf
-    after_label = perf.split("live-perf:", 1)[1]
-    # The first "steps:" block within the live-perf job must NOT see
-    # SASVI_PASSWORD as a sibling of the steps list.
-    job_header, _, _ = after_label.partition("steps:")
-    # Secrets must NOT appear in the live-perf job header (i.e. between
-    # `live-perf:` and `steps:`). They should only appear in a per-step env
-    # block further down.
-    forbidden = ["SASVI_USERNAME", "SASVI_PASSWORD", "SASVI_BASE_URL"]
-    for marker in forbidden:
-        assert marker not in job_header, (
-            f"perf.yml live-perf job-level env still declares {marker}; "
-            "move it into a per-step env: block."
-        )
-    # Sanity: the secrets ARE used somewhere in the workflow.
-    for marker in forbidden:
-        assert marker in perf
+def test_no_workflow_holds_tenant_credentials(workflow_sources: dict[str, str]) -> None:
+    """GitHub's runners cannot reach a tenant, so no workflow needs its credentials."""
+    for filename, source in workflow_sources.items():
+        for marker in ("SASVI_USERNAME", "SASVI_PASSWORD", "SASVI_BASE_URL"):
+            assert marker not in source, f"{filename} refers to {marker}"
 
 
 def _workflow(name: str) -> dict:
@@ -134,11 +118,19 @@ def test_deploy_docs_is_manual_and_main_only() -> None:
     assert docs["concurrency"]["group"] == "docs-pages"
 
 
-def test_live_perf_never_runs_on_the_schedule() -> None:
-    """GitHub's runners cannot reach a tenant; only a manual run tries."""
-    perf = _workflow("perf.yml")
+def test_every_job_sets_a_timeout(workflow_sources: dict[str, str]) -> None:
+    """A hung job otherwise runs for six hours, and a hung release blocks the next."""
+    for filename in workflow_sources:
+        for name, job in _workflow(filename)["jobs"].items():
+            assert job.get("timeout-minutes", 360) <= 60, f"{filename}: {name} has no short timeout"
 
-    assert perf["jobs"]["live-perf"]["if"] == "${{ github.event_name == 'workflow_dispatch' }}"
+
+def test_the_exports_for_users_leave_out_the_dev_group(workflow_sources: dict[str, str]) -> None:
+    """``uv export`` includes the ``dev`` group unless it is told not to."""
+    for filename in workflow_sources:
+        for line in _script_lines(workflow_sources[filename]):
+            if line.startswith("uv export"):
+                assert "--no-dev" in line or "--group dev" in line, f"{filename}: {line}"
 
 
 _PUBLISH_ACTION = "pypa/gh-action-pypi-publish@"
@@ -169,6 +161,7 @@ def test_release_jobs_wait_for_detect() -> None:
         assert "detect" in job["needs"], name
 
 
+@needs_git
 @pytest.mark.parametrize(
     ("tag", "on_main", "accepted"),
     [
@@ -259,19 +252,6 @@ def test_release_uploads_to_pypi_only_after_the_testpypi_install() -> None:
     assert "pypi" in jobs["github-release"]["needs"]
     assert "pypi" in jobs["docs"]["needs"]
     assert jobs["docs"]["concurrency"]["group"] == "docs-pages"
-
-
-def test_release_skips_the_spec_steps_for_0_1_0_only() -> None:
-    steps = _workflow("release.yml")["jobs"]["check"]["steps"]
-    gate = next(step["run"] for step in steps if step.get("name") == "Full gate")
-
-    assert gate == (
-        'if [ "$VERSION" = "0.1.0" ]; then\n'
-        "  .venv/bin/python -m tools.verify --skip-specs\n"
-        "else\n"
-        "  .venv/bin/python -m tools.verify\n"
-        "fi\n"
-    )
 
 
 def test_github_release_uses_the_pushed_tag() -> None:
@@ -392,7 +372,7 @@ def test_ci_yml_audits_the_project_closure_not_the_scanner(
     assert "--extra cli" in ci, "The CLI extra's dependencies must be audited too"
     # The dev tooling runs on maintainer machines and inside this
     # workflow, so a CVE there is worth stopping for even though it never ships.
-    assert "--extra dev" in ci, "The dev extra's dependencies must be audited too"
+    assert "--group dev" in ci, "The dev group's dependencies must be audited too"
 
 
 def test_ci_yml_asserts_what_the_audit_actually_covered(
@@ -469,6 +449,7 @@ def test_scratch_artifacts_ignored() -> None:
 _ALLOWED_PNG_REINCLUDES = {"!website/static/img/contributing/*.png"}
 
 
+@needs_checkout
 def test_png_reincludes_stay_narrow() -> None:
     """Docs screenshots are the only PNGs git may track.
 
@@ -485,6 +466,7 @@ def test_png_reincludes_stay_narrow() -> None:
     assert stray == [], f"PNG files tracked outside the docs screenshot folder: {stray}"
 
 
+@needs_checkout
 def test_openapi_specs_are_not_committed() -> None:
     """The OpenAPI specs are SAS's files; only the lock and SOURCES.md are tracked."""
 
@@ -535,13 +517,10 @@ def test_published_prose_names_no_internal_path(path: Path) -> None:
     )
 
 
+@needs_checkout
 def test_scratch_artifacts_not_tracked() -> None:
     """Scratch artifacts must never be tracked in git."""
 
-    import subprocess
-
-    if not (_REPO_ROOT / ".git").exists():
-        pytest.skip("not a git checkout (sdist run)")
     result = subprocess.run(
         ["git", "ls-files", "dev.ipynb", "test.ipynb", "alert_refs.json"],
         cwd=_REPO_ROOT,

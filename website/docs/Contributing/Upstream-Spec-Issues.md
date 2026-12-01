@@ -112,19 +112,10 @@ the Workflows `Settings` tag (which carries the flag at tag level only) were gen
 in `client.api.workflows`. They are gone now.
 
 The SDK now pins the developer.sas.com copies. SAS strips internal operations,
-parameters and schemas from those before publishing, with one exception: the Workflow spec drops
-its top-level `tags` list, and with it the `x-sas-internal` flag on `Settings`, but keeps the eight
-operations under that tag. `KNOWN_INTERNAL_TAGS` in `tools/generate_sdk/_normalize.py` pins the tag,
-so the generator still removes them:
-
-- `POST /settings/administrators` (`createAdministratorSetting`),
-  `GET /settings/administrators` (`getAdministratorSettings`),
-  `HEAD /settings/administrators` (`headersForAdministratorSettings`),
-  `DELETE /settings/administrators` (`deleteAdministratorSettings`),
-  `GET /settings/administrators/{settingId}` (`getAdministratorSetting`),
-  `HEAD /settings/administrators/{settingId}` (`headersForAdministratorSetting`),
-  `PUT /settings/administrators/{settingId}` (`updateAdministratorSetting`),
-  `DELETE /settings/administrators/{settingId}` (`deleteAdministratorSetting`)
+parameters and schemas from those before publishing. Until November 2026 the Workflow spec still
+held the eight `/settings/administrators` operations without the tag flag that marks them
+internal. `KNOWN_INTERNAL_TAGS` in `tools/generate_sdk/_normalize.py` pins the `Settings` tag, so the
+generator removes them if they return.
 
 The fuller exports pinned before also flagged the Data Hub `/access` operations and Workflow
 `POST /` (`createWorkflow`). The published copies leave those out entirely.
@@ -136,11 +127,10 @@ Can this be fixed upstream?
 - `Yes`
 
 What the upstream fix would need:
-- remove the `Settings` operations from the published Workflow spec, as is already done for every
-  operation-level internal flag, or keep the tag's `x-sas-internal` flag when publishing
+- nothing: the November 2026 Workflow spec no longer has the `Settings` operations
 
 Priority:
-- `Medium`
+- none
 
 ## 2. Strip `x-sas-internal` keys recursively
 
@@ -796,6 +786,11 @@ What the upstream fix would need:
 Priority:
 - `High`
 
+The request needs a version as well: `P-69` sends `POST /paths` as
+`application/vnd.sas.sand.paths.request+json;version=3`. Without `;version=3` SAND reads an older
+form that has no `types` and `query`, and answers 400 95330. The body's own `version` key does not
+change that. The spec should declare the versioned media type.
+
 ## 23. Accept undocumented success status codes
 
 Implementation:
@@ -1033,38 +1028,6 @@ What the upstream fix would need:
 Priority:
 - `High`
 
-### `PUT /workflows/{id}` wants an HTTP-date, not the int64 the spec declares
-
-`If-Unmodified-Since` on `updateWorkflow` is typed `integer/int64`, but the service rejects that
-form (`"1778537384754" is not a valid date for the header "If-Unmodified-Since"`, live-verified
-2026-09-13) and accepts an RFC 7231 HTTP-date, compared at second precision. The SDK floors
-`lastUpdatedAt` to the second and sends the date string.
-
-What the upstream fix would need:
-- type the header as an HTTP-date string, or accept epoch milliseconds as documented
-
-Priority:
-- `High` (the documented form can never establish a precondition)
-
-### `PUT /workflows/{id}` rejects its own `GET` representation
-
-The request body is documented as "the representation of the workflow definition", but sending
-the fetched `workflowRep` back unchanged answers 400 84033 (name and entity details cannot be
-modified) or 84047 (audit details cannot be modified). Live-verified 2026-09-13: `name`,
-`entityName`, `entityId`, `entityLabel`, `workflowVersion`, `createdAt`, `createdBy`,
-`lastUpdatedAt` and `lastUpdatedBy` must be absent, and `graphicalModel`,
-`entityDefinedProcessVariables`, `xmlModel` or `userDefinedProcessVariables` create a new version
-even when identical. Only the latest version accepts `PUT` or `GET /workflows/{id}` (an older
-revision id answers 400 84002; `GET /workflows/revisions/{id}` reads it). The SDK sends the
-spec example's minimal shape plus the caller's changes.
-
-What the upstream fix would need:
-- document the writable subset (or make the endpoint ignore read-only fields), and document the
-  "any model field versions" rule and the latest-version restriction
-
-Priority:
-- `Medium`
-
 ### `PUT /logicExpressions/{id}` requires the audit fields to be echoed
 
 The update answers 400 `The field "modifiedTimeStamp" is required` when the body carries only
@@ -1221,14 +1184,14 @@ Priority:
 
 ### Workflow definition operations answer `404` with a non-JSON body (live)
 
-`GET /workflows/{workflowId}`, `GET /revisions/{workflowId}`, `PUT /workflows/{workflowId}` and
+`GET /workflows/{workflowId}`, `GET /revisions/{workflowId}` and
 `DELETE /workflows/{workflowId}` document a JSON `error2` on `404`, but when the client sends no
 vendor `Accept` header the live service returns a non-JSON body, and the generated
-`Error2.from_dict(response.json())` raised `JSONDecodeError`. Patches P-37..P-40 route those
+`Error2.from_dict(response.json())` raised `JSONDecodeError`. Patches P-37..P-39 route those
 operations through the same tolerant `_parse_error_response` the process operations already use
 (P-21..P-27).
 
-Patch P-46 now covers the general case across every service: an error body that cannot be read as its documented model is rebuilt with the real status, a status outside `HTTPStatus` no longer crashes `_build_response`, and anything still unreadable raises the generated `UnexpectedStatus` or `MalformedResponse` so the facade can translate it. P-37..P-40 stay because they also recover the service's XML error shape.
+Patch P-46 now covers the general case across every service: an error body that cannot be read as its documented model is rebuilt with the real status, a status outside `HTTPStatus` no longer crashes `_build_response`, and anything still unreadable raises the generated `UnexpectedStatus` or `MalformedResponse` so the facade can translate it. P-37..P-39 stay because they also recover the service's XML error shape.
 
 What the upstream fix would need:
 - return the documented JSON error body regardless of `Accept`, or declare the actual media type

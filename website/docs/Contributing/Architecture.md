@@ -17,10 +17,10 @@ handwritten behavior lives.
 flowchart TD
     A["developer.sas.com specs (pinned by SHA-256)"] --> B["tools/generate_sdk/"]
     B --> C["Normalized specs in build/sdk_codegen/*"]
-    B --> D["Generated clients in src/sasvi/_generated/<service>"]
-    B --> E["Generated raw facade modules in src/sasvi/api/<service>.py"]
+    B --> D["Generated clients in src/sasvi/_generated/#lt;service#gt;"]
+    B --> E["Generated raw facade modules in src/sasvi/api/#lt;service#gt;.py"]
     F["SVIConfig + auth providers + retrying HTTPX clients"] --> G["SVIClient"]
-    E --> H["client.api.<service>"]
+    E --> H["client.api.#lt;service#gt;"]
     H --> G
     I["Shared document runtime + handwritten capability modules"] --> G
     G --> J["client.documents / alerts / admin / search / workflows / custom"]

@@ -5,6 +5,43 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
+## 0.2.0 (2026-11-30)
+
+- Changed (breaking). Removed workflow definition updates:
+  `WorkflowDefinitionsService.update` and `WorkflowDefinitionsService.update_async`,
+  `WorkflowDefinitionUpdate`
+  (`sasvi.WorkflowDefinitionUpdate.*`, `sasvi.workflows.WorkflowDefinitionUpdate.*`),
+  `WorkflowVariableDefinition`
+  (`sasvi.WorkflowVariableDefinition.*`, `sasvi.workflows.WorkflowVariableDefinition.*`), and on the raw
+  layer `update_workflow`, `update_workflow_async`, `update_workflow_detailed` and
+  `update_workflow_detailed_async`. SAS no longer publishes `PUT /workflows/{workflowId}`.
+  **Migration:** edit definitions in the Visual Investigator workflow designer.
+- Changed (breaking). The raw Data Hub `EntityTypeExpression*` models require
+  `type_`, because the Data Hub spec now does.
+  **Migration:** pass `type_`.
+- Changed (breaking). The package no longer has the `dev` and `perf` extras. They held
+  the tools for working on `sasvi` itself.
+  **Migration:** in a clone of the repository, run `uv sync --frozen`.
+- Fixed. `reference_lists.create`, `create_from_values`, `create_from_mapping` and the item
+  writes failed with 400 for two or more items under `alphabetical_sort=True`, the default.
+- Fixed. Labels and descriptions passed to `create`, `update_metadata` and the item writes
+  were ignored by the server. They are now stored, for `locale="en-US"` on a create
+  (new `locale` argument on `create` and `create_async`) and for the locale the server
+  showed on an update. `update_metadata`, `items.replace`, `items.append` and `items.upsert`
+  take `locale` too, and raise `AdminOperationError` without it when the list reads the same
+  in several locales. `create_from_values` and `create_from_mapping` now store the
+  description too. `items.upsert` and a revived `items.append` keep the label and
+  description that the new item leaves out.
+  **Migration:** on a tenant without the `en-US` locale, pass `locale=` to a create with labels.
+- Fixed. `pattern().find_paths()` and `count()` with no start id failed with 400.
+- Changed. `paths_from` no longer sends `types` and the search's types and query. SAND ignored
+  them next to a start object, and rejects them in the request version the SDK now names.
+  **Migration:** on the raw layer, `paths_search` takes either `type` and `id` or `types` and
+  `query`, not both.
+- The Alerts, Data Hub and Workflows clients are generated from the specs that
+  developer.sas.com served on 2026-11-30, when Stable 2026.11 was its newest release.
+  The live suite ran on Stable 2026.10.
+
 ## 0.1.0 (2026-11-30)
 
 First public release.

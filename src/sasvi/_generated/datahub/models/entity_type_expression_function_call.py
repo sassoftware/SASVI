@@ -31,7 +31,7 @@ class EntityTypeExpressionFunctionCall:
     """An expression that makes a function call.
 
     Attributes:
-        type_ (EntityTypeExpressionType | Unset): The type of expression. Valid values include: <ul>
+        type_ (EntityTypeExpressionType): The type of expression. Valid values include: <ul>
               <li>FieldRef</li>
               <li>Literal</li>
               <li>StrExpr</li>
@@ -63,15 +63,13 @@ class EntityTypeExpressionFunctionCall:
         arguments (list[EntityTypeExpression] | Unset): An array of parameters to pass to the function.
     """
 
-    type_: EntityTypeExpressionType | Unset = UNSET
+    type_: EntityTypeExpressionType
     function_name: EntityTypeExpressionFunctionCallFunctionName | Unset = UNSET
     arguments: list[EntityTypeExpression] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        type_: str | Unset = UNSET
-        if not isinstance(self.type_, Unset):
-            type_ = self.type_
+        type_: str = self.type_
 
         function_name: str | Unset = UNSET
         if not isinstance(self.function_name, Unset):
@@ -86,9 +84,9 @@ class EntityTypeExpressionFunctionCall:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if type_ is not UNSET:
-            field_dict["type"] = type_
+        field_dict.update({
+            "type": type_,
+        })
         if function_name is not UNSET:
             field_dict["functionName"] = function_name
         if arguments is not UNSET:
@@ -101,14 +99,7 @@ class EntityTypeExpressionFunctionCall:
         from ..models.entity_type_expression import EntityTypeExpression  # noqa: PLC0415
 
         d = dict(src_dict)
-        _type_ = d.pop("type", UNSET)
-        if _type_ is None:
-            _type_ = null_as_unset(cls.__name__, "type")
-        type_: EntityTypeExpressionType | Unset
-        if isinstance(_type_, Unset):
-            type_ = UNSET
-        else:
-            type_ = check_entity_type_expression_type(_type_)
+        type_ = check_entity_type_expression_type(d.pop("type"))
 
         _function_name = d.pop("functionName", UNSET)
         if _function_name is None:

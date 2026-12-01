@@ -17,8 +17,6 @@
 version: 1
 
 reference_lists:
-  # Labels must be title-case: the server title-cases reference-list labels on
-  # write ("SDT Status" would come back "Sdt Status" and never converge).
   # Enum-wired: sdt_person.status constrains against this list.
   - name: sdt_status
     label: Sdt Status

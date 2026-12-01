@@ -70,7 +70,7 @@ is the manual run for fixes between releases.
 To regenerate locally:
 
 ```bash
-pip install -e '.[dev]'
+uv sync --frozen
 ./scripts/build_docs.sh
 ```
 

@@ -68,7 +68,7 @@ const config: Config = {
   themeConfig: {
     announcementBar: {
       id: "beta",
-      content: `sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.1.0</code> and <a href="${repoUrl}/issues">report issues on GitHub</a>.`,
+      content: `sasvi is in beta: a 0.x minor release may change public API. Pin with <code>sasvi~=0.2.0</code> and <a href="${repoUrl}/issues">report issues on GitHub</a>.`,
       isCloseable: true,
     },
     docs: {
@@ -105,6 +105,41 @@ const config: Config = {
         },
       ],
       copyright: `Copyright © ${new Date().getFullYear()}, SAS Institute Inc., Cary, NC, USA. All Rights Reserved. Built with Docusaurus.`,
+    },
+    // Navy text on pale SAS blue, with the same colors in both modes: one set of
+    // variables serves the light and the dark theme. The wide wrap keeps a label
+    // on one or two lines instead of a tall column.
+    mermaid: {
+      theme: { light: "default", dark: "dark" },
+      options: {
+        fontFamily: "Anova, Arial, Helvetica, sans-serif",
+        flowchart: { wrappingWidth: 420, nodeSpacing: 32, rankSpacing: 40 },
+        themeVariables: {
+          primaryColor: "#e8f1fc",
+          primaryTextColor: "#0b2a55",
+          primaryBorderColor: "#0664d0",
+          mainBkg: "#e8f1fc",
+          nodeBorder: "#0664d0",
+          nodeTextColor: "#0b2a55",
+          lineColor: "#6f86a6",
+          edgeLabelBackground: "#e8f1fc",
+          clusterBkg: "#f6f9fe",
+          clusterBorder: "#6f86a6",
+          titleColor: "#0b2a55",
+          stateBkg: "#e8f1fc",
+          stateBorder: "#0664d0",
+          stateLabelColor: "#0b2a55",
+          transitionColor: "#6f86a6",
+          transitionLabelColor: "#0b2a55",
+          actorBkg: "#0664d0",
+          actorBorder: "#0664d0",
+          actorTextColor: "#ffffff",
+          actorLineColor: "#6f86a6",
+          noteBkgColor: "#e8f1fc",
+          noteTextColor: "#0b2a55",
+          noteBorderColor: "#0664d0",
+        },
+      },
     },
     prism: {
       theme: prismThemes.github,

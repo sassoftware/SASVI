@@ -65,6 +65,10 @@ def _minimal(service: str, model: Any) -> dict[str, Any]:
             payload[key] = _minimal(service, getattr(_models(service), nested.group(1)))
         elif "or []" in expr or "cast(list" in expr:
             payload[key] = []
+        elif enum := re.search(r"check_(\w+)\(d\.pop", expr):
+            # A known value, so that only the key under test drifts.
+            module = importlib.import_module(f"sasvi._generated.{service}.models.{enum.group(1)}")
+            payload[key] = sorted(getattr(module, f"{enum.group(1).upper()}_VALUES"))[0]
         elif "BytesIO" in expr:
             payload[key] = b"x"
         else:

@@ -385,21 +385,16 @@ def test_live_reindex_recipe_on_a_manifest_entity(
 
     Scoped to one manifest type so nothing outside the ``sdt_`` namespace is
     touched. There is no published job-status endpoint, so the load is waited
-    for through the search hit count of the promoted generation, which the
-    ``reindex_document`` fixture guarantees is at least one.
+    for until the promoted generation returns the ``reindex_document``.
     """
     entity = next(iter(fixture_map.entities.values()))
     indexing = live_client.admin.indexing
-    # ``.text("*")`` escapes the asterisk and searched for a literal
-    # "*", which matches nothing, so the precondition below never held. The
-    # match-all wildcard is raw Lucene: ``Q.text("*")``.
-    search = live_client.search.types(entity.name).query(Q.text("*"))
-    # ``count() >= expected_hits`` was trivially true at zero, so the
-    # reindex was never shown to have loaded anything. A document of the
-    # manifest entity must be searchable before the recipe starts.
-    eventually(lambda: search.count() >= 1, timeout_seconds=120.0, interval_seconds=3.0)
-    expected_hits = search.count()
-    assert expected_hits >= 1
+    # Counting every hit of the type compared the reload with deleted
+    # documents: a tenant kept returning 20 of them until the reload dropped
+    # them, so a correct load of the one live document could never match. Only
+    # this document counts, and it must be searchable before the recipe starts.
+    search = live_client.search.query(Q.ids((entity.name, reindex_document.document_id)))
+    eventually(lambda: search.count() == 1, timeout_seconds=120.0, interval_seconds=3.0)
     before = indexing.index_name(type_name=entity.name)
     assert before is not None
 
@@ -425,7 +420,7 @@ def test_live_reindex_recipe_on_a_manifest_entity(
     assert after is not None
     assert after.name == pending.name
 
-    eventually(lambda: search.count() >= expected_hits, timeout_seconds=180.0, interval_seconds=3.0)
+    eventually(lambda: search.count() == 1, timeout_seconds=180.0, interval_seconds=3.0)
     status = indexing.refresh_configuration(type_name=entity.name, status_only=True)
     assert status.status_only is True
     assert status.type_name == entity.name
@@ -1038,11 +1033,6 @@ def test_live_entity_type_create_then_delete(
 
 @pytest.mark.live_config
 @pytest.mark.smoke
-# live-waiver: ReferenceListItemsManager.upsert, ReferenceListsService.create_from_mapping,
-# ReferenceListsService.create_from_values, ReferenceListsService.create_from_mapping_async,
-# ReferenceListsService.create_from_values_async -- assemble the same items body that
-# create(items=[...]) and items.append below send; the mapping and value builders
-# are pinned in tests/test_reference_workflow_helpers.py.
 # live-waiver: ReferenceListRecord.validate_values -- posts the values to the SAND
 # validation route, whose answer depends on tenant lists outside the sdt_
 # namespace; the bundle test above exercises the same route for a package.
@@ -1085,15 +1075,17 @@ def test_live_reference_list_mutation_cycle(
     )
 
     token = sdt_token("ref")[-12:]
-    # update_metadata must succeed, but this server build does not persist a
-    # caller-supplied reference-list label or description: the label always
-    # reads back as the titleized name (verified live; the legacy assertion
-    # only passed because the legacy list name titleized to the legacy label).
-    reference_list.update_metadata(label=label, description=f"Updated {token}")
+    created = reference_lists.get(name=list_name)
+    assert (created.label, created.description) == (
+        label,
+        "Throwaway live-suite reference list",
+    )
+    assert created.item("BASE").description == "Base item"
+    reference_list.update_metadata(label=f"SDT {token}", description=f"Updated {token}")
     refreshed_metadata = reference_lists.get(name=list_name)
     assert refreshed_metadata is not None
-    assert refreshed_metadata.label is not None
-    assert refreshed_metadata.label.lower() == list_name.replace("_", " ").lower()
+    assert refreshed_metadata.label == f"SDT {token}"
+    assert refreshed_metadata.description == f"Updated {token}"
     reference_list.items.append(
         ReferenceListItem(
             code=token,
@@ -1115,6 +1107,48 @@ def test_live_reference_list_mutation_cycle(
     )
     removed_item = next(item for item in reference_list.items.list() if item.code == token)
     assert bool(removed_item.archived)
+
+
+@pytest.mark.live_config
+@pytest.mark.parametrize("run_async", [False, True], ids=["sync", "async"])
+def test_live_reference_list_builders_keep_labels_under_the_default_sort(
+    live_client: Any, cleanup_registry: Any, sdt_token: Any, run_async: bool
+) -> None:
+    """The builders at their defaults, then item edits, against one list each."""
+    reference_lists = live_client.admin.reference_lists
+
+    def call(owner: Any, method: str, *args: Any, **kwargs: Any) -> Any:
+        if run_async:
+            return shared_loop.run(getattr(owner, f"{method}_async")(*args, **kwargs))
+        return getattr(owner, method)(*args, **kwargs)
+
+    def labels(name: str) -> dict[str, str]:
+        record = reference_lists.get(name=name)
+        return {item.code: item.label for item in record.items.list()}
+
+    created = []
+    for method, items in (
+        ("create_from_values", ["eBay sale", "Two"]),
+        ("create_from_mapping", {"EBAY_SALE": "eBay sale", "TWO": "Two"}),
+    ):
+        name = sdt_token("sdt-rl").replace("-", "_")
+        record = call(reference_lists, method, name, items, label="SDT Label")
+        cleanup_registry.add(
+            f"archive-reference-list:{name}",
+            lambda record=record: record.update_metadata(archived=True),
+        )
+        created.append(record)
+        assert reference_lists.get(name=name).label == "SDT Label"
+        assert labels(name) == {"EBAY_SALE": "eBay sale", "TWO": "Two"}
+
+    record = created[0]
+    call(record.items, "append", {"code": "THREE", "label": "number THREE"})
+    call(record.items, "upsert", {"code": "TWO", "label": "number TWO"})
+    assert labels(record.name) == {
+        "EBAY_SALE": "eBay sale",
+        "TWO": "number TWO",
+        "THREE": "number THREE",
+    }
 
 
 _EXHAUSTIVE_ADMIN_LISTINGS = (

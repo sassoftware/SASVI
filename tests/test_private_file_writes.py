@@ -266,6 +266,9 @@ def test_public_configuration_export_is_private(tmp_path: Path) -> None:
 
 
 @posix_modes_only
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0, reason="root ignores directory permissions"
+)
 def test_a_read_only_directory_says_why_it_cannot_write(tmp_path: Path) -> None:
     """The atomic write needs the *directory*, not only the file.
 

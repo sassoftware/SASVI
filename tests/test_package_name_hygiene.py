@@ -14,6 +14,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from .git_checkout import needs_checkout
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # These four shapes are how the old name reappears. SAS service names
@@ -61,6 +63,7 @@ def _old_names(text: str) -> list[str]:
     return [match.group(0).strip() for match in _OLD_NAME.finditer(text)]
 
 
+@needs_checkout
 def test_no_tracked_file_uses_the_old_package_name() -> None:
     hits = {
         name: found

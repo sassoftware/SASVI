@@ -368,24 +368,6 @@ def test_maintenance_doc_documents_release_acceptance() -> None:
         assert required in doc, f"Release runbook does not mention {required}"
 
 
-def test_skip_specs_skips_only_the_two_spec_steps(monkeypatch: pytest.MonkeyPatch) -> None:
-    commands = _stub_run(monkeypatch)
-    monkeypatch.setattr(
-        live_coverage_check, "report_public_surface_gaps", lambda root=verify.ROOT: []
-    )
-    monkeypatch.setattr(verify, "_api_ref_drift", lambda root=verify.ROOT: None)
-
-    assert verify.main() == 0
-    full = list(commands)
-    commands.clear()
-    assert verify.main(["--skip-specs"]) == 0
-
-    spec_steps = [
-        [sys.executable, "-m", "tools.generate_sdk", flag] for flag in ("--fetch", "--check")
-    ]
-    assert full == spec_steps + commands
-
-
 def test_main_command_sequence_is_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
     """The hard gate steps still run in order; advisories add no gate commands."""
     commands = _stub_run(monkeypatch)
@@ -716,7 +698,7 @@ def test_the_environment_advisory_names_a_locked_package_at_another_version(
     message = check_environment.advisory_message()
     assert message is not None
     assert "pytest-benchmark 5.3.0 (lock pins 5.2.3)" in message
-    assert "uv venv .venv" in message
+    assert "uv sync --frozen" in message
 
     monkeypatch.setattr(
         check_environment, "version_mismatches", lambda root=None, installed=None: []

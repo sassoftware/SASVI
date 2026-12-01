@@ -14,8 +14,7 @@ SDK.
 ## Prerequisites
 
 ```bash
-uv venv .venv
-uv pip install --python .venv/bin/python -e '.[dev]'
+uv sync --frozen
 ```
 
 ## What to edit
@@ -202,9 +201,9 @@ is set, and it belongs on a throwaway tenant only.
 - The workflow lifecycle test needs `SASVI_WORKFLOW_TASK_ASSIGNEE=<user>` (no
   default); it skips when unset.
 - The image tests need one image (file) category on `sdt_person` and on the
-  `sdt_note` child. The manifest cannot declare file categories, so configure
-  the category in the entity-type administration page. At tier 3 the image
-  tests fail when it is absent; below tier 3 they skip with the reason
+  `sdt_note` child. The manifest declares them (`file_categories`), and a tier-3
+  session or `tools.live_provision apply` creates them. At tier 3 the image
+  tests fail when one is absent; below tier 3 they skip with the reason
   `residual-missing: image-category`.
 
 The manifest provisions the `sdt_` namespace and nothing else. The tests
@@ -223,7 +222,7 @@ this list:
 | search tests | the SAND search index for `sdt_person` (below tier 2 the suite falls back to any indexed type with two readable documents) |
 | validation tests | the SAND validation endpoint |
 | identity tests | `/identities` reachable by the test user |
-| reference-list tests | a tenant that title-cases reference-list labels on write |
+| reference-list tests | a tenant that supports the `en-US` locale |
 
 Connection settings come from the standard flags, the environment
 (`SASVI_BASE_URL`, `SASVI_USERNAME`, `SASVI_PASSWORD`, `SASVI_VERIFY_SSL`,
@@ -311,7 +310,10 @@ the artifact is, that a tenant has run the code, and that what gets published is
 what was tested. Keep the order: the API baseline has to be in the release
 commit, and the live report has to cite a commit that is not dirty.
 
-1. **Bump the version** in `pyproject.toml` and `src/sasvi/_version.py`. They are
+1. **Check that the specs are current.** `python -m tools.release_check` fails
+   when developer.sas.com no longer serves a pinned spec. `tools.verify` does not
+   notice, because it reuses local copies. Refresh the specs before anything else.
+   **Bump the version** in `pyproject.toml` and `src/sasvi/_version.py`. They are
    two copies of one value; `tests/test_wheel_smoke.py` checks they agree.
 2. **Move `## Unreleased`** in `CHANGELOG.md` under a `## <version>` heading with
    today's date.

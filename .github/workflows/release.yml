@@ -37,6 +37,7 @@ permissions:
 jobs:
   detect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SASVI_RELEASE_ENABLED == 'true' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -67,6 +68,7 @@ jobs:
   check:
     needs: [detect]
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -79,21 +81,11 @@ jobs:
       - name: Install from lockfile
         run: |
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Release checks (version, CHANGELOG, API baseline, live evidence)
         run: .venv/bin/python -m tools.release_check --notes release_notes.md
       - name: Full gate
-        # developer.sas.com changed three specs in place after they were pinned, so
-        # the pinned files can no longer be downloaded. 0.1.0 only skips the two
-        # steps that need them. Every later version runs the whole gate.
-        env:
-          VERSION: ${{ needs.detect.outputs.version }}
-        run: |
-          if [ "$VERSION" = "0.1.0" ]; then
-            .venv/bin/python -m tools.verify --skip-specs
-          else
-            .venv/bin/python -m tools.verify
-          fi
+        run: .venv/bin/python -m tools.verify
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-notes
@@ -103,6 +95,7 @@ jobs:
   build:
     needs: [detect, check]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
@@ -119,7 +112,7 @@ jobs:
       - name: Install from lockfile
         run: |
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Build the wheel and sdist once
         # The commit time as the archive timestamp makes a rebuild of the same
         # commit produce the same wheel.
@@ -141,6 +134,7 @@ jobs:
   testpypi:
     needs: [detect, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: testpypi
       url: https://test.pypi.org/project/sasvi/${{ needs.detect.outputs.version }}/
@@ -162,6 +156,7 @@ jobs:
   testpypi-install:
     needs: [detect, testpypi]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -207,7 +202,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip "uv==0.9.22"
           uv lock --check
-          uv export --frozen --extra cli --no-emit-project --format requirements-txt > requirements.txt
+          uv export --frozen --no-dev --extra cli --no-emit-project --format requirements-txt > requirements.txt
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --require-hashes -r requirements.txt
       - name: Install sasvi from TestPyPI, and nothing else from there
@@ -231,6 +226,7 @@ jobs:
   pypi:
     needs: [detect, testpypi-install]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # A required reviewer on this environment, once an admin adds one, holds the
     # upload until approved.
     environment:
@@ -249,6 +245,7 @@ jobs:
   github-release:
     needs: [detect, check, pypi]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -276,6 +273,7 @@ jobs:
   docs:
     needs: [detect, pypi]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     concurrency:

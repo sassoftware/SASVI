@@ -3,32 +3,12 @@
 `SVIClient` exposes three layers on purpose.
 
 ```mermaid
-flowchart TD
-    A[Your code] --> B[Stable entry points]
-    A -.-> C[Raw generated layer]
-    A -.-> D[Internal runtime layer]
-
-    B --> B1[client.documents]
-    B --> B2[client.alerts]
-    B --> B3[client.search]
-    B --> B4[client.workflows]
-    B --> B5[client.admin]
-    B --> B6[client.custom]
-
-    C --> C1[sasvi.api.alerts]
-    C --> C2[sasvi.api.datahub]
-    C --> C3[sasvi.api.sand]
-    C --> C4[sasvi.api.workflows]
-    C --> C5[sasvi.api.files]
-    C --> C6[sasvi.api.folders]
-    C --> C7[sasvi.api.transport]
-
-    D --> D1[sasvi._runtime]
-    D --> D2[sasvi._document_runtime_*]
-    D --> D3[sasvi._generated.*]
-
+flowchart LR
+    A["Your code"] --> B["Stable entry points<br/>client.documents, client.alerts, client.search,<br/>client.workflows, client.admin, client.custom"]
+    A -.-> C["Raw generated layer, sasvi.api<br/>alerts, datahub, sand, workflows,<br/>files, folders, transport"]
     B -- "wraps" --> C
-    C -- "uses" --> D
+    C -- "uses" --> D["Internal runtime layer<br/>sasvi._runtime, sasvi._document_runtime_*,<br/>sasvi._generated.*"]
+    A -.-> D
 ```
 
 The diagram shows the recommended dependency direction: your code talks to the

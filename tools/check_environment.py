@@ -198,7 +198,7 @@ def advisory_message(root: Path = ROOT) -> str | None:
         "For a gate result you can trust, build a clean environment:\n"
         "  git worktree add -b <branch> ../svi-sdk-<branch> dev\n"
         "  cd ../svi-sdk-<branch>\n"
-        "  uv venv .venv && uv pip install --python .venv/bin/python -e '.[dev]'"
+        "  uv sync --frozen"
     )
     return "\n".join(parts)
 

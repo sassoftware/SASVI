@@ -367,13 +367,13 @@ def test_workflows_generation_extends_variable_type_enum(tmp_path) -> None:
 def test_workflows_generation_drops_internal_settings_tag_operations(tmp_path) -> None:
     """Operations under an internal tag never reach the facade.
 
-    The published spec dropped the tag's flag but kept its eight Settings
-    operations, so the tag is pinned in KNOWN_INTERNAL_TAGS.
+    SAS published eight Settings operations until November 2026. The tag stays
+    pinned in KNOWN_INTERNAL_TAGS in case they return.
     """
     generated = generate_selected_services(["workflows"], tmp_path)[0]
     api_dir = generated.generated_output_path / "api"
 
-    assert generated.removed_internal_operations == 8
+    assert generated.removed_internal_operations == 0
     assert not (api_dir / "settings").exists()
     facade = generated.facade_output_path.read_text()
     assert "administrator_setting" not in facade

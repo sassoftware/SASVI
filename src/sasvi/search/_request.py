@@ -783,14 +783,10 @@ class _SearchClauses:
     ) -> PathsRequest:
         """Build the typed :class:`PathsRequest` for ``paths_from``."""
         identifier = _normalize_identifier(object_ref)
+        # SAND accepts either a start object or ``types`` and ``query``, and answers
+        # 400 95363 to both. Older request versions ignored the second pair.
         payload: dict[str, Any] = {"version": 3, "type": identifier.type_, "id": identifier.id}
-        query_payload = self.compiled_query()
         filter_payload = self.compiled_filter(filters)
-        resolved_types = _normalize_types(types) or self.resolved_types()
-        if not isinstance(resolved_types, Unset):
-            payload["types"] = resolved_types
-        if query_payload is not None:
-            payload["query"] = query_payload
         if filter_payload is not None:
             payload["filter"] = filter_payload
         if next_level is not None:
@@ -921,8 +917,12 @@ def _one_hop_paths_body(start_node: _PatternNode, end_node: _PatternNode) -> Pat
         payload["id"] = start_identifier.id
     else:
         payload["types"] = [start_node.type_name]
-        if start_node.query is not None:
-            payload["query"] = start_node.query.to_payload()
+        # SAND answers 400 95002 to ``types`` without a query.
+        payload["query"] = (
+            start_node.query.to_payload()
+            if start_node.query is not None
+            else _default_related_query_payload()
+        )
     start_filter = _coerce_filter_payload(start_node.filter)
     if start_filter is not None:
         payload["filter"] = start_filter

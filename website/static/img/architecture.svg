@@ -1,0 +1,42 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 920 460' width='920' height='460' role='img' aria-labelledby='t d' font-family='Anova, Arial, Helvetica, sans-serif'>
+  <!-- Copyright © 2026, SAS Institute Inc., Cary, NC, USA.  All Rights Reserved. -->
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <title id='t'>sasvi architecture</title>
+  <desc id='d'>Your code calls SVIClient. It offers task-oriented services and a raw API layer. Both use the generated clients, which call the SAS Visual Investigator REST APIs.</desc>
+  <rect x='1' y='1' width='918' height='458' rx='12' fill='#ffffff' stroke='#c9d3e0'/>
+  <rect x='30' y='26' width='860' height='48' rx='8' fill='#0b2a55'/>
+  <text x='460' y='56' font-size='17' font-weight='700' fill='#ffffff' text-anchor='middle'>Your Python code</text>
+  <path d='M460 74V93' stroke='#0b2a55' stroke-width='2'/><path d='M454 92h12l-6 10z' fill='#0b2a55'/>
+  <rect x='30' y='102' width='860' height='60' rx='8' fill='#0664d0'/>
+  <text x='460' y='127' font-size='17' font-weight='700' fill='#ffffff' text-anchor='middle'>SVIClient</text>
+  <text x='460' y='149' font-size='14' font-weight='400' fill='#ffffff' text-anchor='middle'>sign-in, configuration, typed errors</text>
+  <path d='M325 162V181' stroke='#0b2a55' stroke-width='2'/><path d='M319 180h12l-6 10z' fill='#0b2a55'/>
+  <path d='M765 162V181' stroke='#0b2a55' stroke-width='2'/><path d='M759 180h12l-6 10z' fill='#0b2a55'/>
+  <rect x='30' y='190' width='590' height='120' rx='8' fill='#e8f1fc' stroke='#0664d0'/>
+  <text x='325' y='215' font-size='16' font-weight='700' fill='#0b2a55' text-anchor='middle'>Task-oriented services</text>
+  <rect x='46' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='90' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>documents</text>
+  <rect x='140' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='184' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>alerts</text>
+  <rect x='234' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='278' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>search</text>
+  <rect x='328' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='372' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>workflows</text>
+  <rect x='422' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='466' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>admin</text>
+  <rect x='516' y='232' width='88' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='560' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>custom</text>
+  <text x='325' y='293' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>bound objects and typed helpers</text>
+  <rect x='640' y='190' width='250' height='120' rx='8' fill='#e8f1fc' stroke='#0664d0'/>
+  <text x='765' y='215' font-size='16' font-weight='700' fill='#0b2a55' text-anchor='middle'>Raw API layer</text>
+  <rect x='664' y='232' width='202' height='36' rx='6' fill='#ffffff' stroke='#0664d0'/>
+  <text x='765' y='255' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>svi.api.&lt;service&gt;</text>
+  <text x='765' y='293' font-size='14' font-weight='400' fill='#0b2a55' text-anchor='middle'>one method per endpoint</text>
+  <path d='M325 310V329' stroke='#0b2a55' stroke-width='2'/><path d='M319 328h12l-6 10z' fill='#0b2a55'/>
+  <path d='M765 310V329' stroke='#0b2a55' stroke-width='2'/><path d='M759 328h12l-6 10z' fill='#0b2a55'/>
+  <rect x='30' y='338' width='860' height='44' rx='8' fill='#0664d0'/>
+  <text x='460' y='366' font-size='15' font-weight='700' fill='#ffffff' text-anchor='middle'>Generated clients and HTTP: retries, timeouts, TLS</text>
+  <path d='M460 382V391' stroke='#0b2a55' stroke-width='2'/><path d='M454 390h12l-6 10z' fill='#0b2a55'/>
+  <rect x='30' y='400' width='860' height='42' rx='8' fill='#0b2a55'/>
+  <text x='460' y='427' font-size='16' font-weight='700' fill='#ffffff' text-anchor='middle'>SAS Visual Investigator REST APIs</text>
+</svg>

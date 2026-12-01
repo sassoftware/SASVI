@@ -15,8 +15,6 @@ import builtins
 import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from email.utils import format_datetime, parsedate_to_datetime
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from .._filters import filter_eq
@@ -28,7 +26,6 @@ from .._generated.workflows.models.workflow_instance_context_rep import (
 from .._generated.workflows.models.workflow_instance_context_rep_variables import (
     WorkflowInstanceContextRepVariables,
 )
-from .._generated.workflows.models.workflow_rep import WorkflowRep
 from .._generated.workflows.models.workflow_task_rep import WorkflowTaskRep
 from .._generated.workflows.types import UNSET, Unset
 from .._protocols import DocumentHandleProtocol, DocumentLookupProtocol, PreparedUpdateProtocol
@@ -52,7 +49,7 @@ from ..errors import (
     ensure_workflows_success,
 )
 from ..handles import RawBackedHandle, raw_get, raw_int, raw_str, raw_to_python
-from ..types import WorkflowClientApplication, WorkflowVariableType
+from ..types import WorkflowClientApplication
 from ..values import serialize_user_group_value
 
 if TYPE_CHECKING:
@@ -98,267 +95,6 @@ class WorkflowDocumentRef:
             "entity_type_name": self.entity_type_name,
             "document_id": self.document_id,
         }
-
-
-@dataclass(frozen=True, slots=True)
-class WorkflowVariableDefinition:
-    """One user-defined process variable declared on a workflow definition.
-
-    Args:
-        name: Machine name the workflow model references.
-        type: Declared data type; one of :data:`sasvi.types.WorkflowVariableType`.
-        label: Optional human-readable label.
-        default_value: Optional default applied when a process starts without
-            an explicit value.
-        id: Optional identifier of an existing variable; omit for new ones.
-        is_entity: Whether the variable is bound to a field on the target
-            entity document.
-
-    Raises:
-        WorkflowOperationError: When ``name`` or ``type`` is empty.
-    """
-
-    name: str
-    type: WorkflowVariableType | str
-    label: str | None = None
-    default_value: JsonValue | None = None
-    id: str | None = None
-    is_entity: bool = False
-
-    def __post_init__(self) -> None:
-        """Reject blank names and types before they reach the wire."""
-        if not self.name or not self.name.strip():
-            raise WorkflowOperationError("WorkflowVariableDefinition.name must not be empty")
-        if not self.type or not str(self.type).strip():
-            raise WorkflowOperationError("WorkflowVariableDefinition.type must not be empty")
-
-    def to_dict(self) -> JsonObject:
-        """Return the constructor-shaped snapshot of the variable definition."""
-        return {
-            "name": self.name,
-            "type": self.type,
-            "label": self.label,
-            "default_value": self.default_value,
-            "id": self.id,
-            "is_entity": self.is_entity,
-        }
-
-    def raw_dict(self) -> JsonObject:
-        """Return the ``VariableRep`` wire shape, omitting unset fields."""
-        payload: JsonObject = {
-            "name": self.name,
-            "type": self.type,
-            "isEntity": self.is_entity,
-        }
-        if self.label is not None:
-            payload["label"] = self.label
-        if self.default_value is not None:
-            payload["defaultValue"] = self.default_value
-        if self.id is not None:
-            payload["id"] = self.id
-        return payload
-
-
-@dataclass(frozen=True, slots=True)
-class WorkflowDefinitionUpdate:
-    """Partial patch applied to a fetched workflow definition before ``PUT``.
-
-    Every field defaults to ``None``, which means "keep the current value".
-    Changing anything other than ``label``, ``description``, ``enabled`` or
-    ``use_for_auto_start`` makes the server create a new definition version.
-
-    Args:
-        label: New display label.
-        description: New descriptive text.
-        enabled: Whether the definition may start new processes.
-        use_for_auto_start: Whether the definition is eligible for automatic
-            starts.
-        start_on_new_entity_instance: Whether a process starts automatically
-            when a new entity document is created.
-        xml_model: Replacement BPMN XML model.
-        graphical_model: Replacement graphical model payload.
-        variables: Replacement set of user-defined process variables; replaces
-            ``userDefinedProcessVariables`` wholesale.
-    """
-
-    label: str | None = None
-    description: str | None = None
-    enabled: bool | None = None
-    use_for_auto_start: bool | None = None
-    start_on_new_entity_instance: bool | None = None
-    xml_model: str | None = None
-    graphical_model: str | None = None
-    variables: Sequence[WorkflowVariableDefinition] | None = None
-
-    def is_empty(self) -> bool:
-        """Return whether no field was set, in which case there is nothing to send."""
-        return all(
-            value is None
-            for value in (
-                self.label,
-                self.description,
-                self.enabled,
-                self.use_for_auto_start,
-                self.start_on_new_entity_instance,
-                self.xml_model,
-                self.graphical_model,
-                self.variables,
-            )
-        )
-
-    def to_dict(self) -> JsonObject:
-        """Return the constructor-shaped snapshot of the update."""
-        return {
-            "label": self.label,
-            "description": self.description,
-            "enabled": self.enabled,
-            "use_for_auto_start": self.use_for_auto_start,
-            "start_on_new_entity_instance": self.start_on_new_entity_instance,
-            "xml_model": self.xml_model,
-            "graphical_model": self.graphical_model,
-            "variables": (
-                None if self.variables is None else [item.to_dict() for item in self.variables]
-            ),
-        }
-
-    def raw_dict(self) -> JsonObject:
-        """Return the camelCase ``workflowRep`` fields this update overrides."""
-        payload: JsonObject = {}
-        if self.label is not None:
-            payload["label"] = self.label
-        if self.description is not None:
-            payload["description"] = self.description
-        if self.enabled is not None:
-            payload["enabled"] = self.enabled
-        if self.use_for_auto_start is not None:
-            payload["useForAutoStart"] = self.use_for_auto_start
-        if self.start_on_new_entity_instance is not None:
-            payload["startOnNewEntityInstance"] = self.start_on_new_entity_instance
-        if self.xml_model is not None:
-            payload["xmlModel"] = self.xml_model
-        if self.graphical_model is not None:
-            payload["graphicalModel"] = self.graphical_model
-        if self.variables is not None:
-            payload["userDefinedProcessVariables"] = [item.raw_dict() for item in self.variables]
-        return payload
-
-
-#: The only fetched fields a ``PUT /workflows/{id}`` body may carry (live-verified
-#: 2026-09-13): the service answers 400 to ``name``, ``entityName``, ``entityId``,
-#: ``entityLabel``, ``workflowVersion`` and the four audit fields even when they
-#: are unchanged, and it creates a new version whenever ``graphicalModel``,
-#: ``xmlModel`` or process variables are present, even when identical.
-_DEFINITION_UPDATE_BASE_KEYS = (
-    "id",
-    "label",
-    "description",
-    "solutionName",
-    "enabled",
-    "useForAutoStart",
-)
-
-
-def _apply_definition_update(current: object, changes: WorkflowDefinitionUpdate) -> WorkflowRep:
-    """Merge a partial update onto a fetched definition and rebuild the wire model.
-
-    The body is the spec's ``updateWorkflowRequest`` shape (identity plus the
-    version-neutral fields) with the changed fields laid over it, so an
-    unchanged model or variable set is never re-sent and the service does not
-    mint a version the caller did not ask for.
-    """
-    if isinstance(current, WorkflowRep):
-        snapshot = current.to_dict()
-    else:
-        snapshot = cast(dict[str, Any], raw_to_python(current))
-    payload = {key: snapshot[key] for key in _DEFINITION_UPDATE_BASE_KEYS if key in snapshot}
-    payload.update(changes.raw_dict())
-    return WorkflowRep.from_dict(payload)
-
-
-#: Numeric timestamps below this are epoch seconds, at or above it epoch
-#: milliseconds. 10**11 seconds is the year 5138 and 10**11 milliseconds is
-#: March 1973, so no realistic timestamp is ambiguous under this rule.
-_EPOCH_SECONDS_LIMIT = 10**11
-
-
-def _http_date(value: object) -> str | None:
-    """Render a ``last_updated_at`` value as the ``If-Unmodified-Since`` header.
-
-    The spec types the header as epoch milliseconds, but the service rejects
-    that form (``"... is not a valid date"``, live-verified 2026-09-13) and
-    only accepts an RFC 7231 HTTP-date, which has second precision. The value
-    is floored to the second: the service compares at that precision, so the
-    floor of the fetched timestamp still matches the stored one while any
-    later edit fails the precondition.
-
-    Accepts an aware or naive ``datetime`` (naive is UTC, as the service
-    reports), an RFC 2822 / HTTP-date string (``GMT`` or a numeric offset
-    such as ``+0200``), an ISO-8601 string (``Z`` tolerated), or a number.
-    Numbers (and all-digit strings) below ``10**11`` are epoch seconds; larger
-    ones are epoch milliseconds.
-
-    Returns:
-        The HTTP-date string, or ``None`` only when ``value`` is ``None``.
-
-    Raises:
-        WorkflowOperationError: When ``value`` is present but cannot be read as
-            a timestamp.
-    """
-    millis = _epoch_millis(value)
-    if millis is None:
-        return None
-    moment = datetime.fromtimestamp(millis // 1000, tz=timezone.utc)
-    return format_datetime(moment, usegmt=True)
-
-
-def _epoch_millis(value: object) -> int | None:
-    """Coerce a ``lastUpdatedAt`` value into epoch milliseconds.
-
-    See :func:`_http_date` for the accepted shapes and the seconds/milliseconds
-    rule. ``None`` yields ``None``.
-
-    Raises:
-        WorkflowOperationError: When ``value`` is present but cannot be read as
-            a timestamp.
-    """
-    if value is None:
-        return None
-    # An unreadable explicit precondition used to become None, and
-    # update() then derived a fresh one from the current snapshot, so the
-    # caller's stale read silently overwrote a concurrent edit. Refuse instead.
-    if isinstance(value, bool):
-        raise WorkflowOperationError(
-            f"if_unmodified_since must be a datetime, date string or number, got {value!r}"
-        )
-    if isinstance(value, (int, float)):
-        number = int(value)
-        return number * 1000 if abs(number) < _EPOCH_SECONDS_LIMIT else number
-    if isinstance(value, str):
-        text = value.strip()
-        if text.isdigit():
-            return _epoch_millis(int(text))
-        parsed: datetime | None = None
-        if text:
-            try:
-                parsed = parsedate_to_datetime(text)
-            except (TypeError, ValueError, IndexError):
-                try:
-                    parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
-                except ValueError:
-                    parsed = None
-        if parsed is None:
-            raise WorkflowOperationError(
-                f"if_unmodified_since {value!r} is not an RFC 2822/HTTP-date or ISO-8601 "
-                "timestamp; no request was sent"
-            )
-        value = parsed
-    if isinstance(value, datetime):
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
-        return int(value.timestamp() * 1000)
-    raise WorkflowOperationError(
-        f"if_unmodified_since must be a datetime, date string or number, got {type(value).__name__}"
-    )
 
 
 def _selection_chunks(ids: Sequence[str], *, label: str) -> list[SelectionRep]:
@@ -1163,12 +899,12 @@ class WorkflowDefinition(RawBackedHandle):
 
 
 class WorkflowDefinitionsService:
-    """Workflow definition catalog: listing, lookup, revisions, update and delete.
+    """Workflow definition catalog: listing, lookup, revisions and delete.
 
     Mounted as ``client.workflows.definitions`` and, for the configuration
     view, as ``client.admin.workflows``. Both are stateless views over the
-    same API. Definitions are authored in the VI designer; this service edits
-    and versions existing ones but the API offers no create operation.
+    same API. Definitions are authored in the VI designer: the API offers no
+    create or update operation.
 
     Args:
         workflows_api: Generated Workflows API namespace used for definition
@@ -1456,179 +1192,6 @@ class WorkflowDefinitionsService:
             if raw_get(item, "name") == name:
                 return self._bind(item)
         return None
-
-    @staticmethod
-    def _validate_update_inputs(
-        *,
-        changes: WorkflowDefinitionUpdate | None,
-        body: Any | None,
-    ) -> None:
-        if (changes is None) == (body is None):
-            raise WorkflowOperationError(
-                "Provide exactly one of changes=WorkflowDefinitionUpdate(...) or body=..."
-            )
-        if changes is not None and changes.is_empty():
-            raise WorkflowOperationError(
-                "WorkflowDefinitionUpdate has no changes; set at least one field"
-            )
-
-    @staticmethod
-    def _raw_update_body(body: Any) -> WorkflowRep:
-        if isinstance(body, WorkflowRep):
-            return body
-        if isinstance(body, Mapping):
-            return WorkflowRep.from_dict(dict(body))
-        raise WorkflowOperationError("Workflow definition body must be a WorkflowRep or a dict")
-
-    def update(
-        self,
-        *,
-        definition_id: str,
-        changes: WorkflowDefinitionUpdate | None = None,
-        if_unmodified_since: datetime | str | int | None = None,
-        body: Any | None = None,
-    ) -> WorkflowDefinition:
-        """Update a workflow definition with a partial patch or a raw body.
-
-        With ``changes`` the current definition is fetched, the patch laid
-        over its identity and version-neutral fields, and the result sent with
-        ``PUT``. The server creates a new definition version (new ``id``, higher
-        ``workflow_version``) whenever ``xml_model``, ``graphical_model`` or
-        ``variables`` are given, even when identical; label, description,
-        enabled and use-for-auto-start changes keep the version. When
-        ``if_unmodified_since`` is omitted it is derived from the fetched
-        ``last_updated_at`` so a concurrent edit fails with a conflict instead
-        of being overwritten. Only the latest version can be updated.
-
-        Args:
-            definition_id: Workflow definition identifier.
-            changes: Partial update merged onto the fetched definition.
-            if_unmodified_since: Explicit ``If-Unmodified-Since`` precondition,
-                normally the ``last_updated_at`` you read; a ``datetime``, an
-                ISO-8601 or RFC 2822/HTTP-date string, or an epoch number
-                (below ``10**11`` it is seconds, otherwise milliseconds). Sent
-                as an HTTP-date (second precision) because the service rejects
-                the spec's integer form. Overrides the derived value.
-            body: Advanced escape hatch: a full ``WorkflowRep`` or camelCase
-                dict sent as is, without fetching the current definition.
-
-        Returns:
-            The bound definition returned by the service.
-
-        Raises:
-            WorkflowOperationError: When both or neither of ``changes`` and
-                ``body`` are given, when ``if_unmodified_since`` cannot be read
-                as a timestamp, when ``changes`` is empty, when ``body`` is
-                not a ``WorkflowRep`` or dict, or when the service answers 428
-                because no precondition was sent with ``body``.
-            WorkflowNotFoundError: When the definition does not exist.
-            WorkflowStateError: When the precondition failed (HTTP 412) because
-                the definition changed since it was read.
-        """
-        self._validate_update_inputs(changes=changes, body=body)
-        precondition = _http_date(if_unmodified_since)
-        if changes is not None:
-            current = ensure_workflows_success(
-                self._workflows_api.get_workflow(workflow_id=definition_id),
-                missing_is_none=True,
-            )
-            if current is None:
-                raise WorkflowNotFoundError(f"Workflow definition {definition_id} was not found")
-            payload = _apply_definition_update(current, changes)
-            if precondition is None:
-                # Without If-Unmodified-Since the PUT is last-writer-wins
-                # and silently overwrites an edit made between our GET and PUT.
-                # Derive the precondition from the snapshot we merged onto so a
-                # concurrent change fails with 412 instead.
-                precondition = _http_date(raw_get(current, "last_updated_at", "lastUpdatedAt"))
-        else:
-            payload = self._raw_update_body(body)
-        # The PUT ran with missing_is_none=True, so a 404 became None
-        # and a hand-built WorkflowNotFoundError with status_code None, no
-        # details and no server message replaced the typed one every other
-        # write raises.
-        updated = ensure_workflows_success(
-            self._workflows_api.update_workflow(
-                workflow_id=definition_id,
-                body=payload,
-                # The generated binding types the header as int and str()s it;
-                # the HTTP-date string passes through untouched.
-                if_unmodified_since=cast(Any, precondition) if precondition is not None else UNSET,
-            )
-        )
-        if updated is None:
-            raise WorkflowOperationError(
-                f"Workflow definition {definition_id} update returned no body"
-            )
-        return self._bind(updated)
-
-    async def update_async(
-        self,
-        *,
-        definition_id: str,
-        changes: WorkflowDefinitionUpdate | None = None,
-        if_unmodified_since: datetime | str | int | None = None,
-        body: Any | None = None,
-    ) -> WorkflowDefinition:
-        """Asynchronously update a workflow definition with a patch or a raw body.
-
-        See :meth:`update` for the versioning and precondition semantics.
-
-        Args:
-            definition_id: Workflow definition identifier.
-            changes: Partial update merged onto the fetched definition.
-            if_unmodified_since: Explicit ``If-Unmodified-Since`` precondition,
-                normally the ``last_updated_at`` you read; a ``datetime``, an
-                ISO-8601 or RFC 2822/HTTP-date string, or an epoch number
-                (below ``10**11`` it is seconds, otherwise milliseconds). Sent
-                as an HTTP-date (second precision) because the service rejects
-                the spec's integer form. Overrides the derived value.
-            body: Advanced escape hatch: a full ``WorkflowRep`` or camelCase
-                dict sent as is, without fetching the current definition.
-
-        Returns:
-            The bound definition returned by the service.
-
-        Raises:
-            WorkflowOperationError: When both or neither of ``changes`` and
-                ``body`` are given, when ``if_unmodified_since`` cannot be read
-                as a timestamp, when ``changes`` is empty, when ``body`` is
-                not a ``WorkflowRep`` or dict, or when the service answers 428
-                because no precondition was sent with ``body``.
-            WorkflowNotFoundError: When the definition does not exist.
-            WorkflowStateError: When the precondition failed (HTTP 412) because
-                the definition changed since it was read.
-        """
-        self._validate_update_inputs(changes=changes, body=body)
-        precondition = _http_date(if_unmodified_since)
-        if changes is not None:
-            current = ensure_workflows_success(
-                await self._workflows_api.get_workflow_async(workflow_id=definition_id),
-                missing_is_none=True,
-            )
-            if current is None:
-                raise WorkflowNotFoundError(f"Workflow definition {definition_id} was not found")
-            payload = _apply_definition_update(current, changes)
-            if precondition is None:
-                # Async parity for the derived precondition.
-                precondition = _http_date(raw_get(current, "last_updated_at", "lastUpdatedAt"))
-        else:
-            payload = self._raw_update_body(body)
-        # See update().
-        updated = ensure_workflows_success(
-            await self._workflows_api.update_workflow_async(
-                workflow_id=definition_id,
-                body=payload,
-                # The generated binding types the header as int and str()s it;
-                # the HTTP-date string passes through untouched.
-                if_unmodified_since=cast(Any, precondition) if precondition is not None else UNSET,
-            )
-        )
-        if updated is None:
-            raise WorkflowOperationError(
-                f"Workflow definition {definition_id} update returned no body"
-            )
-        return self._bind(updated)
 
     def delete(self, *, definition_id: str) -> None:
         """Delete a workflow definition by id.

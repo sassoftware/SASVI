@@ -1,21 +1,13 @@
 name: ci
 
 # Every `uses:` is pinned to a specific patch version, enforced by
-# `tools/check_actions_pinned.py` via `python -m tools.verify`. Operators
-# should convert these to 40-char commit SHAs (one per line, with the version
-# in a trailing comment). Enable Dependabot for the github-actions ecosystem
-# so bumps surface as PRs.
+# `tools/check_actions_pinned.py` via `python -m tools.verify`. Third-party
+# actions are pinned to a commit SHA. Dependabot proposes the updates.
 #
-# Tenant credentials in the perf workflow are scoped at the step level,
-# not the job level — see perf.yml.
-#
-# This workflow installs the exact uv.lock closure with
-# `uv sync --frozen` (which installs the lock's pins and hashes without
-# resolving) and runs pip-audit against that closure on every PR.
-# `--frozen` does not check that the lock matches pyproject.toml, so a
-# stale lock installed and passed. Every frozen install now runs after
-# `uv lock --check`, and the uv version is pinned so its lock format and
-# checks cannot change under the gate.
+# Every job installs the exact uv.lock closure with `uv sync --frozen`, and
+# `verify` runs pip-audit against that closure. `--frozen` does not check that
+# the lock matches pyproject.toml, so `uv lock --check` runs first. The uv
+# version is pinned so its lock format and checks cannot change under the gate.
 
 on:
   pull_request:
@@ -25,9 +17,10 @@ on:
     # PR-plus-push run for in-repo branches.
     branches: [main]
 
-# Cancel a superseded run when new commits land on the same ref.
+# A new push to a pull request cancels that pull request's older run. Each
+# commit on main is its own group, so a merge never cancels the previous one.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -36,6 +29,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -64,25 +58,17 @@ jobs:
         # `--frozen` then installs exactly its pinned closure and hashes.
         run: |
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Export the audited dependency closures
-        # The scan below used to be a bare `uvx pip-audit --strict`.
-        # `uvx` runs the tool in its own ephemeral environment, and pip-audit
-        # with no requirements file audits whatever environment it is in --
-        # so CI was scanning pip-audit's own dependencies. `httpx` and
-        # `pydantic` were never in the inventory. Export what the project
-        # actually installs, and hand the scanner that.
-        #
-        # `--no-dev` drops the dev dependency *group*; `dev` here is an
-        # extra, which uv already leaves out by default. The flag is a no-op,
-        # so "core" rests on that default rather than on anything asserted --
-        # which is why the next step checks what actually came back.
+        # pip-audit with no requirements file audits its own environment, so
+        # export what the project installs and hand the scanner that.
+        # `--no-dev` matters: `uv export` includes the `dev` group by default.
         run: |
           uv export --frozen --no-dev --no-emit-project --format requirements-txt \
             --output-file audit-core.txt
           uv export --frozen --no-dev --no-emit-project --extra cli \
             --format requirements-txt --output-file audit-cli.txt
-          uv export --frozen --no-dev --no-emit-project --extra dev \
+          uv export --frozen --no-emit-project --group dev \
             --format requirements-txt --output-file audit-dev.txt
       - name: Assert the audited closures are the real ones
         # `pip-audit --strict -r <empty file>` exits 0. Pointing the scanner at
@@ -114,15 +100,13 @@ jobs:
         # A known CVE in any pinned dependency fails the build. Soft-failing on
         # transient PyPI hiccups by piping through `|| true` is *not* used here
         # on purpose: security findings must fail loud. The scanner is pinned so
-        # the gate cannot change under us. The dev extra is scanned too: those
+        # the gate cannot change under us. The dev group is scanned too: those
         # tools run on maintainer machines and in this workflow, so a CVE there
         # is worth stopping for even though it never ships to users.
         # Reviewed exceptions live in audit-exceptions.json with a
         # review_by date, one closure each. tools/check_pip_audit.py prints the
         # --ignore-vuln flags for the closure and fails once a date has passed,
-        # the way tools/check_npm_audit.py does for the website lock. The one
-        # exception written as a literal flag here had its date in a comment,
-        # which nothing could enforce.
+        # the way tools/check_npm_audit.py does for the website lock.
         run: |
           set -euo pipefail
           for closure in core cli dev; do
@@ -132,7 +116,6 @@ jobs:
               --format json --output "audit-${closure}.json" -r "audit-${closure}.txt"
           done
       - name: Prove the audit gate can fail
-        # A gate nobody has seen go red is a gate nobody has tested.
         # Install a release with known advisories into a throwaway environment
         # and require pip-audit to reject it. `--path` reads installed
         # distributions, so this needs no dependency resolution of its own.
@@ -141,9 +124,9 @@ jobs:
           uv venv --quiet audit-canary-venv
           uv pip install --quiet --python audit-canary-venv/bin/python --no-deps 'jinja2==2.10'
           site=$(audit-canary-venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
-          # Any non-zero exit used to count as "tripped", so a scanner
-          # that could not run (feed down, bad install) passed the canary. The
-          # report has to name the planted Jinja2 release and its advisories.
+          # A scanner that could not run (feed down, bad install) also exits
+          # non-zero, so the report has to name the planted Jinja2 release and its
+          # advisories.
           status=0
           uvx --quiet --from 'pip-audit==2.10.1' pip-audit --strict --path "$site" \
             --format json --output audit-canary.json || status=$?
@@ -168,7 +151,6 @@ jobs:
           print(f"audit canary tripped as expected: {len(found[0]['vulns'])} jinja2 advisories")
           PY
       - name: Retain the audit inventories
-        # The review asked for machine-readable results that outlive the run.
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -181,13 +163,11 @@ jobs:
         run: .venv/bin/python -m tools.verify
 
   cli-highest:
-    # Every job above installs the frozen lock, which pins typer 0.24
-    # and click 8.4. The declared ranges admit typer 0.27 and click 8.5, which
-    # is what a fresh `pip install "sasvi[cli]"` resolves, and typer 0.27
-    # vendors click. This cell upgrades the declared requirements to their
-    # newest allowed releases over the locked environment and runs the suite,
-    # so the install users get is the one that is tested.
+    # The other jobs install the frozen lock. A fresh `pip install "sasvi[cli]"`
+    # can resolve newer releases than the lock pins, so this job upgrades the
+    # declared requirements to their newest allowed releases and runs the suite.
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -200,17 +180,16 @@ jobs:
       - name: Install from lockfile
         run: |
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Offline suite against the highest allowed dependencies
         run: .venv/bin/python -m tools.verify_matrix --highest --skip-suite --python 3.14
 
   package:
-    # Tools/wheel_smoke.py builds the wheel, installs it into a clean
-    # venv and imports it from a directory holding no source. It was written
-    # as a release check, named in the release-acceptance doc, and run by nobody. The
-    # project claims "Operating System :: OS Independent"; nothing tested that
-    # either, and tools/wheel_smoke.py carries a win32 branch no run reached.
+    # tools/wheel_smoke.py builds the wheel, installs it into a clean venv and
+    # imports it from a directory holding no source. It runs on all three
+    # systems because the project claims "Operating System :: OS Independent".
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -228,12 +207,13 @@ jobs:
       - name: Install from lockfile
         run: |
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Wheel smoke test
         run: uv run python -m tools.wheel_smoke
 
   docs:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -247,15 +227,12 @@ jobs:
           python-version: "3.12"
       - name: Install docs tooling
         working-directory: .
-        # This was an unpinned editable install of the dev extra, a
-        # fresh resolution, while the verify job installs the committed
-        # closure. The reference-drift check below compares generated output,
-        # so an upstream pydoc-markdown release could turn this job red with no
-        # change here.
+        # From the lock: the drift check below compares generated output, so a
+        # new pydoc-markdown release must not change it.
         run: |
           python -m pip install --upgrade pip "uv==0.9.22"
           uv lock --check
-          uv sync --frozen --extra dev
+          uv sync --frozen --group dev
       - name: Regenerate API reference and fail on drift
         working-directory: .
         # The published reference is generated from docstrings. Regenerate it and
@@ -275,13 +252,10 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
-      # The documented typecheck failed on TypeScript 7 (TS5102) and no
-      # job ran it, so nobody saw.
       - run: npm run typecheck
       - name: Audit the website lock
         working-directory: .
-        # npm audit cannot accept a single advisory, so it ran nowhere and the
-        # lock collected 90 vulnerable packages. The checker fails on any
+        # npm audit cannot accept a single advisory. The checker fails on any
         # advisory without a dated entry in website/audit-exceptions.json, and
         # on a report that is not one (npm could not reach the registry).
         run: |

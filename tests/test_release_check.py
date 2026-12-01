@@ -12,6 +12,12 @@ from pathlib import Path
 import pytest
 
 from tools import release_check
+from tools.generate_sdk._fetch import SpecLockError
+from tools.generate_sdk._specs import SERVICE_SPECS
+
+from .git_checkout import needs_git
+
+pytestmark = needs_git
 
 _VERSION = "1.2.0"
 _CHANGELOG = f"""# Changelog
@@ -86,12 +92,34 @@ def _not_on_pypi(url: str) -> int:
     return 404
 
 
-def _problems(root: Path, lookup=_not_on_pypi) -> list[str]:
-    return release_check.run_checks(root, lookup=lookup).problems
+_PINNED = {service.url: service.sha256 for service in SERVICE_SPECS.values()}
+
+
+def _problems(root: Path, lookup=_not_on_pypi, spec_hash=_PINNED.__getitem__) -> list[str]:
+    return release_check.run_checks(root, lookup=lookup, spec_hash=spec_hash).problems
+
+
+def test_a_changed_spec_is_refused(repo: Path) -> None:
+    changed = SERVICE_SPECS["workflows"].url
+
+    problems = _problems(repo, spec_hash=lambda url: "0" if url == changed else _PINNED[url])
+
+    assert len(problems) == 1
+    assert "published workflows spec no longer matches" in problems[0]
+
+
+def test_an_unreachable_spec_fails_closed(repo: Path) -> None:
+    def down(url: str) -> str:
+        raise SpecLockError("HTTP 403")
+
+    problems = _problems(repo, spec_hash=down)
+
+    assert len(problems) == len(SERVICE_SPECS)
+    assert all("could not read the published" in p for p in problems)
 
 
 def test_a_ready_release_passes_and_yields_its_notes(repo: Path) -> None:
-    report = release_check.run_checks(repo, lookup=_not_on_pypi)
+    report = release_check.run_checks(repo, lookup=_not_on_pypi, spec_hash=_PINNED.__getitem__)
 
     assert report.problems == []
     notes = release_check.release_notes(report)
@@ -106,7 +134,7 @@ def test_the_pypi_lookup_asks_for_this_version(repo: Path) -> None:
         asked.append(url)
         return 404
 
-    release_check.run_checks(repo, lookup=lookup)
+    release_check.run_checks(repo, lookup=lookup, spec_hash=_PINNED.__getitem__)
 
     assert asked == [f"https://pypi.org/pypi/sasvi/{_VERSION}/json"]
 
@@ -182,7 +210,7 @@ def test_a_waiver_passes_and_is_announced_in_the_notes(repo: Path) -> None:
     _write(repo, f"release-evidence/v{_VERSION}.json", '{"waived": "no tenant this month"}')
     _commit(repo)
 
-    report = release_check.run_checks(repo, lookup=_not_on_pypi)
+    report = release_check.run_checks(repo, lookup=_not_on_pypi, spec_hash=_PINNED.__getitem__)
 
     assert report.problems == []
     assert "no tenant this month" in release_check.release_notes(report)

@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from .git_checkout import needs_checkout
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 #: Paths that live only in the private companion repository.
@@ -86,9 +88,8 @@ def _public_files() -> list[Path]:
 _PUBLIC_FILES = _public_files()
 
 
+@needs_checkout
 def test_no_maintainer_only_path_is_tracked() -> None:
-    if not (_REPO_ROOT / ".git").exists():
-        pytest.skip("not a git checkout (sdist run)")
     tracked = subprocess.run(
         ["git", "ls-files", "--", *MAINTAINER_ONLY, ".claude", ".vscode"],
         cwd=_REPO_ROOT,

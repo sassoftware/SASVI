@@ -12,7 +12,6 @@ from ..models.entity_type_expression_type import (
     EntityTypeExpressionType,
     check_entity_type_expression_type,
 )
-from .._tolerant import null_as_unset
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="EntityTypeExpressionFieldReference")
@@ -23,7 +22,7 @@ class EntityTypeExpressionFieldReference:
     """A data object field that is used as an Expression in queries and SortCriteria.
 
     Attributes:
-        type_ (EntityTypeExpressionType | Unset): The type of expression. Valid values include: <ul>
+        type_ (EntityTypeExpressionType): The type of expression. Valid values include: <ul>
               <li>FieldRef</li>
               <li>Literal</li>
               <li>StrExpr</li>
@@ -35,15 +34,13 @@ class EntityTypeExpressionFieldReference:
         field_name (str | Unset): The name of the field within the object that is being referenced.
     """
 
-    type_: EntityTypeExpressionType | Unset = UNSET
+    type_: EntityTypeExpressionType
     object_name: str | Unset = UNSET
     field_name: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        type_: str | Unset = UNSET
-        if not isinstance(self.type_, Unset):
-            type_ = self.type_
+        type_: str = self.type_
 
         object_name = self.object_name
 
@@ -51,9 +48,9 @@ class EntityTypeExpressionFieldReference:
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if type_ is not UNSET:
-            field_dict["type"] = type_
+        field_dict.update({
+            "type": type_,
+        })
         if object_name is not UNSET:
             field_dict["objectName"] = object_name
         if field_name is not UNSET:
@@ -64,14 +61,7 @@ class EntityTypeExpressionFieldReference:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        _type_ = d.pop("type", UNSET)
-        if _type_ is None:
-            _type_ = null_as_unset(cls.__name__, "type")
-        type_: EntityTypeExpressionType | Unset
-        if isinstance(_type_, Unset):
-            type_ = UNSET
-        else:
-            type_ = check_entity_type_expression_type(_type_)
+        type_ = check_entity_type_expression_type(d.pop("type"))
 
         object_name = d.pop("objectName", UNSET)
 

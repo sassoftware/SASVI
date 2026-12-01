@@ -9,6 +9,10 @@ updates:
     directory: "/website"
     schedule:
       interval: "weekly"
+    # Wait a week before proposing a release, so a compromised one can be
+    # withdrawn first. Security updates ignore this.
+    cooldown:
+      default-days: 7
     groups:
       docusaurus:
         patterns:
@@ -22,8 +26,17 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait a week before proposing a release, so a compromised one can be
+    # withdrawn first. Security updates ignore this.
+    cooldown:
+      default-days: 7
     # One pull request a week for every version update. Security updates are
     # not grouped, so an advisory still gets a pull request of its own.
+    ignore:
+      # openapi-python-client 0.30 needs typer<0.28, so the lock cannot resolve a
+      # newer one. Drop this entry when a generator release allows it.
+      - dependency-name: "typer"
+        versions: [">=0.28"]
     groups:
       python:
         applies-to: version-updates
@@ -36,6 +49,10 @@ updates:
       - "/.github/actions/*"
     schedule:
       interval: "weekly"
+    # Wait a week before proposing a release, so a compromised one can be
+    # withdrawn first. Security updates ignore this.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         applies-to: version-updates

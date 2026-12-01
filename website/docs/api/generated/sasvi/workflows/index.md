@@ -56,126 +56,6 @@ def to_dict() -> dict[str, str]
 
 Return the workflow payload shape used for lightweight document refs.
 
-### WorkflowVariableDefinition Objects
-
-```python
-@dataclass(frozen=True, slots=True)
-class WorkflowVariableDefinition()
-```
-
-One user-defined process variable declared on a workflow definition.
-
-**Arguments**:
-
-- `name` - Machine name the workflow model references.
-- `type` - Declared data type; one of `sasvi.types.WorkflowVariableType`.
-- `label` - Optional human-readable label.
-- `default_value` - Optional default applied when a process starts without
-  an explicit value.
-- `id` - Optional identifier of an existing variable; omit for new ones.
-- `is_entity` - Whether the variable is bound to a field on the target
-  entity document.
-  
-
-**Raises**:
-
-- `WorkflowOperationError` - When ``name`` or ``type`` is empty.
-
-### name
-
-### type
-
-### label
-
-### default\_value
-
-### id
-
-### is\_entity
-
-#### to\_dict
-
-```python
-def to_dict() -> JsonObject
-```
-
-Return the constructor-shaped snapshot of the variable definition.
-
-#### raw\_dict
-
-```python
-def raw_dict() -> JsonObject
-```
-
-Return the ``VariableRep`` wire shape, omitting unset fields.
-
-### WorkflowDefinitionUpdate Objects
-
-```python
-@dataclass(frozen=True, slots=True)
-class WorkflowDefinitionUpdate()
-```
-
-Partial patch applied to a fetched workflow definition before ``PUT``.
-
-Every field defaults to ``None``, which means &quot;keep the current value&quot;.
-Changing anything other than ``label``, ``description``, ``enabled`` or
-``use_for_auto_start`` makes the server create a new definition version.
-
-**Arguments**:
-
-- `label` - New display label.
-- `description` - New descriptive text.
-- `enabled` - Whether the definition may start new processes.
-- `use_for_auto_start` - Whether the definition is eligible for automatic
-  starts.
-- `start_on_new_entity_instance` - Whether a process starts automatically
-  when a new entity document is created.
-- `xml_model` - Replacement BPMN XML model.
-- `graphical_model` - Replacement graphical model payload.
-- `variables` - Replacement set of user-defined process variables; replaces
-  ``userDefinedProcessVariables`` wholesale.
-
-### label
-
-### description
-
-### enabled
-
-### use\_for\_auto\_start
-
-### start\_on\_new\_entity\_instance
-
-### xml\_model
-
-### graphical\_model
-
-### variables
-
-#### is\_empty
-
-```python
-def is_empty() -> bool
-```
-
-Return whether no field was set, in which case there is nothing to send.
-
-#### to\_dict
-
-```python
-def to_dict() -> JsonObject
-```
-
-Return the constructor-shaped snapshot of the update.
-
-#### raw\_dict
-
-```python
-def raw_dict() -> JsonObject
-```
-
-Return the camelCase ``workflowRep`` fields this update overrides.
-
 ### WorkflowVariable Objects
 
 ```python
@@ -812,12 +692,12 @@ The XML model is requested again when the current snapshot carries one.
 class WorkflowDefinitionsService()
 ```
 
-Workflow definition catalog: listing, lookup, revisions, update and delete.
+Workflow definition catalog: listing, lookup, revisions and delete.
 
 Mounted as ``client.workflows.definitions`` and, for the configuration
 view, as ``client.admin.workflows``. Both are stateless views over the
-same API. Definitions are authored in the VI designer; this service edits
-and versions existing ones but the API offers no create operation.
+same API. Definitions are authored in the VI designer: the API offers no
+create or update operation.
 
 **Arguments**:
 
@@ -1010,102 +890,6 @@ Asynchronously fetch the current workflow definition with an exact name.
 **Raises**:
 
 - `WorkflowOperationError` - When ``name`` is empty.
-
-#### update
-
-```python
-def update(*,
-           definition_id: str,
-           changes: WorkflowDefinitionUpdate | None = None,
-           if_unmodified_since: datetime | str | int | None = None,
-           body: Any | None = None) -> WorkflowDefinition
-```
-
-Update a workflow definition with a partial patch or a raw body.
-
-With ``changes`` the current definition is fetched, the patch laid
-over its identity and version-neutral fields, and the result sent with
-``PUT``. The server creates a new definition version (new ``id``, higher
-``workflow_version``) whenever ``xml_model``, ``graphical_model`` or
-``variables`` are given, even when identical; label, description,
-enabled and use-for-auto-start changes keep the version. When
-``if_unmodified_since`` is omitted it is derived from the fetched
-``last_updated_at`` so a concurrent edit fails with a conflict instead
-of being overwritten. Only the latest version can be updated.
-
-**Arguments**:
-
-- `definition_id` - Workflow definition identifier.
-- `changes` - Partial update merged onto the fetched definition.
-- `if_unmodified_since` - Explicit ``If-Unmodified-Since`` precondition,
-  normally the ``last_updated_at`` you read; a ``datetime``, an
-  ISO-8601 or RFC 2822/HTTP-date string, or an epoch number
-  (below ``10**11`` it is seconds, otherwise milliseconds). Sent
-  as an HTTP-date (second precision) because the service rejects
-  the spec&#x27;s integer form. Overrides the derived value.
-- `body` - Advanced escape hatch: a full ``WorkflowRep`` or camelCase
-  dict sent as is, without fetching the current definition.
-  
-
-**Returns**:
-
-  The bound definition returned by the service.
-  
-
-**Raises**:
-
-- `WorkflowOperationError` - When both or neither of ``changes`` and
-  ``body`` are given, when ``if_unmodified_since`` cannot be read
-  as a timestamp, when ``changes`` is empty, when ``body`` is
-  not a ``WorkflowRep`` or dict, or when the service answers 428
-  because no precondition was sent with ``body``.
-- `WorkflowNotFoundError` - When the definition does not exist.
-- `WorkflowStateError` - When the precondition failed (HTTP 412) because
-  the definition changed since it was read.
-
-#### update\_async
-
-```python
-async def update_async(*,
-                       definition_id: str,
-                       changes: WorkflowDefinitionUpdate | None = None,
-                       if_unmodified_since: datetime | str | int | None = None,
-                       body: Any | None = None) -> WorkflowDefinition
-```
-
-Asynchronously update a workflow definition with a patch or a raw body.
-
-See `update` for the versioning and precondition semantics.
-
-**Arguments**:
-
-- `definition_id` - Workflow definition identifier.
-- `changes` - Partial update merged onto the fetched definition.
-- `if_unmodified_since` - Explicit ``If-Unmodified-Since`` precondition,
-  normally the ``last_updated_at`` you read; a ``datetime``, an
-  ISO-8601 or RFC 2822/HTTP-date string, or an epoch number
-  (below ``10**11`` it is seconds, otherwise milliseconds). Sent
-  as an HTTP-date (second precision) because the service rejects
-  the spec&#x27;s integer form. Overrides the derived value.
-- `body` - Advanced escape hatch: a full ``WorkflowRep`` or camelCase
-  dict sent as is, without fetching the current definition.
-  
-
-**Returns**:
-
-  The bound definition returned by the service.
-  
-
-**Raises**:
-
-- `WorkflowOperationError` - When both or neither of ``changes`` and
-  ``body`` are given, when ``if_unmodified_since`` cannot be read
-  as a timestamp, when ``changes`` is empty, when ``body`` is
-  not a ``WorkflowRep`` or dict, or when the service answers 428
-  because no precondition was sent with ``body``.
-- `WorkflowNotFoundError` - When the definition does not exist.
-- `WorkflowStateError` - When the precondition failed (HTTP 412) because
-  the definition changed since it was read.
 
 #### delete
 
