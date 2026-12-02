@@ -6,8 +6,9 @@ import RepoLink from '@site/src/components/RepoLink';
 
 # Alert creation notebook
 
-The alerts examples notebook reads an alert, its scenario-fired events and its dispositions,
-then rates an event, applies dispositions and creates a new alert.
+The alerts examples notebook reads an alert that is already on the tenant, then creates a
+new alert and works it from start to finish: it rates the scenario-fired event, reads what a
+disposition prompts for, and closes the alert.
 
 - <RepoLink path="examples/alerts_examples.ipynb">`examples/alerts_examples.ipynb`</RepoLink>
 
@@ -16,26 +17,27 @@ It covers:
 - building the client with `SVIClient.from_env()` from `.env` at the repository root
 - finding an alert with `svi.alerts.list()` and `svi.alerts.get()`
 - reading scenario-fired events and their contributing objects
-- rating a scenario-fired event with `rate_productivity()`
-- reading what a disposition prompts for with `requirements()`, then closing an alert and
-  opening an investigation with `alert.disposition()`
 - building `ObjectRef`, `ContributingObjectInput` and `ScenarioFiredEventInput`
 - previewing the request with `svi.alerts.create_preview()`, sending it with
   `svi.alerts.create()`, and resolving the alert with `created_event.alert()`
-- closing the created alert at the end
+- rating a scenario-fired event with `rate_productivity()`
+- reading what a disposition prompts for with `requirements()`, then closing the alert with
+  `alert.disposition()`
 
 ## Before you run it
 
-Set the values in the notebook's settings cell. Domain, queue and alert default to the first
-ones the tenant has. Values marked as sample values, such as the `employee` and
-`investigation` entity types, exist only on the SDK's sample tenant.
+The tenant needs an alert domain with at least one `ACTIVE` alert, and you need permission to
+create and disposition alerts in it. The notebook has no settings: it takes the domain, queue
+and entity type from the first `ACTIVE` alert it finds.
 
-The notebook only reads until you set `RUN_WRITES = True`. With writes on, it rates a
-scenario-fired event and applies two dispositions to alerts that already exist on the tenant.
-The notebook cannot undo either. Turn writes on only against a non-production tenant.
+The notebook writes as you run it, so use a test tenant. It only reads the alerts that are
+already there, and changes only the alert it creates. Alerts cannot be deleted, so that alert
+stays on the tenant, closed. If you stop before the last cell, close it in Visual
+Investigator.
 
-An entity has at most one active alert per domain. When the actionable entity already has an
-active alert in the domain, `create()` updates that alert instead of opening a new one. The
-notebook picks a record without an active alert where it can, and its clean-up cell closes
-only an alert this run created. It also checks that the target queue offers a disposition,
-because an alert in a domain with no dispositions cannot be closed.
+An entity has at most one active alert per domain. When the entity already has one,
+`create()` adds the event to that alert instead of opening a new one, so the notebook picks a
+record that has no active alert.
+
+To open an investigation from an alert, see
+[Disposition with prompts](../recipes/disposition-with-prompts.md).

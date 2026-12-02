@@ -14,14 +14,14 @@ between releases.
 
 It covers:
 
-- reading an existing hierarchy, named in the settings cell, and printing it as a tree
-- creating a disposable hierarchy with a timestamped name
+- reading an existing hierarchy and printing it as a tree
+- creating a hierarchy with a timestamped name
 - adding a code and changing a label by sending the full hierarchy back with `PUT`, with
   `If-Match` when the read returned an ETag
-- deleting the disposable hierarchy
+- deleting the hierarchy it created
 
-The writes stay off until you set `RUN_WRITES = True`, and they touch only the hierarchy the
-notebook creates.
+The notebook writes only to the hierarchy it creates, and its last cell deletes it. Every
+request checks its status with `raise_for_status()`, so a failed request stops the cell.
 
 Open the source notebook here:
 
