@@ -1249,28 +1249,68 @@ class UsernamePasswordTokenProvider:
         return _provider_dict(self)
 
 
+def _running_in_ipykernel() -> bool:
+    """Return whether this process is a Jupyter (ipykernel) kernel.
+
+    Looks the shell up through ``sys.modules`` so that importing ``sasvi``
+    never imports IPython. A plain IPython terminal shell has no ``kernel``
+    attribute and keeps its real terminal stdin, so it falls through to the
+    TTY check.
+    """
+    import sys
+
+    ipython = sys.modules.get("IPython")
+    get_ipython = getattr(ipython, "get_ipython", None)
+    if get_ipython is None:
+        return False
+    try:
+        shell = get_ipython()
+    except Exception:  # a broken IPython install counts as "not a kernel"
+        # Avoid exc_info=True: this runs on the token-acquisition path.
+        logger.debug("IPython.get_ipython() failed; treating the process as no kernel")
+        return False
+    return getattr(shell, "kernel", None) is not None
+
+
 def _default_authorization_prompt(url: str) -> str:
     """Default interactive prompt for the authorization-code flow.
 
-    Refuse to block on ``input()`` in non-interactive contexts (server
-    cron, ipykernel without a controlling terminal, GUI hosts). Without this
-    guard, an embedded service that falls through to the authorization-code
-    path would hang every caller indefinitely until process kill.
+    Reads the code from a terminal, or from the notebook front end when running
+    inside a Jupyter kernel, which forwards ``getpass`` to an input box in the
+    cell. Anywhere else (server, cron, a kernel whose front end cannot answer
+    input requests) it raises instead of blocking on stdin, so an embedded
+    service that falls through to the authorization-code path fails fast
+    rather than hanging every caller until the process is killed.
     """
     import getpass
     import sys
 
-    if not sys.stdin.isatty():
+    in_kernel = _running_in_ipykernel()
+    if not in_kernel and not sys.stdin.isatty():
         raise AuthConfigurationError(
-            "AuthorizationCodeTokenProvider requires an interactive TTY for "
-            "the default prompt. In server / notebook deployments, override "
-            "prompt_for_code with a custom callable (see website/docs/Guides/authentication.md)."
+            "AuthorizationCodeTokenProvider requires an interactive terminal or "
+            "Jupyter notebook for the default prompt. In server deployments, pass "
+            "prompt_for_code= a callable that returns the code, or call "
+            "authorize(code=...) (see website/docs/Guides/authentication.md)."
         )
     print("Open this URL in a browser, authenticate, and paste the authorization code.")
     print(url)
     # The code is bearer-equivalent until exchanged; getpass keeps it
-    # out of terminal scrollback and session recordings.
-    return getpass.getpass("Authorization code: ").strip()
+    # out of terminal scrollback, session recordings and notebook output.
+    try:
+        return getpass.getpass("Authorization code: ").strip()
+    except Exception as exc:
+        # ipykernel raises IPython's StdinNotImplementedError when the front end
+        # cannot answer input requests (nbconvert, papermill, some hosted
+        # notebooks). Matched by name so sasvi does not import IPython.
+        if in_kernel and type(exc).__name__ == "StdinNotImplementedError":
+            raise AuthConfigurationError(
+                "This notebook front end cannot answer input requests, so the "
+                "authorization code cannot be prompted for. Open the URL above, sign "
+                "in, and call provider.authorize(code=...), or pass prompt_for_code= "
+                "(see website/docs/Guides/authentication.md)."
+            ) from exc
+        raise
 
 
 @dataclass(slots=True)

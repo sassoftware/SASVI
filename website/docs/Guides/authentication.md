@@ -49,6 +49,30 @@ Cleanup note:
 The user authenticates as themselves, and there is no separate token bootstrap step to explain
 first, which is why exploratory scripts and notebooks start here.
 
+### Where the code prompt runs
+
+After you sign in, SAS Logon shows an authorization code (or redirects to a callback URL). The
+default prompt asks for it without echoing it. It works in a terminal and in a Jupyter notebook,
+where it shows a masked input box in the cell output. Paste either the code or the full callback URL.
+
+Anywhere else, such as a server, a scheduled job, or a notebook run headless by nbconvert or
+papermill, the default prompt raises `AuthConfigurationError` instead of waiting on standard input.
+There, pass `prompt_for_code=` a callable that receives the authorization URL and returns the
+code or callback URL:
+
+```python
+import getpass
+
+provider = AuthorizationCodeTokenProvider(
+    prompt_for_code=lambda url: getpass.getpass(f"Sign in at {url}, then paste the code: "),
+)
+```
+
+When the default prompt has already printed the URL and raised, the provider keeps that login
+pending. Sign in at the printed URL and call `provider.authorize(code="...")` to finish it.
+
+A run that is never interactive should use `ClientCredentialsTokenProvider` instead.
+
 ## Follow with username and password
 
 Use this next in controlled development or smoke-test environments:

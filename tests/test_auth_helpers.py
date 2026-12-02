@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -110,6 +111,83 @@ def test_auth_helper_functions_cover_saslogon_resolution_and_generated_response_
     captured = capsys.readouterr()
     assert "Open this URL in a browser" in captured.out
     assert "https://viya.example.test/auth" in captured.out
+
+
+class StdinNotImplementedError(Exception):
+    """Stands in for IPython's exception, which the prompt matches by name."""
+
+
+def _install_fake_ipython(monkeypatch: pytest.MonkeyPatch, *, kernel: object | None) -> None:
+    shell = type("Shell", (), {"kernel": kernel})()
+    fake = type(sys)("IPython")
+    fake.get_ipython = lambda: shell  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "IPython", fake)
+
+
+def test_default_prompt_refuses_without_terminal_or_kernel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A headless process must fail fast instead of blocking on stdin.
+    monkeypatch.setitem(sys.modules, "IPython", None)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+
+    def _fail_getpass(prompt: str = "") -> str:
+        raise AssertionError("headless prompt must not read stdin")
+
+    monkeypatch.setattr("getpass.getpass", _fail_getpass)
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+        _default_authorization_prompt("https://viya.example.test/auth")
+
+
+def test_default_prompt_refuses_in_plain_ipython_terminal_without_tty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A terminal IPython shell has no kernel; only the TTY check applies.
+    _install_fake_ipython(monkeypatch, kernel=None)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+        _default_authorization_prompt("https://viya.example.test/auth")
+
+
+def test_default_prompt_reads_code_through_jupyter_kernel(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # ipykernel's stdin is no TTY, but it forwards getpass to the notebook.
+    _install_fake_ipython(monkeypatch, kernel=object())
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setattr("getpass.getpass", lambda prompt: " kernel-code ")
+
+    assert _default_authorization_prompt("https://viya.example.test/auth") == "kernel-code"
+    assert "https://viya.example.test/auth" in capsys.readouterr().out
+
+
+def test_default_prompt_explains_kernel_without_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
+    # nbconvert/papermill kernels cannot answer input requests.
+    _install_fake_ipython(monkeypatch, kernel=object())
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+
+    def _no_stdin(prompt: str = "") -> str:
+        raise StdinNotImplementedError("frontend does not support input requests")
+
+    monkeypatch.setattr("getpass.getpass", _no_stdin)
+    with pytest.raises(AuthConfigurationError, match="cannot answer input requests") as info:
+        _default_authorization_prompt("https://viya.example.test/auth")
+    assert isinstance(info.value.__cause__, StdinNotImplementedError)
+
+
+def test_default_prompt_treats_broken_ipython_as_no_kernel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = type(sys)("IPython")
+
+    def _boom() -> object:
+        raise RuntimeError("broken install")
+
+    fake.get_ipython = _boom  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "IPython", fake)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+        _default_authorization_prompt("https://viya.example.test/auth")
 
 
 def test_provider_dict_serializes_public_dataclass_fields_only() -> None:
