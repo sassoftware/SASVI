@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -12,6 +14,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx2
 import pytest
 
+from sasvi import SVIClient, SVIConfig
 from sasvi.auth import (
     AuthorizationCodeTokenProvider,
     ClientCredentialsTokenProvider,
@@ -117,11 +120,42 @@ class StdinNotImplementedError(Exception):
     """Stands in for IPython's exception, which the prompt matches by name."""
 
 
+class _FakeKernel:
+    """Forwards ``getpass`` the way ipykernel does while a cell runs."""
+
+    def __init__(self, *, allow_stdin: bool = True, reply: str = "") -> None:
+        self.allow_stdin = allow_stdin
+        self.reply = reply
+        self.prompts: list[str] = []
+
+    def getpass(self, prompt: str = "") -> str:
+        if not self.allow_stdin:
+            raise StdinNotImplementedError("frontend does not support input requests")
+        self.prompts.append(prompt)
+        return self.reply
+
+    def start_cell(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # ipykernel's _forward_input: getpass.getpass becomes the kernel's method.
+        monkeypatch.setattr("getpass.getpass", self.getpass)
+
+
+def _host_getpass(prompt: str = "") -> str:
+    raise AssertionError("the prompt must not read the host's standard input")
+
+
 def _install_fake_ipython(monkeypatch: pytest.MonkeyPatch, *, kernel: object | None) -> None:
+    """Put a shell with ``kernel`` in place, outside any cell and without a terminal."""
     shell = type("Shell", (), {"kernel": kernel})()
     fake = type(sys)("IPython")
     fake.get_ipython = lambda: shell  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "IPython", fake)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    monkeypatch.setattr("getpass.getpass", _host_getpass)
+
+
+def _challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
 def test_default_prompt_refuses_without_terminal_or_kernel(
@@ -130,12 +164,8 @@ def test_default_prompt_refuses_without_terminal_or_kernel(
     # A headless process must fail fast instead of blocking on stdin.
     monkeypatch.setitem(sys.modules, "IPython", None)
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-
-    def _fail_getpass(prompt: str = "") -> str:
-        raise AssertionError("headless prompt must not read stdin")
-
-    monkeypatch.setattr("getpass.getpass", _fail_getpass)
-    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+    monkeypatch.setattr("getpass.getpass", _host_getpass)
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or a running Jupyter"):
         _default_authorization_prompt("https://viya.example.test/auth")
 
 
@@ -144,35 +174,72 @@ def test_default_prompt_refuses_in_plain_ipython_terminal_without_tty(
 ) -> None:
     # A terminal IPython shell has no kernel; only the TTY check applies.
     _install_fake_ipython(monkeypatch, kernel=None)
-    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or a running Jupyter"):
         _default_authorization_prompt("https://viya.example.test/auth")
 
 
 def test_default_prompt_reads_code_through_jupyter_kernel(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # ipykernel's stdin is no TTY, but it forwards getpass to the notebook.
-    _install_fake_ipython(monkeypatch, kernel=object())
-    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    monkeypatch.setattr("getpass.getpass", lambda prompt: " kernel-code ")
+    # ipykernel's stdin is no TTY, but a running cell forwards getpass to the notebook.
+    kernel = _FakeKernel(reply=" kernel-code ")
+    _install_fake_ipython(monkeypatch, kernel=kernel)
+    kernel.start_cell(monkeypatch)
 
     assert _default_authorization_prompt("https://viya.example.test/auth") == "kernel-code"
+    assert kernel.prompts == ["Authorization code: "]
     assert "https://viya.example.test/auth" in capsys.readouterr().out
+
+
+def test_default_prompt_refuses_in_kernel_once_the_cell_has_ended(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # F-571: after a cell ends the kernel is still there, but getpass is the
+    # standard-library function again and would read the kernel host's stdin.
+    _install_fake_ipython(monkeypatch, kernel=_FakeKernel())
+
+    with pytest.raises(AuthConfigurationError, match="sign in from a cell"):
+        _default_authorization_prompt("https://viya.example.test/auth")
+    assert capsys.readouterr().out == ""
+
+
+def test_background_token_request_after_the_cell_fails_fast_sync_and_async(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # F-571: a thread or task that outlives its cell asks for a token through
+    # the provider; both entry points must raise without touching stdin.
+    _install_fake_ipython(monkeypatch, kernel=_FakeKernel())
+    provider = AuthorizationCodeTokenProvider(base_url="https://viya.example.test")
+
+    with pytest.raises(AuthConfigurationError, match="running Jupyter notebook cell"):
+        provider.get_token()
+    with pytest.raises(AuthConfigurationError, match="running Jupyter notebook cell"):
+        asyncio.run(provider.get_token_async())
 
 
 def test_default_prompt_explains_kernel_without_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
     # nbconvert/papermill kernels cannot answer input requests.
-    _install_fake_ipython(monkeypatch, kernel=object())
-    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    kernel = _FakeKernel(allow_stdin=False)
+    _install_fake_ipython(monkeypatch, kernel=kernel)
+    kernel.start_cell(monkeypatch)
 
-    def _no_stdin(prompt: str = "") -> str:
-        raise StdinNotImplementedError("frontend does not support input requests")
-
-    monkeypatch.setattr("getpass.getpass", _no_stdin)
     with pytest.raises(AuthConfigurationError, match="cannot answer input requests") as info:
         _default_authorization_prompt("https://viya.example.test/auth")
     assert isinstance(info.value.__cause__, StdinNotImplementedError)
+    assert "svi.auth.authorize(code=...)" in str(info.value)
+
+
+def test_default_prompt_keeps_other_kernel_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Interrupted(_FakeKernel):
+        def getpass(self, prompt: str = "") -> str:
+            raise RuntimeError("stdin channel closed")
+
+    kernel = _Interrupted()
+    _install_fake_ipython(monkeypatch, kernel=kernel)
+    kernel.start_cell(monkeypatch)
+
+    with pytest.raises(RuntimeError, match="stdin channel closed"):
+        _default_authorization_prompt("https://viya.example.test/auth")
 
 
 def test_default_prompt_treats_broken_ipython_as_no_kernel(
@@ -186,8 +253,59 @@ def test_default_prompt_treats_broken_ipython_as_no_kernel(
     fake.get_ipython = _boom  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "IPython", fake)
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    with pytest.raises(AuthConfigurationError, match="interactive terminal or Jupyter"):
+    monkeypatch.setattr("getpass.getpass", _host_getpass)
+    with pytest.raises(AuthConfigurationError, match="interactive terminal or a running Jupyter"):
         _default_authorization_prompt("https://viya.example.test/auth")
+
+
+@pytest.mark.parametrize("use_async", [False, True], ids=["sync", "async"])
+def test_login_resumes_on_the_provider_the_client_holds(
+    use_async: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The client copies the provider to give it the base URL. The copy printed
+    # the URL, so only the copy holds the PKCE verifier that goes with it.
+    base = "https://viya.example.test"
+    verifiers: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith("/oauth/token"):
+            form = parse_qs(request.content.decode())
+            assert form["code"] == ["pasted-code"]
+            verifiers.append(form["code_verifier"][0])
+            return httpx2.Response(200, json={"access_token": "A", "expires_in": 3600})
+        return httpx2.Response(200, json={})
+
+    transport = httpx2.MockTransport(handler)
+    kernel = _FakeKernel(allow_stdin=False)
+    _install_fake_ipython(monkeypatch, kernel=kernel)
+    kernel.start_cell(monkeypatch)
+    provider = AuthorizationCodeTokenProvider()
+    config = SVIConfig(
+        base_url=base,
+        max_retries=0,
+        sync_httpx_args={"transport": transport},
+        async_httpx_args={"transport": transport},
+    )
+
+    with SVIClient(config=config, auth=provider) as svi:
+        assert isinstance(svi.auth, AuthorizationCodeTokenProvider)
+        assert svi.auth is not provider
+        with pytest.raises(AuthConfigurationError, match="cannot answer input requests"):
+            if use_async:
+                asyncio.run(svi.custom.get_async("/x"))
+            else:
+                svi.custom.get("/x")
+        printed = next(
+            line for line in capsys.readouterr().out.splitlines() if line.startswith(base)
+        )
+        challenge = parse_qs(urlparse(printed).query)["code_challenge"][0]
+
+        assert svi.auth.authorize(code="pasted-code") == "A"
+        assert svi.custom.get("/x").status_code == 200
+
+    assert [_challenge(verifier) for verifier in verifiers] == [challenge]
+    # The provider the caller constructed never started that login.
+    assert provider._pending_code_verifier is None
 
 
 def test_provider_dict_serializes_public_dataclass_fields_only() -> None:

@@ -8,9 +8,11 @@ update with a single grep.
 ## Unreleased
 
 - Fixed. The default `AuthorizationCodeTokenProvider` prompt raised `AuthConfigurationError`
-  in a Jupyter notebook, because a kernel's standard input is not a terminal. It now reads the
-  code through the notebook's masked input box. Where there is neither a terminal nor a notebook
-  that answers input requests, it still raises instead of waiting on standard input.
+  in a Jupyter notebook, because a kernel's standard input is not a terminal. In a running cell it
+  now reads the code through the notebook's masked input box. Without a terminal or a running cell
+  it still raises instead of waiting on standard input, which includes a notebook thread or task
+  that asks for a token after its cell has finished. When the notebook cannot answer input
+  requests, the error says how to finish the login with `svi.auth.authorize(code=...)`.
 
 ## 0.2.0 (2026-11-30)
 

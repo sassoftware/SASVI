@@ -1249,66 +1249,88 @@ class UsernamePasswordTokenProvider:
         return _provider_dict(self)
 
 
-def _running_in_ipykernel() -> bool:
-    """Return whether this process is a Jupyter (ipykernel) kernel.
+def _kernel_getpass() -> Callable[[str], str] | None:
+    """Return the ``getpass`` a Jupyter kernel is forwarding to its front end, if any.
+
+    While a cell runs, ipykernel points ``getpass.getpass`` at the kernel's own
+    method, which asks the notebook front end for masked input. When the cell
+    ends it puts the standard-library function back. The result is that method
+    while it is installed and ``None`` at any other time, including in a plain
+    IPython terminal shell, which has no kernel.
 
     Looks the shell up through ``sys.modules`` so that importing ``sasvi``
-    never imports IPython. A plain IPython terminal shell has no ``kernel``
-    attribute and keeps its real terminal stdin, so it falls through to the
-    TTY check.
+    never imports IPython.
     """
+    import getpass
     import sys
 
     ipython = sys.modules.get("IPython")
     get_ipython = getattr(ipython, "get_ipython", None)
     if get_ipython is None:
-        return False
+        return None
     try:
         shell = get_ipython()
     except Exception:  # a broken IPython install counts as "not a kernel"
         # Avoid exc_info=True: this runs on the token-acquisition path.
         logger.debug("IPython.get_ipython() failed; treating the process as no kernel")
-        return False
-    return getattr(shell, "kernel", None) is not None
+        return None
+    kernel = getattr(shell, "kernel", None)
+    # F-571: the shell keeps its kernel after a cell ends, but getpass is the
+    # standard-library function again by then. A background thread or task that
+    # asked for a token at that point read the kernel host's standard input: it
+    # got EOFError, or waited on the terminal that started Jupyter. Only the
+    # kernel's own method counts, and the caller calls the object checked here,
+    # so a cell that ends in between cannot swap the function underneath it.
+    forwarded = getpass.getpass
+    if kernel is not None and getattr(forwarded, "__self__", None) is kernel:
+        return forwarded
+    return None
 
 
 def _default_authorization_prompt(url: str) -> str:
     """Default interactive prompt for the authorization-code flow.
 
-    Reads the code from a terminal, or from the notebook front end when running
-    inside a Jupyter kernel, which forwards ``getpass`` to an input box in the
-    cell. Anywhere else (server, cron, a kernel whose front end cannot answer
-    input requests) it raises instead of blocking on stdin, so an embedded
-    service that falls through to the authorization-code path fails fast
-    rather than hanging every caller until the process is killed.
+    Reads the code from a terminal, or from the notebook front end while a
+    Jupyter cell is running, where the kernel forwards ``getpass`` to an input
+    box in the cell. Anywhere else (server, cron, a notebook thread or task
+    that outlived its cell) it raises instead of blocking on stdin, so an
+    embedded service that falls through to the authorization-code path fails
+    fast rather than hanging every caller until the process is killed. A
+    kernel whose front end cannot answer input requests raises as well, after
+    the URL is printed.
     """
     import getpass
     import sys
 
-    in_kernel = _running_in_ipykernel()
-    if not in_kernel and not sys.stdin.isatty():
+    kernel_getpass = _kernel_getpass()
+    if kernel_getpass is None and not sys.stdin.isatty():
         raise AuthConfigurationError(
-            "AuthorizationCodeTokenProvider requires an interactive terminal or "
-            "Jupyter notebook for the default prompt. In server deployments, pass "
-            "prompt_for_code= a callable that returns the code, or call "
-            "authorize(code=...) (see website/docs/Guides/authentication.md)."
+            "AuthorizationCodeTokenProvider's default prompt needs an interactive "
+            "terminal or a running Jupyter notebook cell. In a notebook, sign in from "
+            "a cell before you start background work, for example with "
+            "svi.verify_connection(). In an application, pass prompt_for_code= a "
+            "callable that returns the code (see website/docs/Guides/authentication.md)."
         )
     print("Open this URL in a browser, authenticate, and paste the authorization code.")
     print(url)
     # The code is bearer-equivalent until exchanged; getpass keeps it
     # out of terminal scrollback, session recordings and notebook output.
-    try:
+    if kernel_getpass is None:
         return getpass.getpass("Authorization code: ").strip()
+    try:
+        return kernel_getpass("Authorization code: ").strip()
     except Exception as exc:
         # ipykernel raises IPython's StdinNotImplementedError when the front end
         # cannot answer input requests (nbconvert, papermill, some hosted
         # notebooks). Matched by name so sasvi does not import IPython.
-        if in_kernel and type(exc).__name__ == "StdinNotImplementedError":
+        if type(exc).__name__ == "StdinNotImplementedError":
             raise AuthConfigurationError(
-                "This notebook front end cannot answer input requests, so the "
-                "authorization code cannot be prompted for. Open the URL above, sign "
-                "in, and call provider.authorize(code=...), or pass prompt_for_code= "
-                "(see website/docs/Guides/authentication.md)."
+                "This notebook front end cannot answer input requests, so the default "
+                "prompt cannot ask for the authorization code. Sign in at the URL above "
+                "and pass the code to authorize(code=...) on the provider that printed "
+                "it. An SVIClient holds its own copy of the provider you gave it, so "
+                "with a client call svi.auth.authorize(code=...) (see "
+                "website/docs/Guides/authentication.md)."
             ) from exc
         raise
 
