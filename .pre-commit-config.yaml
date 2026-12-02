@@ -102,9 +102,9 @@ repos:
         stages: [pre-push]
       - id: offline-tests
         name: offline tests
-        entry: >-
-          uv run --no-sync pytest tests -q -x
-          -m "not live and not perf and not perf_live and not perf_micro"
+        # A push that touches only examples/ and website/ runs the notebook and
+        # docs tests; any other push runs the whole offline suite.
+        entry: uv run --no-sync python -m tools.change_scope --run-tests
         language: system
         pass_filenames: false
         always_run: true

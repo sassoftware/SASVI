@@ -149,7 +149,10 @@ Measure live-suite coverage without enforcing a live coverage gate:
 ## CI
 
 CI runs [`tools/verify.py`](./tools/verify.py) on Python 3.11 through 3.14 via
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml). A pull request that changes only
+`examples/` and `website/` runs the docs build and the notebook and docs tests instead;
+[`tools/change_scope.py`](./tools/change_scope.py) decides. Every push to `main` runs
+everything.
 
 ## Releases
 

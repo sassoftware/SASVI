@@ -27,7 +27,58 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    # A pull request that touches only examples/ and website/ cannot change the
+    # package. It skips verify, cli-highest and package, and runs the notebook
+    # and docs tests instead (examples-and-docs). A push to main always runs
+    # everything. tools/change_scope.py decides; the pre-push hook uses it too.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            echo "scope=$(python3 -m tools.change_scope --base "$BASE")" >> "$GITHUB_OUTPUT"
+          else
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+          fi
+
+  examples-and-docs:
+    needs: changes
+    if: needs.changes.outputs.scope == 'docs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install uv
+        run: python -m pip install --upgrade pip "uv==0.9.22"
+      - name: Install from lockfile
+        run: |
+          uv lock --check
+          uv sync --frozen --group dev
+      - name: Notebook and docs tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: .venv/bin/python -m tools.change_scope --run-tests --base "$BASE"
+
   verify:
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -166,6 +217,8 @@ jobs:
     # The other jobs install the frozen lock. A fresh `pip install "sasvi[cli]"`
     # can resolve newer releases than the lock pins, so this job upgrades the
     # declared requirements to their newest allowed releases and runs the suite.
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -188,6 +241,8 @@ jobs:
     # tools/wheel_smoke.py builds the wheel, installs it into a clean venv and
     # imports it from a directory holding no source. It runs on all three
     # systems because the project claims "Operating System :: OS Independent".
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
