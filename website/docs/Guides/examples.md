@@ -17,8 +17,8 @@ Use the docs layers for different questions:
 - [`examples/insights_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/insights_examples.ipynb) for insight cell builders and sheet layout patterns
 - [`examples/workspaces_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/workspaces_examples.ipynb) for a workspace-focused walkthrough of nodes, relationships, layout, duplication, and cleanup
 - [`examples/alerts_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/alerts_examples.ipynb) for alert retrieval, scenario-fired events, and alert creation patterns
-- [`examples/admin_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/admin_examples.ipynb) for `sasvi.admin` metadata, reference lists, stored GeoJSON shapes, and search synonyms
-- [`examples/bulk_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/bulk_examples.ipynb) for bulk document/link upsert and async-job submission
+- [`examples/admin_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/admin_examples.ipynb) for `sasvi.admin` metadata, reference lists, stored GeoJSON shapes, search synonyms, indexing and configuration export
+- [`examples/bulk_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/bulk_examples.ipynb) for bulk document/link upsert and a scoped index job
 - [`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_cascading_data.ipynb) for a low-level `sasvi.custom` cascading-reference-data workflow
 - [`examples/custom_endpoints/custom_endpoints_entity_fields.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_entity_fields.ipynb) for a low-level `sasvi.custom` workflow that adds an attribute to an internal entity type
 - [`examples/search_examples.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/search_examples.ipynb) for search result hydration and advanced SAND helpers
@@ -43,19 +43,18 @@ pip install sasvi python-dotenv jupyter
 Set the variables in your shell, or put them in `.env` at the repository root (it is
 git-ignored), then start Jupyter from the `examples/` directory.
 
-Only `search_examples.ipynb` is read-only. Every other notebook writes to the tenant only
-after you set `RUN_WRITES = True` in its settings cell. Reads run first; the writes change
-only objects the notebook creates, and its clean-up cell deletes them. Some writes cannot be
-undone:
+The notebooks are meant to be run cell by cell. Only `search_examples.ipynb` is read-only.
+Every other notebook writes as you go, so run them against a test tenant. They read existing
+data but change only objects they create, and their last section deletes those objects. A
+few writes cannot be undone:
 
-- `alerts_examples.ipynb` rates and dispositions alerts that already exist, and the alert it
-  creates stays on the tenant (the clean-up closes it when the domain offers a disposition
-  that closes at once and needs no input).
+- `alerts_examples.ipynb` leaves its alert on the tenant, closed, because alerts cannot be
+  deleted.
 - `admin_examples.ipynb` creates a reference list, which the API can only archive, not delete.
 - `custom_endpoints/custom_endpoints_entity_fields.ipynb` adds a field to an entity type for
   good.
 
-Run writes against a non-production tenant.
+If you stop a notebook before its last section, delete what it created in Visual Investigator.
 
 ## Companion pages
 

@@ -292,7 +292,7 @@ response = client.custom.put(
 response.raise_for_status()
 ```
 
-The companion notebook includes create, read/print, and update cells with a disposable hierarchy
+The companion notebook creates, reads, updates and deletes a hierarchy with a disposable
 name:
 
 - [`examples/custom_endpoints/custom_endpoints_cascading_data.ipynb`](https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_cascading_data.ipynb)
