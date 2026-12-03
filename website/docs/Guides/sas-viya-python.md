@@ -1,11 +1,18 @@
 # Installing `sasvi` into the SAS Viya Python
 
-How to make `import sasvi` work inside the Python that **SAS Configurator for
-Open Source** (`sas-pyconfig`) builds for Viya, so PROC PYTHON, SAS Studio
-Python steps, and SAS Intelligent Decisioning can use the SDK.
+How to make `import sasvi` work inside the Python that
+[SAS Configurator for Open Source](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/n1jhbuokcenv3zn11g6kgqrb7xge.htm)
+(`sas-pyconfig`) builds for Viya, so PROC PYTHON, SAS Studio Python steps, and
+SAS Intelligent Decisioning can use the SDK.
 
 This is an administrator task. You need `kubectl` access to the Viya namespace
 and, for the last step, write access to the deployment assets.
+
+This page covers only adding `sasvi` to a profile that already works. To set up
+Python in Viya first, follow the SAS instructions to
+[configure Python integration](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p0g316mrti30tbn1ikah8dph7twz.htm).
+The links to SAS documentation open the latest Viya release. If yours is older,
+switch the version on that page.
 
 ## What you add
 
@@ -23,9 +30,12 @@ sasvi==<version>
 
 ## Before you start
 
-- The profile must build **Python 3.11 or later**. Check `python_tarball`.
+- The profile must build **Python 3.11 or later**. Check `python_tarball`, one of
+  the [profile options](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p0kaxaz5x6y3oin1vqnednekblm7.htm).
 - The build pod needs to reach PyPI, or an index that mirrors it. Check
-  `pip_index_url` and `pip_extra_url`; `none` means plain public PyPI.
+  `pip_index_url` and `pip_extra_url`; `none` means plain public PyPI. SAS lists
+  the sites to open in the firewall under
+  [Requirements for Open-Source Integration](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/n05j01yd16icw8n1qd03ty4c4jan.htm).
 - Substitute your own namespace for `viya` below if it differs.
 
 ## Step 1. Pick the version
@@ -91,7 +101,10 @@ regenerates the ConfigMap from the deployment assets and discards this change.
 
 ## Step 4. Run the pyconfig job
 
-The job reads the ConfigMap at startup, so save the configuration first.
+The job reads the ConfigMap at startup, so save the configuration first. SAS's
+own procedure, which edits the ConfigMap with `kubectl edit` and deletes the
+previous job first, is
+[Run the sas-pyconfig Job Manually](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/n09x4mz6i4ygb2n12p0804tvajpt.htm).
 
 ```bash
 kubectl -n viya create job sas-pyconfig-manual --from=cronjob/sas-pyconfig
@@ -183,7 +196,8 @@ after which nothing declares `sasvi` and it is no longer reinstalled. **This ste
 is not optional if the change should survive a redeployment.**
 
 The file is `$deploy/site-config/sas-pyconfig/change-configuration.yaml`. The
-mechanism SAS documents is a `PatchTransformer`, not a `ConfigMapGenerator`.
+mechanism [SAS documents](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p0g316mrti30tbn1ikah8dph7twz.htm)
+is a `PatchTransformer`, not a `ConfigMapGenerator`.
 
 **Look before you write.** On a deployment that has ever been customised this
 file already exists and is already listed under `transformers:` in
@@ -248,8 +262,10 @@ Three things to get right:
   at build time.
 - Reference the file from `kustomization.yaml` under `transformers:`.
 
-Then rebuild and apply as usual. Delete any completed `sas-pyconfig` job first,
-because `spec.template` is immutable and a leftover job makes the apply fail:
+Then rebuild and apply
+[as for any configuration change](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyml0phy0dkr/n0t3ayj6hmqhwln1cnttwdv1qxpc.htm).
+Delete any completed `sas-pyconfig` job first, because `spec.template` is
+immutable and a leftover job makes the apply fail:
 
 ```bash
 kubectl -n viya delete job sas-pyconfig --ignore-not-found
@@ -303,3 +319,13 @@ skip path is inferred from it.
 Once installed, a SAS session can hand its own bearer token to the SDK. See
 [`examples/sas_studio_example.py`](https://github.com/sassoftware/SASVI/blob/main/examples/sas_studio_example.py)
 and the [Authentication guide](./authentication.md).
+
+## Related SAS documentation
+
+- [Integration with External Languages](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/titlepage.htm)
+- [Deploying and Using SAS Configurator for Open Source](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p0thq20dh3hv7qn19lo6gmlp6vir.htm)
+- [Upgrading Software with SAS Configurator for Open Source](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p0680bko7a6zpbn1soqy3ac31xcq.htm)
+- [Enabling External Language Access](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p1w497jp1mernzn16dayugs6i7if.htm)
+- [Enabling Python Integration with SAS Micro Analytic Service](https://go.documentation.sas.com/doc/en/itopscdc/default/dplyexternlang/p1ut6m77v75cz5n1thuqsjn6wvy5.htm)
+- [PYTHON procedure](https://go.documentation.sas.com/doc/en/pgmsascdc/default/proc/p1iycdzbxw2787n178ysea5ghk6l.htm)
+- [Configuring Support for Python Code Files](https://go.documentation.sas.com/doc/en/edmcdc/default/edmag/p19zvigxhpc3hdn1lblpiy03v7gj.htm) in SAS Intelligent Decisioning
