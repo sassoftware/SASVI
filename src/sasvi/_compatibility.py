@@ -52,7 +52,7 @@ class ViyaCadence:
 # Update together with the matrix in website/docs/concepts/compatibility-and-viya-cadence.md and the
 # README compatibility table; tests/test_compatibility_docs.py fails when they disagree.
 _VIYA_CADENCES: tuple[ViyaCadence, ...] = (
-    ViyaCadence("Stable", "2026.10", datetime.date(2026, 11, 30)),
+    ViyaCadence("Stable", "2026.10", datetime.date(2026, 12, 2)),
 )
 
 

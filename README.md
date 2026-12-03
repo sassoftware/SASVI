@@ -82,6 +82,7 @@ To see what your installed `sasvi` was built against, run `sasvi version` or cal
 
 | sasvi package version | Viya Stable | Viya LTS | Notes |
 | --- | --- | --- | --- |
+| `0.2.1` | 2026.10 | None yet | Notebook login fix, live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 | `0.2.0` | 2026.10 | None yet | Live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 | `0.1.0` | 2026.10 | None yet | Initial version, live-verified on Stable 2026.10, Python 3.11 to 3.14 |
 

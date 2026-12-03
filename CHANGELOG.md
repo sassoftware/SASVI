@@ -5,7 +5,7 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
-## Unreleased
+## 0.2.1 (2026-12-02)
 
 - Fixed. The default `AuthorizationCodeTokenProvider` prompt raised `AuthConfigurationError`
   in a Jupyter notebook, because a kernel's standard input is not a terminal. In a running cell it
