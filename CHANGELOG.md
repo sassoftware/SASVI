@@ -5,6 +5,15 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
+## Unreleased
+
+- Fixed. The default `AuthorizationCodeTokenProvider` prompt raised `AuthConfigurationError`
+  in a Jupyter notebook, because a kernel's standard input is not a terminal. In a running cell it
+  now reads the code through the notebook's masked input box. Without a terminal or a running cell
+  it still raises instead of waiting on standard input, which includes a notebook thread or task
+  that asks for a token after its cell has finished. When the notebook cannot answer input
+  requests, the error says how to finish the login with `svi.auth.authorize(code=...)`.
+
 ## 0.2.0 (2026-11-30)
 
 - Changed (breaking). Removed workflow definition updates:

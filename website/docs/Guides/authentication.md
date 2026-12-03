@@ -49,6 +49,38 @@ Cleanup note:
 The user authenticates as themselves, and there is no separate token bootstrap step to explain
 first, which is why exploratory scripts and notebooks start here.
 
+### Where the code prompt runs
+
+After you sign in, SAS Logon shows an authorization code (or redirects to a callback URL). The
+default prompt asks for it without echoing it. It works in a terminal and in a running Jupyter
+notebook cell, where it shows a masked input box in the cell output. Paste either the code or the
+full callback URL.
+
+Anywhere else the default prompt raises `AuthConfigurationError` instead of waiting on standard
+input. That includes a server, a scheduled job, and a notebook thread or task that asks for a
+token after its cell has finished. In a notebook, sign in from a cell first, for example with
+`svi.verify_connection()`, and start background work afterwards.
+
+Some notebook front ends cannot answer input requests. There the prompt prints the authorization
+URL and then raises `AuthConfigurationError`, and the provider keeps that login pending. Sign in at
+the printed URL and finish the login in the next cell:
+
+```python
+svi.auth.authorize(code="<code or callback URL>")
+```
+
+Call it on `svi.auth`, not on the provider you constructed. `SVIClient` copies a provider to give
+it the base URL, and only that copy holds the PKCE verifier for the printed URL. The code is
+single-use, so the one left in the cell is spent once the call returns.
+
+An application with its own way to ask the user, such as a dialog or a web form, passes
+`prompt_for_code=`. The callable receives the authorization URL and returns the code or the
+callback URL. A callable that calls `input()` or `getpass.getpass()` works only where the default
+prompt already works.
+
+A run that nobody attends, such as nbconvert, papermill or a scheduled job, should use
+`ClientCredentialsTokenProvider` instead.
+
 ## Follow with username and password
 
 Use this next in controlled development or smoke-test environments:
