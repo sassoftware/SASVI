@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Examples | SASVI Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://sassoftware.github.io/SASVI/Guides/examples/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Examples | SASVI Documentation"><meta data-rh="true" name="description" content="This page is for the practitioner who wants longer walkthroughs than the task guides."><meta data-rh="true" property="og:description" content="This page is for the practitioner who wants longer walkthroughs than the task guides."><link data-rh="true" rel="icon" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><link data-rh="true" rel="canonical" href="https://sassoftware.github.io/SASVI/Guides/examples/"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Guides/examples/" hreflang="en"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Guides/examples/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"How-to Guides","item":"https://sassoftware.github.io/SASVI/Guides/"},{"@type":"ListItem","position":2,"name":"Notebook walkthroughs","item":"https://sassoftware.github.io/SASVI/Guides/examples"}]}</script><link rel="stylesheet" href="/SASVI/assets/css/styles.f99caa3e.css">
-<script src="/SASVI/assets/js/runtime~main.8a2378a6.js" defer="defer"></script>
+<script src="/SASVI/assets/js/runtime~main.2ca0c0ed.js" defer="defer"></script>
 <script src="/SASVI/assets/js/main.3822c19c.js" defer="defer"></script>
 </head>
 <body>
@@ -27,8 +27,8 @@
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/insights_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/insights_examples.ipynb</code></a> for insight cell builders and sheet layout patterns</li>
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/workspaces_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/workspaces_examples.ipynb</code></a> for a workspace-focused walkthrough of nodes, relationships, layout, duplication, and cleanup</li>
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/alerts_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/alerts_examples.ipynb</code></a> for alert retrieval, scenario-fired events, and alert creation patterns</li>
-<li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/admin_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/admin_examples.ipynb</code></a> for <code>sasvi.admin</code> metadata, reference lists, stored GeoJSON shapes, and search synonyms</li>
-<li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/bulk_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/bulk_examples.ipynb</code></a> for bulk document/link upsert and async-job submission</li>
+<li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/admin_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/admin_examples.ipynb</code></a> for <code>sasvi.admin</code> metadata, reference lists, stored GeoJSON shapes, search synonyms, indexing and configuration export</li>
+<li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/bulk_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/bulk_examples.ipynb</code></a> for bulk document/link upsert and a scoped index job</li>
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_cascading_data.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/custom_endpoints/custom_endpoints_cascading_data.ipynb</code></a> for a low-level <code>sasvi.custom</code> cascading-reference-data workflow</li>
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/custom_endpoints/custom_endpoints_entity_fields.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/custom_endpoints/custom_endpoints_entity_fields.ipynb</code></a> for a low-level <code>sasvi.custom</code> workflow that adds an attribute to an internal entity type</li>
 <li class=""><a href="https://github.com/sassoftware/SASVI/blob/main/examples/search_examples.ipynb" target="_blank" rel="noopener noreferrer" class=""><code>examples/search_examples.ipynb</code></a> for search result hydration and advanced SAND helpers</li>
@@ -46,19 +46,18 @@ Jupyter is a dependency of <code>sasvi</code>, so install all three:</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">pip </span><span class="token function" style="color:#d73a49">install</span><span class="token plain"> sasvi python-dotenv jupyter</span><br></div></code></pre></div></div>
 <p>Set the variables in your shell, or put them in <code>.env</code> at the repository root (it is
 git-ignored), then start Jupyter from the <code>examples/</code> directory.</p>
-<p>Only <code>search_examples.ipynb</code> is read-only. Every other notebook writes to the tenant only
-after you set <code>RUN_WRITES = True</code> in its settings cell. Reads run first; the writes change
-only objects the notebook creates, and its clean-up cell deletes them. Some writes cannot be
-undone:</p>
+<p>The notebooks are meant to be run cell by cell. Only <code>search_examples.ipynb</code> is read-only.
+Every other notebook writes as you go, so run them against a test tenant. They read existing
+data but change only objects they create, and their last section deletes those objects. A
+few writes cannot be undone:</p>
 <ul>
-<li class=""><code>alerts_examples.ipynb</code> rates and dispositions alerts that already exist, and the alert it
-creates stays on the tenant (the clean-up closes it when the domain offers a disposition
-that closes at once and needs no input).</li>
+<li class=""><code>alerts_examples.ipynb</code> leaves its alert on the tenant, closed, because alerts cannot be
+deleted.</li>
 <li class=""><code>admin_examples.ipynb</code> creates a reference list, which the API can only archive, not delete.</li>
 <li class=""><code>custom_endpoints/custom_endpoints_entity_fields.ipynb</code> adds a field to an entity type for
 good.</li>
 </ul>
-<p>Run writes against a non-production tenant.</p>
+<p>If you stop a notebook before its last section, delete what it created in Visual Investigator.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="companion-pages">Companion pages<a href="#companion-pages" class="hash-link" aria-label="Direct link to Companion pages" title="Direct link to Companion pages" translate="no">​</a></h2>
 <ul>
 <li class=""><a class="" href="/SASVI/Guides/Examples/Alert-Creation-Notebook/">Alert creation notebook walkthrough</a></li>

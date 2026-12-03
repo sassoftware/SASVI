@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Development workflow | SASVI Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://sassoftware.github.io/SASVI/Contributing/Development-Workflow/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Development workflow | SASVI Documentation"><meta data-rh="true" name="description" content="All development happens in this repository, in the open, for maintainers and"><meta data-rh="true" property="og:description" content="All development happens in this repository, in the open, for maintainers and"><link data-rh="true" rel="icon" href="https://raw.githubusercontent.com/sassoftware/.github/refs/heads/main/assets/sas.png"><link data-rh="true" rel="canonical" href="https://sassoftware.github.io/SASVI/Contributing/Development-Workflow/"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Development-Workflow/" hreflang="en"><link data-rh="true" rel="alternate" href="https://sassoftware.github.io/SASVI/Contributing/Development-Workflow/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Development workflow","item":"https://sassoftware.github.io/SASVI/Contributing/Development-Workflow"}]}</script><link rel="stylesheet" href="/SASVI/assets/css/styles.f99caa3e.css">
-<script src="/SASVI/assets/js/runtime~main.8a2378a6.js" defer="defer"></script>
+<script src="/SASVI/assets/js/runtime~main.2ca0c0ed.js" defer="defer"></script>
 <script src="/SASVI/assets/js/main.3822c19c.js" defer="defer"></script>
 </head>
 <body>
@@ -27,16 +27,21 @@ contributors branch in a fork.</li>
 The commit hooks run the quick checks: formatting, lint, source headers,
 pinned actions, the lock and a secrets scan. The push hooks run type
 checking, the sync/async twin check, the API snapshot and the offline
-tests.</li>
+tests. A push that changes only <code>examples/</code> and <code>website/</code> runs just the
+notebook and docs tests.</li>
 <li class="">Commit with <code>git commit -s</code>. See the
 <a href="https://github.com/sassoftware/SASVI/blob/main/CONTRIBUTING.md#contribution-workflow" target="_blank" rel="noopener noreferrer" class="">contribution workflow</a>
 for the sign-off and the AI-assistance lines.</li>
 <li class="">Before you open the pull request, run the full gate:
 <code>.venv/bin/python -m tools.verify</code>. The hooks are an early warning, not a
-replacement for it.</li>
+replacement for it. A change limited to <code>examples/</code> and <code>website/</code> needs
+only the notebook and docs tests:
+<code>.venv/bin/python -m tools.change_scope --run-tests --base origin/main</code>.</li>
 <li class="">Open a pull request against <code>main</code>. CI runs the gate on Python 3.11 to
 3.14, the newest allowed dependencies, the docs build, and the wheel on
-Linux, macOS and Windows.</li>
+Linux, macOS and Windows. For a pull request that changes only <code>examples/</code>
+and <code>website/</code>, CI runs the docs build and the notebook and docs tests
+instead. Every push to <code>main</code> runs everything.</li>
 <li class="">A maintainer reviews it and squash-merges it once CI is green.</li>
 </ol>
 <p>Dependabot opens its weekly update pull requests the same way. They get the
