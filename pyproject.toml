@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sasvi"
-version = "0.2.0"
+version = "0.2.1"
 description = "Python SDK and CLI for SAS Visual Investigator: task-oriented services over the REST APIs."
 readme = "README.md"
 requires-python = ">=3.11"

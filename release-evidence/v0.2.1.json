@@ -1,0 +1,24 @@
+{
+  "version": "0.2.1",
+  "date": "2026-12-03",
+  "tier": "3",
+  "counts": {
+    "passed": 154,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 6
+  },
+  "trees": {
+    "src": "60168fffe92e734b07b91afd1b09bff2628b5788",
+    "tests": "548a26a491596a275dd6c984a210071e9d3df0d8"
+  },
+  "service_api_versions": {
+    "svi-alert": 2,
+    "svi-datahub": 11,
+    "svi-sand": 11,
+    "svi-transport": 2,
+    "files": 9,
+    "folders": 7,
+    "SASLogon": 1
+  }
+}

@@ -24,11 +24,11 @@ Verify the install:
 
 ```bash
 sasvi --version
-# sasvi 0.2.0
+# sasvi 0.2.1
 
 # The legacy `sasvi version` subcommand still works for back-compat:
 sasvi version
-# sasvi 0.2.0
+# sasvi 0.2.1
 ```
 
 If `sasvi` isn't on your `PATH`, you can also invoke the CLI as a module:
@@ -64,7 +64,7 @@ Sample output:
 │ auth-acquire │ PASS   │ token acquired (len=512)                             │
 │ connection   │ PASS   │ metadata reachable                                   │
 │ identity     │ PASS   │ analyst.user                                         │
-│ compat       │ PASS   │ sdk 0.2.0                                            │
+│ compat       │ PASS   │ sdk 0.2.1                                            │
 │ spec-manifest│ PASS   │ alerts v9, datahub v11, ... (generator 0.29.1)       │
 └──────────────┴────────┴──────────────────────────────────────────────────────┘
 All checks passed.
@@ -507,7 +507,7 @@ credential, which makes it a useful probe in deployment-specific scripts.
 
 Print the installed `sasvi` SDK version, the SAS Viya cadences it was built against, the service
 API majors it was generated from, and the Python version. Under `--json` the envelope's `data` is
-`{"version": "0.2.0", "compatibility": {...}}`, with the same fields as `sasvi.compatibility()`. It
+`{"version": "0.2.1", "compatibility": {...}}`, with the same fields as `sasvi.compatibility()`. It
 makes no network call. The top-level `sasvi --version` flag prints only the version.
 
 ### `sasvi raw`
