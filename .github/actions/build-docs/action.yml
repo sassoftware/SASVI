@@ -20,7 +20,7 @@ runs:
         rm -rf website/docs/api/generated
         .venv/bin/python -m tools.render_api_reference
         .venv/bin/python -m tools.merge_api_reference website/docs/api/generated
-    - uses: actions/setup-node@v7.1.0
+    - uses: actions/setup-node@v7.2.0
       with:
         # Node 22, as in ci.yml and website/package.json engines.
         node-version: 22
