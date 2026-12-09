@@ -61,7 +61,7 @@ dev = [
   # generator, the live-fixture manifest and the tests read YAML. 6.0 has
   # no wheel for Python 3.12+ and its sdist no longer builds.
   "PyYAML>=6.0.3,<7",
-  "coverage==7.17.4",
+  "coverage==7.18.0",
   "mypy==2.4.1",
   "openapi-python-client==0.30.0",
   "pre-commit==4.7.0",
