@@ -210,7 +210,7 @@ def _select_active_queue_id(
         return None
     queues = [
         queue
-        for queue in client.admin.queues.list()
+        for queue in client.admin.queues.list_all()
         if getattr(queue, "domain_id", None) == domain_id
         and _normalized(getattr(queue, "queue_status", "")) == "active"
         and isinstance(getattr(queue, "queue_id", None), str)
