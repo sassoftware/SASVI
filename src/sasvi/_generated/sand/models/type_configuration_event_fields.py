@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 from __future__ import annotations
 
-import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
@@ -31,15 +30,15 @@ class TypeConfigurationEventFields:
                 compared to other events defined for this object type.
             label (str | Unset): Optional tokenized text defining a short summary for this event.
             description (str | Unset): Optional tokenized text defining a longer summary for this event.
-            point_timestamp (datetime.datetime | Unset): Optional tokenized text defining the point-in-time value for this
-                event as an ISO formatted string. This is tokenized to allow the date and time portions of the ISO formatted
-                string to be extracted from different fields.
-            interval_start_timestamp (datetime.datetime | Unset): Optional tokenized text defining the interval start time
-                for this event as an ISO formatted string. This is tokenized to allow the date and time portions of the ISO
-                formatted string to be extracted from different fields.
-            interval_end_timestamp (datetime.datetime | Unset): Optional tokenized text defining the interval end time for
-                this event as an ISO formatted string. This is tokenized to allow the date and time portions of the ISO
-                formatted string to be extracted from different fields.
+            point_timestamp (str | Unset): Optional tokenized text defining the point-in-time value for this event as an ISO
+                formatted string. This is tokenized to allow the date and time portions of the ISO formatted string to be
+                extracted from different fields.
+            interval_start_timestamp (str | Unset): Optional tokenized text defining the interval start time for this event
+                as an ISO formatted string. This is tokenized to allow the date and time portions of the ISO formatted string to
+                be extracted from different fields.
+            interval_end_timestamp (str | Unset): Optional tokenized text defining the interval end time for this event as
+                an ISO formatted string. This is tokenized to allow the date and time portions of the ISO formatted string to be
+                extracted from different fields.
             longitude (str | Unset): Optional field specifier for a field containing a valid longitude value to use when
                 populating the location field for this event. (See the complete media type example.)
             latitude (str | Unset): Optional field specifier for a field containing a valid latitude value to use when
@@ -51,9 +50,9 @@ class TypeConfigurationEventFields:
     category: str | Unset = UNSET
     label: str | Unset = UNSET
     description: str | Unset = UNSET
-    point_timestamp: datetime.datetime | Unset = UNSET
-    interval_start_timestamp: datetime.datetime | Unset = UNSET
-    interval_end_timestamp: datetime.datetime | Unset = UNSET
+    point_timestamp: str | Unset = UNSET
+    interval_start_timestamp: str | Unset = UNSET
+    interval_end_timestamp: str | Unset = UNSET
     longitude: str | Unset = UNSET
     latitude: str | Unset = UNSET
     geo_json: str | Unset = UNSET
@@ -66,17 +65,11 @@ class TypeConfigurationEventFields:
 
         description = self.description
 
-        point_timestamp: str | Unset = UNSET
-        if not isinstance(self.point_timestamp, Unset):
-            point_timestamp = self.point_timestamp.isoformat()
+        point_timestamp = self.point_timestamp
 
-        interval_start_timestamp: str | Unset = UNSET
-        if not isinstance(self.interval_start_timestamp, Unset):
-            interval_start_timestamp = self.interval_start_timestamp.isoformat()
+        interval_start_timestamp = self.interval_start_timestamp
 
-        interval_end_timestamp: str | Unset = UNSET
-        if not isinstance(self.interval_end_timestamp, Unset):
-            interval_end_timestamp = self.interval_end_timestamp.isoformat()
+        interval_end_timestamp = self.interval_end_timestamp
 
         longitude = self.longitude
 
@@ -117,32 +110,17 @@ class TypeConfigurationEventFields:
 
         description = d.pop("description", UNSET)
 
-        _point_timestamp = d.pop("pointTimestamp", UNSET)
-        if _point_timestamp is None:
-            _point_timestamp = null_as_unset(cls.__name__, "pointTimestamp")
-        point_timestamp: datetime.datetime | Unset
-        if isinstance(_point_timestamp, Unset):
-            point_timestamp = UNSET
-        else:
-            point_timestamp = datetime.datetime.fromisoformat(_point_timestamp)
+        point_timestamp = d.pop("pointTimestamp", UNSET)
+        if point_timestamp is None:
+            point_timestamp = null_as_unset(cls.__name__, "pointTimestamp")
 
-        _interval_start_timestamp = d.pop("intervalStartTimestamp", UNSET)
-        if _interval_start_timestamp is None:
-            _interval_start_timestamp = null_as_unset(cls.__name__, "intervalStartTimestamp")
-        interval_start_timestamp: datetime.datetime | Unset
-        if isinstance(_interval_start_timestamp, Unset):
-            interval_start_timestamp = UNSET
-        else:
-            interval_start_timestamp = datetime.datetime.fromisoformat(_interval_start_timestamp)
+        interval_start_timestamp = d.pop("intervalStartTimestamp", UNSET)
+        if interval_start_timestamp is None:
+            interval_start_timestamp = null_as_unset(cls.__name__, "intervalStartTimestamp")
 
-        _interval_end_timestamp = d.pop("intervalEndTimestamp", UNSET)
-        if _interval_end_timestamp is None:
-            _interval_end_timestamp = null_as_unset(cls.__name__, "intervalEndTimestamp")
-        interval_end_timestamp: datetime.datetime | Unset
-        if isinstance(_interval_end_timestamp, Unset):
-            interval_end_timestamp = UNSET
-        else:
-            interval_end_timestamp = datetime.datetime.fromisoformat(_interval_end_timestamp)
+        interval_end_timestamp = d.pop("intervalEndTimestamp", UNSET)
+        if interval_end_timestamp is None:
+            interval_end_timestamp = null_as_unset(cls.__name__, "intervalEndTimestamp")
 
         longitude = d.pop("longitude", UNSET)
 
