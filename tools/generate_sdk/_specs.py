@@ -103,7 +103,7 @@ SERVICE_SPECS: dict[str, ServiceSpec] = {
         spec_title="Files",
         spec_version="9",
         url=PORTAL_SPEC_URL.format(slug="files-v9"),
-        sha256="b75d3283a161af3b11ca0ded3d4fc9ef2009b43319f7312d854b8d0d4a67ffc9",
+        sha256="962c4e8916ce8a062d817bcc9b65754d353379089f088dcd76424b92fc6d4d0a",
     ),
     "folders": ServiceSpec(
         key="folders",
