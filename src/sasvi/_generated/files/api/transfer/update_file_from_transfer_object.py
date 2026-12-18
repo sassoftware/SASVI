@@ -81,7 +81,8 @@ def sync_detailed(
 ) -> Response[Error2 | FileResourceSummary]:
     """Update a file resource from a transfer object
 
-     Updates a file resource using a transfer object payload.
+     Updates a file resource using a transfer object payload. The decoded file resource ID must match
+    fileId when provided; otherwise, fileId is used.
 
     Args:
         file_id (str):
@@ -116,7 +117,8 @@ def sync(
 ) -> Error2 | FileResourceSummary | None:
     """Update a file resource from a transfer object
 
-     Updates a file resource using a transfer object payload.
+     Updates a file resource using a transfer object payload. The decoded file resource ID must match
+    fileId when provided; otherwise, fileId is used.
 
     Args:
         file_id (str):
@@ -146,7 +148,8 @@ async def asyncio_detailed(
 ) -> Response[Error2 | FileResourceSummary]:
     """Update a file resource from a transfer object
 
-     Updates a file resource using a transfer object payload.
+     Updates a file resource using a transfer object payload. The decoded file resource ID must match
+    fileId when provided; otherwise, fileId is used.
 
     Args:
         file_id (str):
@@ -179,7 +182,8 @@ async def asyncio(
 ) -> Error2 | FileResourceSummary | None:
     """Update a file resource from a transfer object
 
-     Updates a file resource using a transfer object payload.
+     Updates a file resource using a transfer object payload. The decoded file resource ID must match
+    fileId when provided; otherwise, fileId is used.
 
     Args:
         file_id (str):

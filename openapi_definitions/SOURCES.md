@@ -25,7 +25,7 @@ registry).
 |---|---|---|---|---|
 | alerts | `svi-alert-v9-openapi.yml` | 9 | <https://developer.sas.com/api/apis/svi-alert-v9/specifications/openapi.yml> | `937eb5dbfb834ae2150b9f22f00385202a08f7251219be029b2d5ff1d91e675d` |
 | datahub | `svi-datahub-v11-openapi.yml` | 11 | <https://developer.sas.com/api/apis/svi-datahub-v11/specifications/openapi.yml> | `aae615a0895026a732b7c6711fc33d27b1d5d94918a6b6b3ae5fda7be2cdc870` |
-| files | `files-v9-openapi.yml` | 9 | <https://developer.sas.com/api/apis/files-v9/specifications/openapi.yml> | `b75d3283a161af3b11ca0ded3d4fc9ef2009b43319f7312d854b8d0d4a67ffc9` |
+| files | `files-v9-openapi.yml` | 9 | <https://developer.sas.com/api/apis/files-v9/specifications/openapi.yml> | `962c4e8916ce8a062d817bcc9b65754d353379089f088dcd76424b92fc6d4d0a` |
 | folders | `folders-v7-openapi.yml` | 7 | <https://developer.sas.com/api/apis/folders-v7/specifications/openapi.yml> | `a60915e2ad7d85532ccdd31a0d53f8518cc884d10926e52306e87d99a828c688` |
 | sand | `svi-sand-v11-openapi.yml` | 11 | <https://developer.sas.com/api/apis/svi-sand-v11/specifications/openapi.yml> | `c834045df3ec5b6d5362d4632bc10845d1397706ffc17fdf6799948c02949d38` |
 | saslogon | `SASLogon-v1-openapi.yml` | 1 | <https://developer.sas.com/api/apis/SASLogon-v1/specifications/openapi.yml> | `27551f8e48fd72c24fb543834677537c18f33cc2d6b750eb10c4c40c79f069b2` |
