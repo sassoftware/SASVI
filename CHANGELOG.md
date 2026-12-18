@@ -5,6 +5,14 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
+## Unreleased
+
+- Fixed. `admin.search_types.update` refused any SAND type that has events, and reading such a
+  type through the generated model raised `ValueError`. SAND writes an event's timestamps as
+  tokenized text such as `"{last_seen_at}"`, but the spec typed them as date-times. The
+  `pointTimestamp`, `intervalStartTimestamp` and `intervalEndTimestamp` attributes of
+  `sasvi.types.sand.TypeConfigurationEventFields` are now `str` instead of `datetime.datetime`.
+
 ## 0.2.1 (2026-12-02)
 
 - Fixed. The default `AuthorizationCodeTokenProvider` prompt raised `AuthConfigurationError`

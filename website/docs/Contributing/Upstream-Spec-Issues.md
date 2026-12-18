@@ -78,6 +78,7 @@ the per-patch ids, exact target files, and upstream notes.
 | 9b | Pre-generation spec normalization | Add the two scenario keys `scenarioRep` omits | API/spec | Yes |
 | 9c | Pre-generation spec normalization | Type the queue-metrics response items | API/spec | Yes |
 | 10 | Pre-generation spec normalization | Remove generic `application/json` variants for SAND when vendor types exist | API/spec | Yes |
+| 10b | Pre-generation spec normalization | Type SAND's tokenized event timestamps as plain strings | API/spec | Yes |
 | 11 | Pre-generation spec normalization | Remove non-JSON vendor variants when JSON is already available | API/spec | Yes |
 | 11b | Pre-generation spec normalization | Collapse duplicate binary request media types | API/spec | Yes |
 | 12 | Pre-generation spec normalization | Rename specific schemas to avoid collisions | Generator limitation / spec naming quality | Partial |
@@ -1336,6 +1337,24 @@ What the upstream fix would need:
 - declare 206 on `/graphs` and `/traversals`, with the `graph` body and what each partial
   outcome means
 - add `errors` (an array of `error2`) to the `graph` schema
+
+Priority:
+- `Medium`
+
+### SAND event timestamps are tokenized text, but typed as `date-time` (live)
+
+A SAND type's event prescription names record fields in braces, such as
+`"pointTimestamp": "{last_seen_at}"`, and SAND fills them in when it extracts an event. The
+descriptions of `pointTimestamp`, `intervalStartTimestamp` and `intervalEndTimestamp` in
+`typeConfigurationEventFields` call them tokenized text, and the spec's own examples use tokens,
+but all three are typed `format: date-time`. The generated model parsed them with
+`datetime.fromisoformat`, so a type configuration with events failed to load, and
+`admin.search_types.update` refused to send the body `admin.search_types.get` had just returned
+(live, 2026-12-17). `untype_tokenized_event_timestamps` drops the format, and it fails the
+generation once upstream has dropped it.
+
+What the upstream fix would need:
+- type the three properties as plain strings, and describe the token syntax there
 
 Priority:
 - `Medium`

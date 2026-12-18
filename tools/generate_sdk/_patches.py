@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from ._compare import tree_digest
+from ._normalize import SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS
 from ._specs import ServiceSpec
 
 ALERTS_SCENARIO_VALUE_PATCH_PATH = "models/extended_scenario_fired_event_rep.py"
@@ -1318,9 +1319,9 @@ _BARE_ENUM_IMPORT_LINE = "from typing import Literal\n"
 _TOLERANT_ENUM_IMPORT = "from .._tolerant import unknown_enum\n"
 _TOLERANT_MODEL_IMPORT = "from .._tolerant import null_as_unset\n"
 _TYPES_IMPORT_PATTERN = re.compile(r"^from \.\.types import .*$", re.MULTILINE)
-_OPTIONAL_TYPED_POP_PATTERN = re.compile(
-    r'^(?P<pop>(?P<indent>[ ]+)(?P<name>_\w+) = d\.pop\(\s*"(?P<key>[^"]+)", UNSET\s*\)\n)'
-    r"(?P<next>.*)$",
+_OPTIONAL_POP_PATTERN = re.compile(
+    r'^(?P<pop>(?P<indent>[ ]+)(?P<name>\w+) = d\.pop\(\s*"(?P<key>[^"]+)", UNSET\s*\)\n)'
+    r"(?=(?P<next>.*)$)",
     re.MULTILINE,
 )
 _REQUIRED_LIST_POP_PATTERN = re.compile(
@@ -1464,26 +1465,34 @@ def _tolerate_unknown_enum_values(file_path: Path) -> int:
 def _tolerate_null_values(file_path: Path) -> tuple[int, int]:
     source = file_path.read_text()
     optional_sites = 0
+    # F-581: plain strings bypass the generator's _value conversion step.
+    # Without the null guard, SAND updates send null for unused timestamps.
+    timestamp_keys = (
+        SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS
+        if file_path.name == "type_configuration_event_fields.py"
+        else ()
+    )
 
     def _optional(match: re.Match[str]) -> str:
         nonlocal optional_sites
+        indent, name = match.group("indent"), match.group("name")
+        if not name.startswith("_") and match.group("key") not in timestamp_keys:
+            return match.group(0)
         # A key typed ``Any`` already carries None through without failing.
         if re.search(r"\bAny\b", match.group("next")):
             return match.group(0)
         optional_sites += 1
-        indent, name = match.group("indent"), match.group("name")
         return (
             f"{match.group('pop')}"
             f"{indent}if {name} is None:\n"
             f'{indent}    {name} = null_as_unset(cls.__name__, "{match.group("key")}")\n'
-            f"{match.group('next')}"
         )
 
     def _required_list(match: re.Match[str]) -> str:
         indent = match.group("indent")
         return f'{indent}{match.group("name")} = d.pop("{match.group("key")}") or []\n{indent}for '
 
-    rewritten = _OPTIONAL_TYPED_POP_PATTERN.sub(_optional, source)
+    rewritten = _OPTIONAL_POP_PATTERN.sub(_optional, source)
     rewritten, list_sites = _REQUIRED_LIST_POP_PATTERN.subn(_required_list, rewritten)
     if optional_sites:
         types_import = _TYPES_IMPORT_PATTERN.search(rewritten)

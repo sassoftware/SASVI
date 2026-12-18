@@ -1126,6 +1126,47 @@ def type_queue_metrics_items(spec: dict[str, Any]) -> None:
 
 GRAPH_PARTIAL_PATHS = ("/graphs", "/traversals")
 
+# SAND event field prescriptions are tokenized text such as "{last_seen_at}",
+# which SAND fills in from record fields when it extracts an event. The spec
+# says so in each description, and its own examples use tokens, but types the
+# three timestamps as `format: date-time`. The generated model parsed them with
+# `datetime.fromisoformat`, so any type configuration with events failed to
+# load, and `admin.search_types.update` refused to send one. Delete an entry
+# when upstream drops the format.
+SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS: tuple[str, ...] = (
+    "pointTimestamp",
+    "intervalStartTimestamp",
+    "intervalEndTimestamp",
+)
+
+
+def untype_tokenized_event_timestamps(spec: dict[str, Any]) -> None:
+    """Type SAND's tokenized event timestamps as plain strings.
+
+    Args:
+        spec: The SAND spec, edited in place.
+
+    Raises:
+        ValueError: When ``typeConfigurationEventFields`` or one of the listed
+            properties is missing, or a property is no longer a ``date-time``
+            string (upstream fixed it, so its entry in
+            ``SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS`` must go).
+    """
+    schema = spec.get("components", {}).get("schemas", {}).get("typeConfigurationEventFields")
+    if not isinstance(schema, dict):
+        raise ValueError("sand: schema typeConfigurationEventFields is missing")
+    properties = schema.get("properties", {})
+    for name in SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS:
+        prop = properties.get(name)
+        if not isinstance(prop, dict):
+            raise ValueError(f"sand: typeConfigurationEventFields.{name} is missing")
+        if prop.get("type") != "string" or prop.get("format") != "date-time":
+            raise ValueError(
+                f"sand: typeConfigurationEventFields.{name} is no longer a date-time string; "
+                "remove it from SAND_EVENT_FIELD_TOKENIZED_TIMESTAMPS"
+            )
+        del prop["format"]
+
 
 def accept_partial_graph_responses(spec: dict[str, Any]) -> None:
     """Declare the 206 that SAND's graph operations answer with a usable graph.
@@ -1323,6 +1364,7 @@ def normalize_spec_with_removals(
     if service.key == "sand":
         remove_generic_json_variants_for_sand(normalized)
         accept_partial_graph_responses(normalized)
+        untype_tokenized_event_timestamps(normalized)
     if service.key == "files":
         fix_raw_upload_operation(normalized)
     if service.key == "datahub":
