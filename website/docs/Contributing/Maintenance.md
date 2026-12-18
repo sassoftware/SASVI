@@ -269,6 +269,14 @@ re-provisions the `sdt_` namespace first; needs tier 3):
 .venv/bin/python -m tools.live_run --tier 3 --fresh
 ```
 
+To run part of the suite, pass test paths or node ids, or `-k`. A path
+replaces the default `tests/live` target:
+
+```bash
+.venv/bin/python -m tools.live_run --tier 3 tests/live/test_search_modes_live.py
+.venv/bin/python -m tools.live_run --tier 3 -k "synonym_mode or phonetic_mode"
+```
+
 Manage the `sdt_` fixture namespace directly (plan/verify are read-only;
 `destroy` requires `--yes`; `gc` removes config-plane `sdt_` orphans not in
 the manifest and is dry-run unless `--yes`):

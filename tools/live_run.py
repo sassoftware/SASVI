@@ -8,12 +8,15 @@ Wraps ``pytest --run-live`` with tier and smoke convenience flags::
     python -m tools.live_run --smoke             # quick smoke subset
     python -m tools.live_run --tier 3 --fresh    # destroy + re-provision first
     python -m tools.live_run --tier 3 --evidence # also record release evidence
+    python -m tools.live_run --tier 3 tests/live/test_search_live.py  # one file
 
 ``--tier`` exports ``SASVI_TEST_TIER`` for the tier-gating plugin; without the
 flag an already-exported value is kept, otherwise the default tier (2, data)
 is used. Any argument the runner does not recognize is passed through to
-pytest unchanged. Connection settings come from the standard flags, the
-environment, or the repo-root ``.env`` (autoloaded from any directory;
+pytest unchanged. A bare test path or node id replaces the default
+``tests/live`` target, so it narrows the run instead of adding to it.
+Connection settings come from the standard flags, the environment, or the
+repo-root ``.env`` (autoloaded from any directory;
 ``SASVI_DOTENV`` names another file).
 
 ``--evidence`` writes ``release-evidence/v<version>.json`` after a clean
@@ -36,9 +39,12 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._live_env import _apply_env_overrides, _env, _load_dotenv
+
+if TYPE_CHECKING:
+    import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 EVIDENCE_DIR = ROOT / "release-evidence"
@@ -125,6 +131,15 @@ _VALUE_OPTIONS = frozenset({
     "--basetemp",
     "--durations",
 })
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Default to tests/live when pytest found no explicit paths or node ids."""
+    # Pytest has parsed every option by now, plugin options included, so an
+    # option value such as the "no" of --color no never counts as a test path.
+    if config.args_source != config.ArgsSource.ARGS:
+        config.args = ["tests/live"]
+        config.args_source = config.ArgsSource.ARGS
 
 
 def narrowing_pytest_args(pytest_args: list[str]) -> list[str]:
@@ -245,8 +260,12 @@ def main(argv: list[str] | None = None) -> int:
         "--run-live",
         "-m",
         "live and smoke" if args.smoke else "live",
-        "tests/live",
     ]
+    if args.evidence:
+        command.append("tests/live")
+    else:
+        # Load the default-target hook only for this runner.
+        command.extend(["-p", "tools.live_run"])
     if args.fresh:
         command.append("--fresh")
     command.extend(args.pytest_args)

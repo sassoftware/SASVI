@@ -179,7 +179,8 @@ def test_live_run_main_builds_full_suite_command(monkeypatch) -> None:
         "--run-live",
         "-m",
         "live",
-        "tests/live",
+        "-p",
+        "tools.live_run",
         "--fresh",
         "-k",
         "documents",
@@ -195,8 +196,96 @@ def test_live_run_main_smoke_selects_smoke_markers(monkeypatch) -> None:
     exit_code = live_run.main(["--smoke", "--base-url", "https://viya.example.test"])
 
     assert exit_code == 0
-    assert recorded["command"][4:7] == ["-m", "live and smoke", "tests/live"]
+    assert recorded["command"][4:8] == [
+        "-m",
+        "live and smoke",
+        "-p",
+        "tools.live_run",
+    ]
     assert "--fresh" not in recorded["command"]
+
+
+def test_live_run_main_a_test_path_replaces_the_default_target(monkeypatch) -> None:
+    # pytest runs the union of its targets: with tests/live still on the command
+    # line, a path meant to narrow the run ran the whole suite as well.
+    recorded = _stub_pytest_run(monkeypatch)
+
+    live_run.main([
+        "--base-url",
+        "https://viya.example.test",
+        "-q",
+        "tests/live/test_search_modes_live.py",
+    ])
+
+    assert recorded["command"] == [
+        sys.executable,
+        "-m",
+        "pytest",
+        "--run-live",
+        "-m",
+        "live",
+        "-p",
+        "tools.live_run",
+        "-q",
+        "tests/live/test_search_modes_live.py",
+    ]
+
+
+def test_live_run_main_a_node_id_with_fresh_replaces_the_default_target(monkeypatch) -> None:
+    recorded = _stub_pytest_run(monkeypatch)
+    node = "tests/live/test_search_live.py::test_live_search_find_and_count"
+
+    live_run.main(["--base-url", "https://viya.example.test", "--fresh", node])
+
+    assert "tests/live" not in recorded["command"]
+    assert recorded["command"][-2:] == ["--fresh", node]
+
+
+@pytest.mark.parametrize(
+    ("pytest_args", "expected"),
+    [
+        ([], 2),
+        (["-k", "documents"], 2),
+        (["-k=documents", "-q"], 2),
+        (["-m", "smoke", "--deselect", "tests/live/test_a.py::test_documents"], 1),
+        (["-p", "no:cacheprovider", "-rfE", "--tb", "short"], 2),
+        (["--maxfail=1", "tests/live/test_a.py"], 1),
+        (["tests/live/test_a.py", "-k", "documents", "tests/live/test_b.py::test_documents"], 2),
+        (["--color", "no", "-m", "not smoke"], 1),
+        (["--rootdir", "..", "-m", "not smoke"], 1),
+        (["--capture", "no", "tests/live/test_b.py::test_documents"], 1),
+    ],
+)
+def test_live_run_collects_only_requested_tests(
+    tmp_path, monkeypatch, pytest_args, expected
+) -> None:
+    # Pytest falls back to the whole tests directory when an option value
+    # such as "no" or "report.xml" is mistaken for the live target.
+    monkeypatch.setenv("PYTHONPATH", str(live_run.ROOT), prepend=os.pathsep)
+    (tmp_path / "pytest.ini").write_text(
+        "[pytest]\ntestpaths = tests\nmarkers =\n    live\n    smoke\n"
+    )
+    (tmp_path / "conftest.py").write_text(
+        "def pytest_addoption(parser):\n    parser.addoption('--run-live', action='store_true')\n"
+    )
+    live = tmp_path / "tests" / "live"
+    live.mkdir(parents=True)
+    for name, marker in [("a", ""), ("b", "@pytest.mark.smoke\n")]:
+        (live / f"test_{name}.py").write_text(
+            f"import pytest\n@pytest.mark.live\n{marker}def test_documents(): pass\n"
+        )
+    (live.parent / "test_offline.py").write_text("def test_unrelated(): assert False\n")
+
+    result = live_run.main([
+        "--base-url",
+        "https://viya.example.test",
+        "--junitxml",
+        "report.xml",
+        *pytest_args,
+    ])
+
+    assert result == 0
+    assert live_run.junit_counts(tmp_path / "report.xml")["passed"] == expected
 
 
 def test_live_run_main_defaults_tier_to_2_when_env_unset(monkeypatch) -> None:
@@ -475,6 +564,7 @@ def test_evidence_records_counts_trees_and_api_versions_but_no_host(monkeypatch,
 
     assert exit_code == 0
     assert "-q" in recorded["command"]
+    assert "tests/live" in recorded["command"]
     path = root / "release-evidence" / "v9.9.9.json"
     record = json.loads(path.read_text())
     assert record["tier"] == "3"
