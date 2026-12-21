@@ -5,7 +5,7 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
-## Unreleased
+## 0.3.0 (2026-12-21)
 
 - Changed. The Data Hub client is generated from the v12 spec (`svi-datahub-v12`), which
   developer.sas.com lists for Stable 2026.12. v12 only adds to v11. The raw layer gains
