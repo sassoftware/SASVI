@@ -5,13 +5,16 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
-## Unreleased
+## 0.2.2 (2026-12-21)
 
 - Fixed. `admin.search_types.update` refused any SAND type that has events, and reading such a
   type through the generated model raised `ValueError`. SAND writes an event's timestamps as
   tokenized text such as `"{last_seen_at}"`, but the spec typed them as date-times. The
   `pointTimestamp`, `intervalStartTimestamp` and `intervalEndTimestamp` attributes of
   `sasvi.types.sand.TypeConfigurationEventFields` are now `str` instead of `datetime.datetime`.
+- The Files client is generated from the files-v9 spec that developer.sas.com served on
+  2026-12-17. That spec changes two descriptions on `updateFileFromTransferObject`, so only the
+  docstring of `update_file_from_transfer_object` differs. The live suite ran on Stable 2026.11.
 
 ## 0.2.1 (2026-12-02)
 
