@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from .bulk_operation_result_collection import BulkOperationResultCollection
     from .bulk_operation_result_operation import BulkOperationResultOperation
     from .bulk_upload_internal_documents_content_item_type import BulkUploadInternalDocumentsContentItemType
+    from .can_delete_stored_object_field_response_200_item import CanDeleteStoredObjectFieldResponse200Item
     from .child_version import ChildVersion
     from .child_version_summary import ChildVersionSummary
     from .child_version_summary_collection import ChildVersionSummaryCollection
@@ -94,6 +95,13 @@ if TYPE_CHECKING:
     from .entity_type_summary_type import EntityTypeSummaryType
     from .entity_type_type import EntityTypeType
     from .entity_type_urn_type import EntityTypeUrnType
+    from .field_deletion_error import FieldDeletionError
+    from .field_deletion_error_version import FieldDeletionErrorVersion
+    from .field_deletion_reference import FieldDeletionReference
+    from .field_deletion_reference_owner_type_0 import FieldDeletionReferenceOwnerType0
+    from .field_deletion_reference_owner_type_0_storage import FieldDeletionReferenceOwnerType0Storage
+    from .field_deletion_reference_owner_type_0_type import FieldDeletionReferenceOwnerType0Type
+    from .field_deletion_reference_parameters import FieldDeletionReferenceParameters
     from .field_masking_configuration import FieldMaskingConfiguration
     from .field_restriction import FieldRestriction
     from .field_restriction_field_data_type import FieldRestrictionFieldDataType
@@ -223,6 +231,7 @@ _LAZY: dict[str, str] = {
     "BulkOperationResultCollection": "bulk_operation_result_collection",
     "BulkOperationResultOperation": "bulk_operation_result_operation",
     "BulkUploadInternalDocumentsContentItemType": "bulk_upload_internal_documents_content_item_type",
+    "CanDeleteStoredObjectFieldResponse200Item": "can_delete_stored_object_field_response_200_item",
     "ChildVersion": "child_version",
     "ChildVersionSummary": "child_version_summary",
     "ChildVersionSummaryCollection": "child_version_summary_collection",
@@ -287,6 +296,13 @@ _LAZY: dict[str, str] = {
     "EntityTypeSummaryType": "entity_type_summary_type",
     "EntityTypeType": "entity_type_type",
     "EntityTypeUrnType": "entity_type_urn_type",
+    "FieldDeletionError": "field_deletion_error",
+    "FieldDeletionErrorVersion": "field_deletion_error_version",
+    "FieldDeletionReference": "field_deletion_reference",
+    "FieldDeletionReferenceOwnerType0": "field_deletion_reference_owner_type_0",
+    "FieldDeletionReferenceOwnerType0Storage": "field_deletion_reference_owner_type_0_storage",
+    "FieldDeletionReferenceOwnerType0Type": "field_deletion_reference_owner_type_0_type",
+    "FieldDeletionReferenceParameters": "field_deletion_reference_parameters",
     "FieldMaskingConfiguration": "field_masking_configuration",
     "FieldRestriction": "field_restriction",
     "FieldRestrictionFieldDataType": "field_restriction_field_data_type",
@@ -417,6 +433,7 @@ __all__ = (
     "BulkOperationResultCollection",
     "BulkOperationResultOperation",
     "BulkUploadInternalDocumentsContentItemType",
+    "CanDeleteStoredObjectFieldResponse200Item",
     "ChildVersion",
     "ChildVersionSummary",
     "ChildVersionSummaryCollection",
@@ -481,6 +498,13 @@ __all__ = (
     "EntityTypeSummaryType",
     "EntityTypeType",
     "EntityTypeUrnType",
+    "FieldDeletionError",
+    "FieldDeletionErrorVersion",
+    "FieldDeletionReference",
+    "FieldDeletionReferenceOwnerType0",
+    "FieldDeletionReferenceOwnerType0Storage",
+    "FieldDeletionReferenceOwnerType0Type",
+    "FieldDeletionReferenceParameters",
     "FieldMaskingConfiguration",
     "FieldRestriction",
     "FieldRestrictionFieldDataType",

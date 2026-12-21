@@ -65,7 +65,7 @@ Sample output:
 │ connection   │ PASS   │ metadata reachable                                   │
 │ identity     │ PASS   │ analyst.user                                         │
 │ compat       │ PASS   │ sdk 0.2.2                                            │
-│ spec-manifest│ PASS   │ alerts v9, datahub v11, ... (generator 0.29.1)       │
+│ spec-manifest│ PASS   │ alerts v9, datahub v12, ... (generator 0.29.1)       │
 └──────────────┴────────┴──────────────────────────────────────────────────────┘
 All checks passed.
 ```

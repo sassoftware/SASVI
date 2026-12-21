@@ -88,6 +88,9 @@ def sync_detailed(
     Users who do not understand how their metadata is used in SAS Visual Investigator or are not
     prepared to repair inconsistencies downstream from Data Hub are not advised to use this endpoint.
     The request body should be empty.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -128,6 +131,9 @@ def sync(
     Users who do not understand how their metadata is used in SAS Visual Investigator or are not
     prepared to repair inconsistencies downstream from Data Hub are not advised to use this endpoint.
     The request body should be empty.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -163,6 +169,9 @@ async def asyncio_detailed(
     Users who do not understand how their metadata is used in SAS Visual Investigator or are not
     prepared to repair inconsistencies downstream from Data Hub are not advised to use this endpoint.
     The request body should be empty.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -201,6 +210,9 @@ async def asyncio(
     Users who do not understand how their metadata is used in SAS Visual Investigator or are not
     prepared to repair inconsistencies downstream from Data Hub are not advised to use this endpoint.
     The request body should be empty.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):

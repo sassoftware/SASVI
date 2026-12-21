@@ -14,9 +14,9 @@ SPEC_MANIFEST: dict[str, dict[str, str]] = {
         "spec_sha256": "937eb5dbfb834ae2150b9f22f00385202a08f7251219be029b2d5ff1d91e675d",
     },
     "datahub": {
-        "spec_file": "svi-datahub-v11-openapi.yml",
-        "spec_version": "11",
-        "spec_sha256": "aae615a0895026a732b7c6711fc33d27b1d5d94918a6b6b3ae5fda7be2cdc870",
+        "spec_file": "svi-datahub-v12-openapi.yml",
+        "spec_version": "12",
+        "spec_sha256": "57d748194e81b5bb4d907b9be85a2c231301bb728be30825d92c7277030e0491",
     },
     "files": {
         "spec_file": "files-v9-openapi.yml",

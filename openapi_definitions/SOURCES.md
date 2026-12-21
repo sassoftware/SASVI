@@ -24,7 +24,7 @@ registry).
 | Service | File | Version | URL | SHA-256 |
 |---|---|---|---|---|
 | alerts | `svi-alert-v9-openapi.yml` | 9 | <https://developer.sas.com/api/apis/svi-alert-v9/specifications/openapi.yml> | `937eb5dbfb834ae2150b9f22f00385202a08f7251219be029b2d5ff1d91e675d` |
-| datahub | `svi-datahub-v11-openapi.yml` | 11 | <https://developer.sas.com/api/apis/svi-datahub-v11/specifications/openapi.yml> | `aae615a0895026a732b7c6711fc33d27b1d5d94918a6b6b3ae5fda7be2cdc870` |
+| datahub | `svi-datahub-v12-openapi.yml` | 12 | <https://developer.sas.com/api/apis/svi-datahub-v12/specifications/openapi.yml> | `57d748194e81b5bb4d907b9be85a2c231301bb728be30825d92c7277030e0491` |
 | files | `files-v9-openapi.yml` | 9 | <https://developer.sas.com/api/apis/files-v9/specifications/openapi.yml> | `962c4e8916ce8a062d817bcc9b65754d353379089f088dcd76424b92fc6d4d0a` |
 | folders | `folders-v7-openapi.yml` | 7 | <https://developer.sas.com/api/apis/folders-v7/specifications/openapi.yml> | `a60915e2ad7d85532ccdd31a0d53f8518cc884d10926e52306e87d99a828c688` |
 | sand | `svi-sand-v11-openapi.yml` | 11 | <https://developer.sas.com/api/apis/svi-sand-v11/specifications/openapi.yml> | `c834045df3ec5b6d5362d4632bc10845d1397706ffc17fdf6799948c02949d38` |

@@ -75,6 +75,19 @@ class DataField:
         primary_key_seq_no (int | Unset): The position this field occupies in a primary key. This index is one-based.
         read_only (bool | Unset): Indicates whether modifications are allowed for this field type.
         indexed_for_search (bool | Unset): Indicates whether this field should be added to the search index.
+        encrypted_for_search (bool | Unset): Indicates whether values for this field are encrypted in the search index.
+
+            Set this property to true only when:
+            - indexedForSearch is also set to true.
+            - The field's data type is STRING, SMALLINT, INTEGER, LONG, FLOAT, DOUBLE, or NUMERIC.
+
+            A field cannot be encrypted for search if it:
+            - Is a primary key field.
+            - Is system reserved.
+            - Is a reference data field or is used for user-group selection.
+            - Is referenced in displayTextFields.
+            - Is referenced in an entity-level security rule condition.
+            - Is referenced in a join condition for a Relationship Type or Transaction Type.
         logical_data_type (DataFieldLogicalDataType | Unset): Optional data subtype value for handling user groups and
             reference data.
         masked (bool | Unset): Indicates whether this field should be masked from users and groups that are not
@@ -118,6 +131,7 @@ class DataField:
     primary_key_seq_no: int | Unset = UNSET
     read_only: bool | Unset = UNSET
     indexed_for_search: bool | Unset = UNSET
+    encrypted_for_search: bool | Unset = UNSET
     logical_data_type: DataFieldLogicalDataType | Unset = UNSET
     masked: bool | Unset = UNSET
     authorized_to_reveal_masked: list[UserGroupChooserSelection] | Unset = UNSET
@@ -200,6 +214,8 @@ class DataField:
 
         indexed_for_search = self.indexed_for_search
 
+        encrypted_for_search = self.encrypted_for_search
+
         logical_data_type: str | Unset = UNSET
         if not isinstance(self.logical_data_type, Unset):
             logical_data_type = self.logical_data_type
@@ -278,6 +294,8 @@ class DataField:
             field_dict["readOnly"] = read_only
         if indexed_for_search is not UNSET:
             field_dict["indexedForSearch"] = indexed_for_search
+        if encrypted_for_search is not UNSET:
+            field_dict["encryptedForSearch"] = encrypted_for_search
         if logical_data_type is not UNSET:
             field_dict["logicalDataType"] = logical_data_type
         if masked is not UNSET:
@@ -405,6 +423,8 @@ class DataField:
 
         indexed_for_search = d.pop("indexedForSearch", UNSET)
 
+        encrypted_for_search = d.pop("encryptedForSearch", UNSET)
+
         _logical_data_type = d.pop("logicalDataType", UNSET)
         if _logical_data_type is None:
             _logical_data_type = null_as_unset(cls.__name__, "logicalDataType")
@@ -469,6 +489,7 @@ class DataField:
             primary_key_seq_no=primary_key_seq_no,
             read_only=read_only,
             indexed_for_search=indexed_for_search,
+            encrypted_for_search=encrypted_for_search,
             logical_data_type=logical_data_type,
             masked=masked,
             authorized_to_reveal_masked=authorized_to_reveal_masked,

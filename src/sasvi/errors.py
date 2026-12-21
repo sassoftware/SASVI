@@ -1571,7 +1571,10 @@ def ensure_admin_success(
     """
     if result is None:
         return None
-    if type(result).__name__ in {"Error2", "SasError", "ValidationFailure"}:
+    # F-582: Data Hub v12 answers a refused entity-type or field delete with a
+    # FieldDeletionError (DH3353). A name missing here passes that 400 through
+    # as success, so the caller believes the delete happened.
+    if _is_generated_error(result, "Error2", "FieldDeletionError", "SasError", "ValidationFailure"):
         attrs = _error_attrs(result)
         status = attrs["status_code"]
         if missing_is_none and status == 404:

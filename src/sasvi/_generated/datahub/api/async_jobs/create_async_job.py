@@ -80,8 +80,12 @@ def sync_detailed(
 ) -> Response[Job | SasError]:
     """Create jobs to be executed on the server asynchronously
 
-     Creates a job be executed asynchronously on the server. Currently jobs can be created to index or
-    re-index data in Visual Investigator.
+     Creates a job to be executed asynchronously on the server. Submitting indexing jobs through this
+    endpoint is deprecated and will be removed in a future release. Submit indexing requests directly
+    through Job Execution Service (JES) using the svi-indexer provider instead. This applies to both the
+    legacy request format and the common job model selected by the new query parameter. Existing
+    indexing requests remain supported during the deprecation period. PROCESS_ATTACHMENTS jobs, job
+    monitoring, and cancellation are unchanged.
 
     Args:
         new (str):
@@ -116,8 +120,12 @@ def sync(
 ) -> Job | SasError | None:
     """Create jobs to be executed on the server asynchronously
 
-     Creates a job be executed asynchronously on the server. Currently jobs can be created to index or
-    re-index data in Visual Investigator.
+     Creates a job to be executed asynchronously on the server. Submitting indexing jobs through this
+    endpoint is deprecated and will be removed in a future release. Submit indexing requests directly
+    through Job Execution Service (JES) using the svi-indexer provider instead. This applies to both the
+    legacy request format and the common job model selected by the new query parameter. Existing
+    indexing requests remain supported during the deprecation period. PROCESS_ATTACHMENTS jobs, job
+    monitoring, and cancellation are unchanged.
 
     Args:
         new (str):
@@ -147,8 +155,12 @@ async def asyncio_detailed(
 ) -> Response[Job | SasError]:
     """Create jobs to be executed on the server asynchronously
 
-     Creates a job be executed asynchronously on the server. Currently jobs can be created to index or
-    re-index data in Visual Investigator.
+     Creates a job to be executed asynchronously on the server. Submitting indexing jobs through this
+    endpoint is deprecated and will be removed in a future release. Submit indexing requests directly
+    through Job Execution Service (JES) using the svi-indexer provider instead. This applies to both the
+    legacy request format and the common job model selected by the new query parameter. Existing
+    indexing requests remain supported during the deprecation period. PROCESS_ATTACHMENTS jobs, job
+    monitoring, and cancellation are unchanged.
 
     Args:
         new (str):
@@ -181,8 +193,12 @@ async def asyncio(
 ) -> Job | SasError | None:
     """Create jobs to be executed on the server asynchronously
 
-     Creates a job be executed asynchronously on the server. Currently jobs can be created to index or
-    re-index data in Visual Investigator.
+     Creates a job to be executed asynchronously on the server. Submitting indexing jobs through this
+    endpoint is deprecated and will be removed in a future release. Submit indexing requests directly
+    through Job Execution Service (JES) using the svi-indexer provider instead. This applies to both the
+    legacy request format and the common job model selected by the new query parameter. Existing
+    indexing requests remain supported during the deprecation period. PROCESS_ATTACHMENTS jobs, job
+    monitoring, and cancellation are unchanged.
 
     Args:
         new (str):

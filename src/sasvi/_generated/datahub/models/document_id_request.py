@@ -31,8 +31,8 @@ class DocumentIdRequest:
              Default: '0'.
         include_display_label (bool | Unset): Generate and include the display label in the document. Default: False.
         sort_by (str | Unset): Sort a collection by field name. The sorting syntax is defined in the [SAS REST reference
-            guide](https://developer.sas.com/rest-apis/svi-datahub-v{{latest_version}}/docs/getting-started/usage-
-            notes#sorting). Only "ascending" and "descending" are supported. Sorting
+            guide](https://developer.sas.com/docs/rest-apis/getting-started/usage-notes#sorting). Only "ascending" and
+            "descending" are supported. Sorting
             behavior is dependent on the type of underlying database in which the document data is stored. Because of this,
             there is a chance that the sorting behavior might differ between entity types. Sorting is not applied by
             default.

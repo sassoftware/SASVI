@@ -77,6 +77,9 @@ def sync_detailed(
     """Get an entity type object by ID
 
      Retrieves an entity type by ID. An entity type is the metadata that is associated with documents.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -111,6 +114,9 @@ def sync(
     """Get an entity type object by ID
 
      Retrieves an entity type by ID. An entity type is the metadata that is associated with documents.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -140,6 +146,9 @@ async def asyncio_detailed(
     """Get an entity type object by ID
 
      Retrieves an entity type by ID. An entity type is the metadata that is associated with documents.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):
@@ -172,6 +181,9 @@ async def asyncio(
     """Get an entity type object by ID
 
      Retrieves an entity type by ID. An entity type is the metadata that is associated with documents.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         entity_type_id (str):

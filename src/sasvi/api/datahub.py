@@ -243,6 +243,9 @@ if TYPE_CHECKING:
         update_internal_document as _op_update_internal_document,
     )
     from .._generated.datahub.api.entity_types import (
+        can_delete_stored_object_field as _op_can_delete_stored_object_field,
+    )
+    from .._generated.datahub.api.entity_types import (
         delete_stored_object as _op_delete_stored_object,
     )
     from .._generated.datahub.api.entity_types import (
@@ -417,6 +420,12 @@ if TYPE_CHECKING:
         update_relationship_link_by_id as _op_update_relationship_link_by_id,
     )
     from .._generated.datahub.api.relationship_types import (
+        can_delete_relationship_field as _op_can_delete_relationship_field,
+    )
+    from .._generated.datahub.api.relationship_types import (
+        delete_relationship_field as _op_delete_relationship_field,
+    )
+    from .._generated.datahub.api.relationship_types import (
         get_relationship_types as _op_get_relationship_types,
     )
     from .._generated.datahub.api.relationship_types import (
@@ -439,6 +448,12 @@ if TYPE_CHECKING:
     )
     from .._generated.datahub.api.solutions import (
         solution_publish as _op_solution_publish,
+    )
+    from .._generated.datahub.api.transaction_types import (
+        can_delete_transaction_field as _op_can_delete_transaction_field,
+    )
+    from .._generated.datahub.api.transaction_types import (
+        delete_transaction_field as _op_delete_transaction_field,
     )
     from .._generated.datahub.api.transaction_types import (
         get_all_transaction_types as _op_get_all_transaction_types,
@@ -532,6 +547,7 @@ else:
     _op_patch_bulk_documents = _LazyOp("sasvi._generated.datahub.api.documents.patch_bulk_documents")
     _op_patch_document = _LazyOp("sasvi._generated.datahub.api.documents.patch_document")
     _op_update_internal_document = _LazyOp("sasvi._generated.datahub.api.documents.update_internal_document")
+    _op_can_delete_stored_object_field = _LazyOp("sasvi._generated.datahub.api.entity_types.can_delete_stored_object_field")
     _op_delete_stored_object = _LazyOp("sasvi._generated.datahub.api.entity_types.delete_stored_object")
     _op_delete_stored_object_by_name = _LazyOp("sasvi._generated.datahub.api.entity_types.delete_stored_object_by_name")
     _op_get_all_stored_objects = _LazyOp("sasvi._generated.datahub.api.entity_types.get_all_stored_objects")
@@ -590,6 +606,8 @@ else:
     _op_patch_relationship_link = _LazyOp("sasvi._generated.datahub.api.relationship_links.patch_relationship_link")
     _op_update_relationship_link = _LazyOp("sasvi._generated.datahub.api.relationship_links.update_relationship_link")
     _op_update_relationship_link_by_id = _LazyOp("sasvi._generated.datahub.api.relationship_links.update_relationship_link_by_id")
+    _op_can_delete_relationship_field = _LazyOp("sasvi._generated.datahub.api.relationship_types.can_delete_relationship_field")
+    _op_delete_relationship_field = _LazyOp("sasvi._generated.datahub.api.relationship_types.delete_relationship_field")
     _op_get_relationship_types = _LazyOp("sasvi._generated.datahub.api.relationship_types.get_relationship_types")
     _op_reconstruct_relationship = _LazyOp("sasvi._generated.datahub.api.relationship_types.reconstruct_relationship")
     _op_create_sheets_copies = _LazyOp("sasvi._generated.datahub.api.sheets.create_sheets_copies")
@@ -598,6 +616,8 @@ else:
     _op_headers_for_sheet = _LazyOp("sasvi._generated.datahub.api.sheets.headers_for_sheet")
     _op_headers_for_sheets = _LazyOp("sasvi._generated.datahub.api.sheets.headers_for_sheets")
     _op_solution_publish = _LazyOp("sasvi._generated.datahub.api.solutions.solution_publish")
+    _op_can_delete_transaction_field = _LazyOp("sasvi._generated.datahub.api.transaction_types.can_delete_transaction_field")
+    _op_delete_transaction_field = _LazyOp("sasvi._generated.datahub.api.transaction_types.delete_transaction_field")
     _op_get_all_transaction_types = _LazyOp("sasvi._generated.datahub.api.transaction_types.get_all_transaction_types")
     _op_get_transaction_type = _LazyOp("sasvi._generated.datahub.api.transaction_types.get_transaction_type")
     _op_get_transaction_type_by_name = _LazyOp("sasvi._generated.datahub.api.transaction_types.get_transaction_type_by_name")
@@ -747,6 +767,222 @@ class DatahubAPI:
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
                 "datahub", "bulk_upsert_links_detailed_async", exc
+            ) from exc
+
+    def can_delete_relationship_field(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> Any | _op_can_delete_relationship_field.FieldDeletionError | _op_can_delete_relationship_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_relationship_field.sync(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_relationship_field", exc
+            ) from exc
+
+    async def can_delete_relationship_field_async(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> Any | _op_can_delete_relationship_field.FieldDeletionError | _op_can_delete_relationship_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_relationship_field.asyncio(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_relationship_field_async", exc
+            ) from exc
+
+    def can_delete_relationship_field_detailed(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_can_delete_relationship_field.FieldDeletionError | _op_can_delete_relationship_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_relationship_field.sync_detailed(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_relationship_field_detailed", exc
+            ) from exc
+
+    async def can_delete_relationship_field_detailed_async(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_can_delete_relationship_field.FieldDeletionError | _op_can_delete_relationship_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_relationship_field.asyncio_detailed(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_relationship_field_detailed_async", exc
+            ) from exc
+
+    def can_delete_stored_object_field(
+        self,
+        *,
+        name: str,
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _op_can_delete_stored_object_field.FieldDeletionError | _op_can_delete_stored_object_field.SasError | list[_op_can_delete_stored_object_field.CanDeleteStoredObjectFieldResponse200Item] | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_stored_object_field.sync(
+                client=self._client,
+                name=name,
+                field=field,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_stored_object_field", exc
+            ) from exc
+
+    async def can_delete_stored_object_field_async(
+        self,
+        *,
+        name: str,
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _op_can_delete_stored_object_field.FieldDeletionError | _op_can_delete_stored_object_field.SasError | list[_op_can_delete_stored_object_field.CanDeleteStoredObjectFieldResponse200Item] | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_stored_object_field.asyncio(
+                client=self._client,
+                name=name,
+                field=field,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_stored_object_field_async", exc
+            ) from exc
+
+    def can_delete_stored_object_field_detailed(
+        self,
+        *,
+        name: str,
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _types.Response[_op_can_delete_stored_object_field.FieldDeletionError | _op_can_delete_stored_object_field.SasError | list[_op_can_delete_stored_object_field.CanDeleteStoredObjectFieldResponse200Item]]:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_stored_object_field.sync_detailed(
+                client=self._client,
+                name=name,
+                field=field,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_stored_object_field_detailed", exc
+            ) from exc
+
+    async def can_delete_stored_object_field_detailed_async(
+        self,
+        *,
+        name: str,
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _types.Response[_op_can_delete_stored_object_field.FieldDeletionError | _op_can_delete_stored_object_field.SasError | list[_op_can_delete_stored_object_field.CanDeleteStoredObjectFieldResponse200Item]]:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_stored_object_field.asyncio_detailed(
+                client=self._client,
+                name=name,
+                field=field,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_stored_object_field_detailed_async", exc
+            ) from exc
+
+    def can_delete_transaction_field(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> Any | _op_can_delete_transaction_field.FieldDeletionError | _op_can_delete_transaction_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_transaction_field.sync(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_transaction_field", exc
+            ) from exc
+
+    async def can_delete_transaction_field_async(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> Any | _op_can_delete_transaction_field.FieldDeletionError | _op_can_delete_transaction_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_transaction_field.asyncio(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_transaction_field_async", exc
+            ) from exc
+
+    def can_delete_transaction_field_detailed(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_can_delete_transaction_field.FieldDeletionError | _op_can_delete_transaction_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_can_delete_transaction_field.sync_detailed(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_transaction_field_detailed", exc
+            ) from exc
+
+    async def can_delete_transaction_field_detailed_async(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_can_delete_transaction_field.FieldDeletionError | _op_can_delete_transaction_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_can_delete_transaction_field.asyncio_detailed(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "can_delete_transaction_field_detailed_async", exc
             ) from exc
 
     def create_async_job(
@@ -2085,6 +2321,78 @@ class DatahubAPI:
                 "datahub", "delete_internal_document_detailed_async", exc
             ) from exc
 
+    def delete_relationship_field(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> Any | _op_delete_relationship_field.FieldDeletionError | _op_delete_relationship_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_delete_relationship_field.sync(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_relationship_field", exc
+            ) from exc
+
+    async def delete_relationship_field_async(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> Any | _op_delete_relationship_field.FieldDeletionError | _op_delete_relationship_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_delete_relationship_field.asyncio(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_relationship_field_async", exc
+            ) from exc
+
+    def delete_relationship_field_detailed(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_delete_relationship_field.FieldDeletionError | _op_delete_relationship_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_delete_relationship_field.sync_detailed(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_relationship_field_detailed", exc
+            ) from exc
+
+    async def delete_relationship_field_detailed_async(
+        self,
+        *,
+        relationship_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_delete_relationship_field.FieldDeletionError | _op_delete_relationship_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_delete_relationship_field.asyncio_detailed(
+                client=self._client,
+                relationship_type_id=relationship_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_relationship_field_detailed_async", exc
+            ) from exc
+
     def delete_relationship_link(
         self,
         *,
@@ -2233,12 +2541,14 @@ class DatahubAPI:
         self,
         *,
         name: str,
-    ) -> Any | _op_delete_stored_object_by_name.SasError | None:
+        field: str | _types.Unset = _types.UNSET,
+    ) -> Any | _op_delete_stored_object_by_name.FieldDeletionError | _op_delete_stored_object_by_name.SasError | None:
         """Proxy to the generated raw operation."""
         try:
             return _op_delete_stored_object_by_name.sync(
                 client=self._client,
                 name=name,
+                field=field,
             )
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
@@ -2249,12 +2559,14 @@ class DatahubAPI:
         self,
         *,
         name: str,
-    ) -> Any | _op_delete_stored_object_by_name.SasError | None:
+        field: str | _types.Unset = _types.UNSET,
+    ) -> Any | _op_delete_stored_object_by_name.FieldDeletionError | _op_delete_stored_object_by_name.SasError | None:
         """Proxy to the generated raw operation."""
         try:
             return await _op_delete_stored_object_by_name.asyncio(
                 client=self._client,
                 name=name,
+                field=field,
             )
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
@@ -2265,12 +2577,14 @@ class DatahubAPI:
         self,
         *,
         name: str,
-    ) -> _types.Response[Any | _op_delete_stored_object_by_name.SasError]:
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _types.Response[Any | _op_delete_stored_object_by_name.FieldDeletionError | _op_delete_stored_object_by_name.SasError]:
         """Proxy to the generated raw operation."""
         try:
             return _op_delete_stored_object_by_name.sync_detailed(
                 client=self._client,
                 name=name,
+                field=field,
             )
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
@@ -2281,12 +2595,14 @@ class DatahubAPI:
         self,
         *,
         name: str,
-    ) -> _types.Response[Any | _op_delete_stored_object_by_name.SasError]:
+        field: str | _types.Unset = _types.UNSET,
+    ) -> _types.Response[Any | _op_delete_stored_object_by_name.FieldDeletionError | _op_delete_stored_object_by_name.SasError]:
         """Proxy to the generated raw operation."""
         try:
             return await _op_delete_stored_object_by_name.asyncio_detailed(
                 client=self._client,
                 name=name,
+                field=field,
             )
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
@@ -2323,6 +2639,78 @@ class DatahubAPI:
         except _GENERATED_ERRORS as exc:
             raise _translate_generated_error(
                 "datahub", "delete_stored_object_detailed_async", exc
+            ) from exc
+
+    def delete_transaction_field(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> Any | _op_delete_transaction_field.FieldDeletionError | _op_delete_transaction_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_delete_transaction_field.sync(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_transaction_field", exc
+            ) from exc
+
+    async def delete_transaction_field_async(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> Any | _op_delete_transaction_field.FieldDeletionError | _op_delete_transaction_field.SasError | None:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_delete_transaction_field.asyncio(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_transaction_field_async", exc
+            ) from exc
+
+    def delete_transaction_field_detailed(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_delete_transaction_field.FieldDeletionError | _op_delete_transaction_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return _op_delete_transaction_field.sync_detailed(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_transaction_field_detailed", exc
+            ) from exc
+
+    async def delete_transaction_field_detailed_async(
+        self,
+        *,
+        transaction_type_id: int,
+        field_name: str,
+    ) -> _types.Response[Any | _op_delete_transaction_field.FieldDeletionError | _op_delete_transaction_field.SasError]:
+        """Proxy to the generated raw operation."""
+        try:
+            return await _op_delete_transaction_field.asyncio_detailed(
+                client=self._client,
+                transaction_type_id=transaction_type_id,
+                field_name=field_name,
+            )
+        except _GENERATED_ERRORS as exc:
+            raise _translate_generated_error(
+                "datahub", "delete_transaction_field_detailed_async", exc
             ) from exc
 
     def get_action_history_document(
