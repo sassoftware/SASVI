@@ -5,6 +5,26 @@ pre-1.0 and follows 0.x semver: breaking changes can land in any minor release
 until 1.0 ships. Each entry lists every public-surface change so callers can
 update with a single grep.
 
+## 0.3.0 (2026-12-21)
+
+- Changed. The Data Hub client is generated from the v12 spec (`svi-datahub-v12`), which
+  developer.sas.com lists for Stable 2026.12. v12 only adds to v11. The raw layer gains
+  `delete_relationship_field`, `delete_transaction_field`, `can_delete_relationship_field`,
+  `can_delete_transaction_field` and `can_delete_stored_object_field`, each with its `_async`,
+  `_detailed` and `_detailed_async` forms. `delete_stored_object_by_name` takes an optional
+  `field`, which deletes only that field. Without it, the call still deletes the whole entity
+  type. The raw `DataField`, `EntityTypeField`, `RelationshipTypeField` and
+  `TransactionTypeField` models gain `encrypted_for_search`.
+- Changed (breaking). On the raw layer, `DatahubAPI.delete_stored_object_by_name`,
+  `DatahubAPI.delete_stored_object_by_name_async`,
+  `DatahubAPI.delete_stored_object_by_name_detailed` and
+  `DatahubAPI.delete_stored_object_by_name_detailed_async` return a `FieldDeletionError`
+  (`sasvi.types.datahub.FieldDeletionError`) when Data Hub refuses the delete with a 400.
+  Before, the 400 was undocumented and raised an `SVIError`. The model lists the blocking
+  references.
+  **Migration:** check the result for `FieldDeletionError`, or call
+  `admin.entity_types.delete`, which still raises `AdminOperationError`.
+
 ## 0.2.2 (2026-12-21)
 
 - Fixed. `admin.search_types.update` refused any SAND type that has events, and reading such a

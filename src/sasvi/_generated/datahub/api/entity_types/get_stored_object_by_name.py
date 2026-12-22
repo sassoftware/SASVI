@@ -77,6 +77,10 @@ def sync_detailed(
 
      Retrieves an entity type by name. An entity type is the metadata that is associated with documents.
 
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
+
     The client can request a representation that contains additional metadata from this endpoint by
     specifying one of the following media types in the Accept header.
 
@@ -145,6 +149,10 @@ def sync(
 
      Retrieves an entity type by name. An entity type is the metadata that is associated with documents.
 
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
+
     The client can request a representation that contains additional metadata from this endpoint by
     specifying one of the following media types in the Accept header.
 
@@ -207,6 +215,10 @@ async def asyncio_detailed(
     """Get an entity type object by name
 
      Retrieves an entity type by name. An entity type is the metadata that is associated with documents.
+
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     The client can request a representation that contains additional metadata from this endpoint by
     specifying one of the following media types in the Accept header.
@@ -273,6 +285,10 @@ async def asyncio(
     """Get an entity type object by name
 
      Retrieves an entity type by name. An entity type is the metadata that is associated with documents.
+
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     The client can request a representation that contains additional metadata from this endpoint by
     specifying one of the following media types in the Accept header.

@@ -115,6 +115,11 @@ class EntityType:
                 entity type by searching for terms that might be in files attached to them.
                 When this flag is updated from "false" to "true", if there are attachments to any instances of this entity type,
                 the entity type must be reindexed before searching can match on attachment contents as described above.
+                Attachment content must not be indexed for search when access to attachment downloads is restricted. If
+                attachment download access is restricted by either the `svi.attachment.manage` or `svi.attachment.download.any`
+                capability, or by the `DOWNLOAD_ATTACHMENT` permission configured in the  [enrichment entity-level security
+                rules](#/paths/~1access~1{entityType}~1enrichment/get), set this property  to `false`.
+                When attachment download access is not restricted, attachment content can be indexed.
             reindex_required (bool | Unset): Read only. Setting this property on input has no effect.
                 Certain Update operations on entity types require the entity type to be reindexed before changes can be fully
                 active. When such an update has been made, this flag is set to "true" in the representation of the entity type

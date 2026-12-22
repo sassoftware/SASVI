@@ -193,3 +193,62 @@ def test_raise_on_unexpected_status_off_still_returns_none() -> None:
     # None so the capture can continue instead of aborting.
     with _client(_responder(418), raise_on_unexpected_status=False) as client:
         assert client.api.datahub.get_documents(entity_type_name="person") is None
+
+
+_BLOCKED_FIELD_DELETE = {
+    "version": 1,
+    "httpStatusCode": 400,
+    "errorCode": "DH3353",
+    "message": "The field cannot be deleted because it is being used in:",
+    "details": ['Condition "validate_email" on "address" references this field.'],
+    "references": [
+        {
+            "type": "ENTITY_CONDITION",
+            "owner": {"type": "CHILD_ENTITY", "name": "address", "storage": "EXTERNAL"},
+            "parameters": {"ownerName": "address", "conditionName": "validate_email"},
+            "message": 'Condition "validate_email" on "address" references this field.',
+        }
+    ],
+}
+
+
+def test_a_refused_entity_type_delete_raises_over_the_wire() -> None:
+    """F-582: Data Hub v12's DH3353 body on a delete is an error, not a success."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(
+            400,
+            json=_BLOCKED_FIELD_DELETE,
+            headers={"Content-Type": "application/vnd.sas.error+json"},
+        )
+
+    with _client(handler) as client:
+        with pytest.raises(AdminOperationError) as raised:
+            client.admin.entity_types.delete(name="person")
+
+    assert raised.value.status_code == 400
+    assert raised.value.error_code == "DH3353"
+    assert "cannot be deleted" in str(raised.value)
+    # The SDK's delete never names a field, so it never narrows to a field delete.
+    assert dict(seen[0].url.params) == {"name": "person"}
+
+    async def run() -> None:
+        with _client(handler) as client:
+            with pytest.raises(AdminOperationError) as async_raised:
+                await client.admin.entity_types.delete_async(name="person")
+        assert async_raised.value.error_code == "DH3353"
+
+    asyncio.run(run())
+
+
+def test_an_unreadable_400_on_an_entity_type_delete_is_still_an_svi_error() -> None:
+    # FieldDeletionError requires errorCode and details, so a proxy page cannot
+    # be read as one. It must still surface as an SDK error, not as success.
+    handler = _responder(400, body="<html>bad gateway</html>", content_type="text/html")
+    with _client(handler) as client:
+        with pytest.raises(AdminOperationError) as raised:
+            client.admin.entity_types.delete(name="person")
+
+    assert raised.value.status_code == 400

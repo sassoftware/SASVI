@@ -169,6 +169,9 @@ names the file and, for an unknown model in a 4xx/5xx branch, the model. Adding
 a new error model to a service means adding it to `_ERROR_MODEL_NAMES` in
 `tools/generate_sdk/_patches.py`: the patch refuses to guess, because an
 unrecognised error body escaping as a plain exception is the failure this patch exists to stop.
+Add the name to the `ensure_*_success` helper in `src/sasvi/errors.py` that the handwritten
+callers of those operations use, too. The helpers recognise an error by its class name, so
+they return an unlisted error model as if the call had succeeded.
 
 `P-47` runs last and rewrites every enum file and most models, so that a value
 the spec does not know no longer fails the whole response. Every

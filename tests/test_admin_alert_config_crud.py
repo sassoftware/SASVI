@@ -17,6 +17,7 @@ from sasvi._generated.alerts.models.error_2 import Error2 as AlertsError2
 from sasvi._generated.alerts.models.logic_expression_rep import LogicExpressionRep
 from sasvi._generated.alerts.models.suppressed_scenario_rep import SuppressedScenarioRep
 from sasvi._generated.datahub.models.entity_type_summary import EntityTypeSummary
+from sasvi._generated.datahub.models.field_deletion_error import FieldDeletionError
 from sasvi._generated.datahub.models.sas_error import SasError
 from sasvi.admin import (
     ConfigDomain,
@@ -610,6 +611,24 @@ SUMMARIES = [
 ]
 
 
+# The DH3353 body Data Hub v12 documents for a refused delete.
+BLOCKED_DELETE: dict[str, Any] = {
+    "version": 1,
+    "httpStatusCode": 400,
+    "errorCode": "DH3353",
+    "message": "The field cannot be deleted because it is being used in:",
+    "details": ['Condition "validate_email" on "address" references this field.'],
+    "references": [
+        {
+            "type": "ENTITY_CONDITION",
+            "owner": {"type": "CHILD_ENTITY", "name": "address", "storage": "EXTERNAL"},
+            "parameters": {"ownerName": "address", "conditionName": "validate_email"},
+            "message": 'Condition "validate_email" on "address" references this field.',
+        }
+    ],
+}
+
+
 class FakeEntityTypesDatahubAPI:
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
@@ -630,6 +649,8 @@ class FakeEntityTypesDatahubAPI:
         self.calls.append((name, kwargs))
         if "missing" in str(kwargs.get("name")) or kwargs.get("entity_type_id") == "404":
             return SasError(http_status_code=404, message="missing")
+        if kwargs.get("name") == "blocked":
+            return FieldDeletionError.from_dict(BLOCKED_DELETE)
         return None
 
     def delete_stored_object(self, **kwargs: Any) -> Any:
@@ -710,3 +731,27 @@ def test_entity_types_delete_by_id_or_name() -> None:
     asyncio.run(run())
     assert api.calls[-3][0] == "delete_stored_object_by_name_async"
     assert api.calls[-2][0] == "delete_stored_object_async"
+
+
+def test_entity_types_delete_raises_on_a_field_deletion_error() -> None:
+    """F-582: a DH3353 refusal from Data Hub v12 raises instead of passing as success."""
+    api = FakeEntityTypesDatahubAPI()
+    service = EntityTypesService(datahub_api=api)  # type: ignore[arg-type]
+
+    with pytest.raises(AdminOperationError) as excinfo:
+        service.delete(name="blocked")
+    assert not isinstance(excinfo.value, AdminNotFoundError)
+    assert excinfo.value.status_code == 400
+    assert excinfo.value.error_code == "DH3353"
+    assert excinfo.value.details == (
+        'Condition "validate_email" on "address" references this field.',
+    )
+    assert isinstance(excinfo.value.raw, FieldDeletionError)
+
+    async def run() -> None:
+        with pytest.raises(AdminOperationError, match="cannot be deleted") as async_info:
+            await service.delete_async(name="blocked")
+        assert async_info.value.error_code == "DH3353"
+
+    asyncio.run(run())
+    assert api.calls[-1] == ("delete_stored_object_by_name_async", {"name": "blocked"})

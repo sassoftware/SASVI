@@ -67,13 +67,13 @@ SERVICE_SPECS: dict[str, ServiceSpec] = {
     ),
     "datahub": ServiceSpec(
         key="datahub",
-        source=OPENAPI_DIR / "svi-datahub-v11-openapi.yml",
+        source=OPENAPI_DIR / "svi-datahub-v12-openapi.yml",
         package_dir=PACKAGE_DIR / "datahub",
         default_path="/svi-datahub",
         spec_title="Data Hub",
-        spec_version="11",
-        url=PORTAL_SPEC_URL.format(slug="svi-datahub-v11"),
-        sha256="aae615a0895026a732b7c6711fc33d27b1d5d94918a6b6b3ae5fda7be2cdc870",
+        spec_version="12",
+        url=PORTAL_SPEC_URL.format(slug="svi-datahub-v12"),
+        sha256="57d748194e81b5bb4d907b9be85a2c231301bb728be30825d92c7277030e0491",
     ),
     "sand": ServiceSpec(
         key="sand",

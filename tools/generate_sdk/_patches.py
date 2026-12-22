@@ -1125,7 +1125,15 @@ _BUILD_RESPONSE_NEW = """        status_code=errors.response_status(response),
         parsed=errors.checked_parse(_parse_response, client=client, response=response),
 """
 
-_ERROR_MODEL_NAMES = frozenset({"Error2", "ErrorResponse", "SasError", "ValidationFailure"})
+# Data Hub v12 documents FieldDeletionError (DH3353, blocking field references)
+# on the field-deletion operations' 400.
+_ERROR_MODEL_NAMES = frozenset({
+    "Error2",
+    "ErrorResponse",
+    "FieldDeletionError",
+    "SasError",
+    "ValidationFailure",
+})
 
 _ERROR_BRANCH_PATTERN = re.compile(
     r"^(?P<indent>\s+)response_(?P<status>[45]\d{2}) = "
@@ -1306,8 +1314,9 @@ __all__ = ["null_as_unset", "unknown_enum"]
 '''
 
 _ENUM_CHECK_PATTERN = re.compile(
-    # ruff wraps the signature when the enum name is long.
-    r"^(?P<head>def check_\w+\(\s*value: str,?\s*\) -> (?P<type>\w+):\n"
+    # ruff wraps the signature when the enum name is long. Integer enums, such as
+    # Data Hub's FieldDeletionError.version, take `value: int`.
+    r"^(?P<head>def check_\w+\(\s*value: (?:str|int),?\s*\) -> (?P<type>\w+):\n"
     r"(?:    .*\n)+?)"
     r"    raise TypeError\(\s*"
     r'f"Unexpected value \{value!r\}\. Expected one of \{\w+!r\}"'

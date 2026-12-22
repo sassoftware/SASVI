@@ -71,6 +71,9 @@ def sync_detailed(
     """Get all entity types
 
      Retrieves all entity types in the full representation.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         exclude_unauthorized (bool | Unset):  Default: False.
@@ -102,6 +105,9 @@ def sync(
     """Get all entity types
 
      Retrieves all entity types in the full representation.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         exclude_unauthorized (bool | Unset):  Default: False.
@@ -128,6 +134,9 @@ async def asyncio_detailed(
     """Get all entity types
 
      Retrieves all entity types in the full representation.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         exclude_unauthorized (bool | Unset):  Default: False.
@@ -157,6 +166,9 @@ async def asyncio(
     """Get all entity types
 
      Retrieves all entity types in the full representation.
+    See the [`attachmentsIndexedForSearch` property in the Entity Type
+    schema](#/components/schemas/entityType) for requirements related to indexing attachment content
+    when attachment download access is restricted.
 
     Args:
         exclude_unauthorized (bool | Unset):  Default: False.

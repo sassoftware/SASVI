@@ -439,6 +439,9 @@ def test_generation_guards_response_parsing_in_every_operation(tmp_path) -> None
 
     document = (root / "api" / "documents" / "get_document.py").read_text()
     assert "errors.parse_error_model(SasError, response)" in document
+    # Data Hub v12 documents its own error model on the field-deletion 400s.
+    delete_by_name = (root / "api" / "entity_types" / "delete_stored_object_by_name.py").read_text()
+    assert "errors.parse_error_model(FieldDeletionError, response)" in delete_by_name
 
     # A parse failure names the model and the key, and no check_* raises.
     assert "model_path=_model_path(exc)" in errors_module
@@ -456,6 +459,10 @@ def test_generation_guards_response_parsing_in_every_operation(tmp_path) -> None
     sheet_cell_type = (root / "models" / "sheet_cell_type.py").read_text()
     assert "normalized = value.upper()" in sheet_cell_type
     assert 'unknown_enum("SheetCellType", value)' in sheet_cell_type
+    # An integer enum (`value: int`) is rewritten too, not left raising.
+    error_version = (root / "models" / "field_deletion_error_version.py").read_text()
+    assert "def check_field_deletion_error_version(value: int)" in error_version
+    assert 'unknown_enum("FieldDeletionErrorVersion", value)' in error_version
     entity_type = (root / "models" / "entity_type.py").read_text()
     assert '_fields = null_as_unset(cls.__name__, "fields")' in entity_type
     comments = (root / "models" / "comment_collection.py").read_text()
