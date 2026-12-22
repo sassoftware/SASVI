@@ -210,6 +210,17 @@ jobs:
             audit-*.txt
             audit-*.json
           if-no-files-found: warn
+      - name: Cache the pinned OpenAPI specs
+        # tools.verify downloads every spec missing from openapi_definitions/,
+        # and developer.sas.com answers some of those requests with 403, which
+        # fails the whole gate. `--fetch` skips a file that is already present
+        # and re-checks every file against its SHA-256 pin in _specs.py, so a
+        # restored copy is held to the same check as a fresh download. The key
+        # changes only when a pin does.
+        uses: actions/cache@v6.1.0
+        with:
+          path: openapi_definitions/*.yml
+          key: openapi-specs-${{ hashFiles('tools/generate_sdk/_specs.py') }}
       - name: Run verification suite
         run: .venv/bin/python -m tools.verify
 
