@@ -62,7 +62,7 @@ dev = [
   # no wheel for Python 3.12+ and its sdist no longer builds.
   "PyYAML>=6.0.3,<7",
   "coverage==7.18.0",
-  "mypy==2.4.1",
+  "mypy==2.5.0",
   "openapi-python-client==0.30.0",
   "pre-commit==4.7.0",
   "pydoc-markdown>=4.8,<5",
@@ -70,7 +70,7 @@ dev = [
   "docspec-python>=2.2.2,<3",
   "pytest==9.2.0",
   "pytest-timeout>=2.3,<3",
-  "ruff==0.17.6",
+  "ruff==0.17.8",
   "setuptools>=80",
   { include-group = "perf" },
   "typer>=0.15.4,<1",
